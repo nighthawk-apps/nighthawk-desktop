@@ -106,20 +106,6 @@ export class WalletScreen extends LitElement {
     .sync-method.trial {
       color: var(--color-warning, #e0a84a);
     }
-    .bar {
-      height: 6px;
-      background: var(--color-elevated);
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 8px 0 4px;
-    }
-    .bar > span {
-      display: block;
-      height: 100%;
-      background: var(--color-accent);
-      border-radius: 999px;
-      transition: width 0.3s ease;
-    }
     .card {
       background: var(--color-charcoal-raised);
       border: 1px solid var(--color-steel-border-muted);
@@ -496,12 +482,12 @@ export class WalletScreen extends LitElement {
                 >
               </div>
               <flow-sync-wave
-                .progress=${pct / 100}
                 .active=${(this.lwdLive(snap) || snap.status === "Connecting") &&
                 (!spendReady(snap) || pct < 100)}
                 .scannedHeight=${snap.scannedHeight}
+                .unifomr=${snap.syncMethod.toLowerCase().includes("unifomr")}
+                .statusMessage=${snap.statusMessage || snap.syncTypeMessage || ""}
               ></flow-sync-wave>
-              <div class="bar"><span style="width:${pct}%"></span></div>
               <div class="sub" style="margin:0">
                 ${snap.statusMessage || snap.syncTypeMessage || "—"}
                 · ${snap.omrAvailable ? t("wallet.omr_available") : t("wallet.omr_unavailable")}

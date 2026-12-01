@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { api, formatInvokeError, type ChatMessage, type DmKeypair } from "../lib/api";
+import "./flow-sync-wave";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { prepareInlineChatRequest } from "../lib/chat-request";
 import { t } from "../i18n";
@@ -90,6 +91,8 @@ export class ChatScreen extends LitElement {
   private touchTimer?: number;
   private statusPoll?: number;
   private prevMessageCount = 0;
+  /** Advances while DarkIRC is still syncing the event graph, so the flow stream moves. */
+  @state() private dagSamples = 0;
   private reconnectTimer?: number;
   private wasConnected = false;
   private reconnectAttempts = 0;
@@ -124,6 +127,17 @@ export class ChatScreen extends LitElement {
       default:
         return t("chat.phase_stopped");
     }
+  }
+
+  /** Phases where the event graph is still arriving, before chat is usable. */
+  private static isDagSyncPhase(phase: string): boolean {
+    return (
+      phase === "starting" ||
+      phase === "waiting_for_peers" ||
+      phase === "static_sync" ||
+      phase === "syncing_dag" ||
+      phase === "loading_history"
+    );
   }
 
   private static phaseClass(phase: string): string {
@@ -199,6 +213,9 @@ export class ChatScreen extends LitElement {
         const prev = this.status;
         const next = await api.chatStatus();
         this.status = next;
+        if (ChatScreen.isDagSyncPhase(next)) {
+          this.dagSamples += 1;
+        }
         if (next === "connected" || next === "running") {
           this.wasConnected = true;
           this.reconnectAttempts = 0;
@@ -266,6 +283,11 @@ export class ChatScreen extends LitElement {
       margin-bottom: 10px;
       flex-wrap: wrap;
       flex-shrink: 0;
+    }
+    flow-sync-wave {
+      display: block;
+      width: 100%;
+      margin: 0 0 8px;
     }
     .chrome-actions {
       display: flex;
@@ -1403,6 +1425,15 @@ export class ChatScreen extends LitElement {
         : null}
       <div class="msgs">
         <div class="msgs-inner">
+          ${ChatScreen.isDagSyncPhase(this.status) && this.messages.length === 0
+            ? html`<flow-sync-wave
+                  .active=${true}
+                  .scannedHeight=${this.dagSamples}
+                  .unifomr=${false}
+                  .statusMessage=${ChatScreen.phaseLabel(this.status)}
+                ></flow-sync-wave>
+                <p class="status">${ChatScreen.phaseLabel(this.status)}</p>`
+            : null}
           ${this.messages.map((m) => {
             const own =
               typeof m.isOutgoing === "boolean"

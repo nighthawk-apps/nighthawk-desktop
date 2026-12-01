@@ -79,6 +79,9 @@
   --color-callout-fill: #232A32;
   --color-callout-on: #B7C0CA;
   --color-accent-subtle-container: #243038;
+  --color-flow-download: var(--color-accent);
+  --color-flow-decrypt: var(--color-accent-muted);
+  --color-flow-omr: var(--color-accent-deep);
 
   /* Semantic (Android Dark.dangerous / onDangerous) */
   --color-dangerous: #CF6679;
@@ -246,6 +249,9 @@
   --color-accent-subtle-container: rgba(16, 40, 51, 0.86);
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-highlight: rgba(107, 26, 107, 0.28);
+  --color-flow-download: #5ce1ff;
+  --color-flow-decrypt: #c94bb8;
+  --color-flow-omr: #ffd6f6;
 }
 
 *, *::before, *::after {
