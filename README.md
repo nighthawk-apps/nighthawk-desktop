@@ -6,7 +6,7 @@
 
 Cross-platform desktop client for the **DarkFi** network — private wallet, encrypted DarkIRC chat, DAO governance, and Stratum mining built with **Lit** and **Tauri 2** on top of [`blackhawk`](https://github.com/nighthawk-apps/blackhawk).
 
-**3.2.2** · `blackhawk` `0.4.1` (proto `2.2.0`) · DarkFi pin `b87318e80` · Arti `0.48` · Aligns with Android `3.2.03`, iOS `3.2.02`, Moonshine `3.2.2`, and `darkfi-lightwalletd` `0.3.16`.
+**3.2.5** · `blackhawk` `0.4.2` (proto `2.2.0`) · DarkFi pin `b87318e80` · Arti `0.48` · Aligns with Android `3.2.05`, iOS `3.2.05`, Moonshine `3.2.5`, and `darkfi-lightwalletd` `0.3.17`.
 
 ## Highlights
 

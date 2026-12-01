@@ -1428,7 +1428,7 @@ dependencies = [
 
 [[package]]
 name = "blackhawk"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "android_log-sys",
  "android_logger",
@@ -1491,7 +1491,7 @@ dependencies = [
 
 [[package]]
 name = "blackhawk-unifomr"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "blake3",
  "fhe",
@@ -7711,7 +7711,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nighthawk-app-desktop"
-version = "3.2.2"
+version = "3.2.5"
 dependencies = [
  "aes-gcm 0.10.3",
  "anyhow",

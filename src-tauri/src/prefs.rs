@@ -90,11 +90,26 @@ impl Default for Prefs {
     }
 }
 
+/// Retired Mac Studio ngrok preset. A saved copy is rewritten to the Cloudflare testnet.
+const RETIRED_NGROK_LWD: &str = "https://epidermis-sandbox-marshland.ngrok-free.dev";
+
 pub(crate) fn normalize_loaded_prefs(mut prefs: Prefs) -> Prefs {
+    migrate_retired_ngrok_endpoint(&mut prefs);
     if prefs.disable_direct_connection && !prefs.use_tor && !prefs.use_nym {
         prefs.use_tor = true;
     }
     prefs
+}
+
+fn migrate_retired_ngrok_endpoint(prefs: &mut Prefs) {
+    let trimmed = prefs.lightwallet_url.trim().trim_end_matches('/');
+    let host_only = trimmed.strip_suffix(":443").unwrap_or(trimmed);
+    if !host_only.eq_ignore_ascii_case(RETIRED_NGROK_LWD) {
+        return;
+    }
+    let testnet = Network::Testnet;
+    prefs.lightwallet_url = testnet.default_lwd().to_string();
+    prefs.lightwallet_tls_pin_sha256 = testnet.default_lwd_tls_pin().map(str::to_string);
 }
 
 pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
@@ -159,5 +174,37 @@ mod tests {
         .unwrap();
         assert!(!parsed.strict_omr_only);
         assert!(!parsed.disable_direct_connection);
+    }
+
+    #[test]
+    fn retired_ngrok_endpoint_migrates_to_cloudflare_testnet() {
+        for raw in [
+            format!("{RETIRED_NGROK_LWD}/"),
+            "HTTPS://EPIDERMIS-SANDBOX-MARSHLAND.NGROK-FREE.DEV:443/".to_string(),
+        ] {
+            let prefs = Prefs {
+                lightwallet_url: raw,
+                lightwallet_tls_pin_sha256: Some("d8163009deadbeef".into()),
+                ..Default::default()
+            };
+            let loaded = normalize_loaded_prefs(prefs);
+            assert_eq!(loaded.lightwallet_url, Network::Testnet.default_lwd());
+            assert_eq!(
+                loaded.lightwallet_tls_pin_sha256.as_deref(),
+                Network::Testnet.default_lwd_tls_pin()
+            );
+        }
+
+        let custom = Prefs {
+            lightwallet_url: "https://example.test:9067".into(),
+            lightwallet_tls_pin_sha256: Some("deadbeef".into()),
+            ..Default::default()
+        };
+        let loaded_custom = normalize_loaded_prefs(custom);
+        assert_eq!(loaded_custom.lightwallet_url, "https://example.test:9067");
+        assert_eq!(
+            loaded_custom.lightwallet_tls_pin_sha256.as_deref(),
+            Some("deadbeef")
+        );
     }
 }
