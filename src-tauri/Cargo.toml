@@ -37,7 +37,7 @@ url = "2"
 zeroize = { version = "1.9", features = ["derive"] }
 
 # Shared UniFFI + Rust core crate (`nighthawk-apps/blackhawk`).
-blackhawk = { path = "../../blackhawk/crates/blackhawk", default-features = true }
+blackhawk = { path = "../../blackhawk/crates/blackhawk", default-features = false, features = ["wallet", "darkirc", "nym"] }
 
 [patch.crates-io]
 halo2_proofs = { git = "https://github.com/parazyd/halo2", branch = "v050" }
