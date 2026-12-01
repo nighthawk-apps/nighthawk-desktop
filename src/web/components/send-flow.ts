@@ -9,7 +9,7 @@ import {
   type LightSyncState,
   type TokenBalance,
 } from "../lib/api";
-import { formatDrkAtomic, parseAtomicDecimal } from "../lib/amount";
+import { formatDrkAtomic, NATIVE_DRK_TOKEN_ID, parseAtomicDecimal } from "../lib/amount";
 import {
   applyRecipientPaste,
   MAX_PAYMENT_MEMO_BYTES,
@@ -438,7 +438,7 @@ export class SendFlow extends LitElement {
         @change=${(e: Event) => {
           const val = (e.target as HTMLSelectElement).value;
           this.tokenId = val;
-          if (val && val.toUpperCase() !== "DRK") {
+          if (val && val.toUpperCase() !== "DRK" && val !== NATIVE_DRK_TOKEN_ID) {
             this.chatPayContext = null;
           }
         }}

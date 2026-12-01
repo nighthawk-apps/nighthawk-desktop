@@ -14,6 +14,8 @@ import {
 import { isValidDrkAmount } from "../lib/amount";
 import { t } from "../i18n";
 
+let tomlClipClearTimer: number | undefined;
+
 @customElement("dao-screen")
 export class DaoScreen extends LitElement {
   @state() private daos: DaoSummary[] = [];
@@ -49,7 +51,6 @@ export class DaoScreen extends LitElement {
   @state() private votingProposal: string | null = null;
   @state() private executingProposal: string | null = null;
   @state() private localeTick = 0;
-  private tomlClipClearTimer?: number;
 
   private onLocale = () => {
     this.localeTick++;
@@ -58,10 +59,6 @@ export class DaoScreen extends LitElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener("nh-locale-changed", this.onLocale);
-    if (this.tomlClipClearTimer) {
-      clearTimeout(this.tomlClipClearTimer);
-      this.tomlClipClearTimer = undefined;
-    }
     this.exportedToml = "";
   }
 
@@ -946,8 +943,9 @@ export class DaoScreen extends LitElement {
                     @click=${() => {
                       void navigator.clipboard.writeText(this.exportedToml);
                       this.message = t("dao.toml_copied");
-                      if (this.tomlClipClearTimer) clearTimeout(this.tomlClipClearTimer);
-                      this.tomlClipClearTimer = window.setTimeout(() => {
+                      if (tomlClipClearTimer) clearTimeout(tomlClipClearTimer);
+                      tomlClipClearTimer = window.setTimeout(() => {
+                        tomlClipClearTimer = undefined;
                         void api.clearOsClipboard().catch(() => undefined);
                         void navigator.clipboard?.writeText("").catch(() => undefined);
                       }, 60_000);

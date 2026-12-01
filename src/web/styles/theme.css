@@ -81,7 +81,7 @@
   --color-accent-subtle-container: #243038;
   --color-flow-download: var(--color-accent);
   --color-flow-decrypt: var(--color-accent-muted);
-  --color-flow-omr: var(--color-accent-deep);
+  --color-flow-omr: var(--color-text-header);
 
   /* Semantic (Android Dark.dangerous / onDangerous) */
   --color-dangerous: #CF6679;

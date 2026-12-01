@@ -101,6 +101,8 @@ pub async fn set_prefs(
             || old.network != prefs.network;
         let needs_wallet_reopen = old.lightwallet_url != prefs.lightwallet_url
             || old.lightwallet_tls_pin_sha256 != prefs.lightwallet_tls_pin_sha256
+            || old.darkfid_rpc_url != prefs.darkfid_rpc_url
+            || old.birthday_height != prefs.birthday_height
             || transport_changed;
         let stop_miner_needed = transport_changed || old.stratum_url != prefs.stratum_url;
         transport_manager::set_direct_disabled(prefs.disable_direct_connection);
@@ -327,6 +329,18 @@ pub fn clear_os_clipboard() {
             .status();
         let _ = std::process::Command::new("xclip")
             .args(["-selection", "clipboard", "/dev/null"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "clip < NUL"])
+            .creation_flags(CREATE_NO_WINDOW)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

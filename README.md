@@ -4,7 +4,7 @@
   <img src="docs/images/desktop-testnet.png" alt="Nighthawk Desktop wallet synced on DarkFi testnet" width="780">
 </p>
 
-**3.2.2** (crate / Tauri / `package.json`; aligns with Android 3.2.02, iOS 3.2.02, Moonshine 3.2.2, and lightwalletd 0.3.16). Integrates standalone MIT [`blackhawk`](https://github.com/nighthawk-apps/blackhawk) (`0.4.0`) with compact-block quick scanning (`omit_omr_clues` + `1024`-block aligned buckets) by default, and opt-in **UnifOMR v2** (`~30 MiB` seeded raw-NTT det-keys, `40 KiB` digests, streaming `FetchPirBatchStream`), optional DarkIRC Double Ratchet (`NHDR1:` / `&dr=1`), persistent Disable Direct Connections setting, and a lightweight `FlowSyncWave` sync indicator. DarkFi pin `b87318e80` via shared `blackhawk`. Cyberpunk is the default theme on a light or dark system, with the Void wallpaper anchored at the top left. Body text uses DejaVu Sans Mono. Send waits until the wallet is spend-ready, the sync label is green only while lightwalletd is live, and Paper uses the same graphite and grey accent scale as Android and iOS Light. Type is the Android scale (Source Sans 3, Outfit, IBM Plex Mono). Cross-platform DarkFi wallet for desktop ([`nighthawk-apps/nighthawk-desktop`](https://github.com/nighthawk-apps/nighthawk-desktop)):
+**3.2.2** (crate / Tauri / `package.json`; aligns with Android 3.2.02, iOS 3.2.02, Moonshine 3.2.2, and lightwalletd 0.3.16). Integrates standalone MIT [`blackhawk`](https://github.com/nighthawk-apps/blackhawk) (`0.4.1`) with compact-block quick scanning (`omit_omr_clues` + `1024`-block aligned buckets) by default, and opt-in **UnifOMR v2** (`~30 MiB` seeded raw-NTT det-keys, `40 KiB` digests, streaming `FetchPirBatchStream`), optional DarkIRC Double Ratchet (`NHDR1:` / `&dr=1`), persistent Disable Direct Connections setting, and a dotted theme-colored `FlowSyncWave` stream for wallet and chat DAG sync. DarkFi pin `b87318e80` via shared `blackhawk`. Cyberpunk is the default theme on a light or dark system, with the Void wallpaper anchored at the top left. Body text uses DejaVu Sans Mono. Send waits until the wallet is spend-ready, the sync label is green only while lightwalletd is live, and Paper uses the same graphite and grey accent scale as Android and iOS Light. Type is the Android scale (Source Sans 3, Outfit, IBM Plex Mono). Cross-platform DarkFi wallet for desktop ([`nighthawk-apps/nighthawk-desktop`](https://github.com/nighthawk-apps/nighthawk-desktop)):
 
 ## Executive Summary: Why Nighthawk Leads in Privacy
 
@@ -32,10 +32,9 @@ Nighthawk is engineered as a full-stack private money and communications client 
 ## Prerequisites
 
 - Rust toolchain (stable)
-- Node.js 20+ and `pnpm` (on macOS: `brew install node pnpm`)
+- Node.js 22.6+ and `pnpm` (on macOS: `brew install node pnpm`)
 - macOS: Xcode 15+ / Command Line Tools (with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` if needed)
-- Sibling directory literally named `blackhawk` (provides `crates/blackhawk` and `crates/blackhawk-unifomr`)
-- Sibling directory `darkfi-nighthawk-testnet` (via `git -C ../darkfi worktree add --detach ../darkfi-nighthawk-testnet origin/nighthawk-testnet` or symlink)
+- Sibling directory literally named `blackhawk` (`git clone --recursive`; provides `crates/blackhawk`, `crates/blackhawk-unifomr`, and `third_party/darkfi` at pin `b87318e80`)
 - Reachable **darkfi-lightwalletd** (default testnet uses `https://epidermis-sandbox-marshland.ngrok-free.dev` with pinned leaf SHA-256 `d8163009e3bb0bac39adbbfeb227827a91a590b96ec33f72576278c492be628e`; custom remote HTTPS endpoints require a TLS pin, or use loopback `http://127.0.0.1:9067`)
 - For mining: **darkfid** with stratum (`:18347` testnet / `:8347` mainnet)
 
@@ -45,12 +44,10 @@ Path dependencies use **sibling directory names** (see `src-tauri/Cargo.toml`):
 
 ```text
 parent/
-  darkfi/                          # do not clone git.dark.fi (HTTP 504)
-  darkfi-nighthawk-testnet/        # pin b87318e80 (or symlink to nighthawk-android-wallet/third_party/darkfi)
-  darkfi-lightwalletd/             # lightwalletd + UnifOMR server
-  blackhawk/                       # Nighthawk's standalone FFI + UnifOMR core (required)
+  blackhawk/                       # Nighthawk's standalone FFI + UnifOMR core + third_party/darkfi (required)
   nighthawk-desktop/               # this repo
   # optional:
+  darkfi-lightwalletd/             # lightwalletd + UnifOMR server
   nighthawk-android-wallet/
   nighthawk-ios-wallet/
   moonshine/
@@ -76,7 +73,7 @@ pnpm tauri dev
 
 ## Build
 
-`src-tauri/Cargo.toml` requires a sibling **`blackhawk`** (`git clone --recursive`) and **`darkfi-nighthawk-testnet`**.
+`src-tauri/Cargo.toml` requires a sibling **`blackhawk`** (`git clone --recursive`, which includes `third_party/darkfi` at pin `b87318e80`).
 
 On a fresh `blackhawk` checkout, compile the gitignored DarkFi event-graph `.zk.bin` proofs once before building or testing:
 

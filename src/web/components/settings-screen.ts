@@ -213,6 +213,7 @@ export class SettingsScreen extends LitElement {
       if (seedClipboardClearTimer) window.clearTimeout(seedClipboardClearTimer);
       seedClipboardClearTimer = window.setTimeout(() => {
         seedClipboardClearTimer = undefined;
+        void api.clearOsClipboard().catch(() => undefined);
         void navigator.clipboard.writeText("").catch(() => undefined);
       }, SEED_CLIPBOARD_CLEAR_MS);
     } catch (e: unknown) {
@@ -657,7 +658,7 @@ export class SettingsScreen extends LitElement {
       </div>
       <div class="card">
         <h3>${t("nav.about")}</h3>
-        <p>${t("settings.about_line", { version: this.appVersion || "3.2.1" })}</p>
+        <p>${t("settings.about_line", { version: this.appVersion || "3.2.2" })}</p>
       </div>
       ${this.message ? html`<p class="msg">${this.message}</p>` : null}
       ${this.error ? html`<p class="err">${this.error}</p>` : null}

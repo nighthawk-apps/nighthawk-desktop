@@ -210,10 +210,9 @@ export class ChatScreen extends LitElement {
     this.stopStatusPoll();
     this.statusPoll = window.setInterval(async () => {
       try {
-        const prev = this.status;
         const next = await api.chatStatus();
         this.status = next;
-        if (ChatScreen.isDagSyncPhase(next)) {
+        if (!this.hidden && ChatScreen.isDagSyncPhase(next)) {
           this.dagSamples += 1;
         }
         if (next === "connected" || next === "running") {
@@ -1427,10 +1426,11 @@ export class ChatScreen extends LitElement {
         <div class="msgs-inner">
           ${ChatScreen.isDagSyncPhase(this.status) && this.messages.length === 0
             ? html`<flow-sync-wave
-                  .active=${true}
+                  .active=${!this.hidden}
                   .scannedHeight=${this.dagSamples}
                   .unifomr=${false}
                   .statusMessage=${ChatScreen.phaseLabel(this.status)}
+                  .ariaLabel=${"Chat DAG sync stream."}
                 ></flow-sync-wave>
                 <p class="status">${ChatScreen.phaseLabel(this.status)}</p>`
             : null}

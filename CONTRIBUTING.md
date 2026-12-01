@@ -5,7 +5,7 @@ Thank you for your interest in contributing!
 ## Development Environment Setup
 
 1. Install Rust via `rustup`.
-2. Install Node.js (v18+) and `pnpm`.
+2. Install Node.js (v22.6+) and `pnpm`.
 3. Install Tauri CLI dependencies (macOS: Xcode Command Line Tools).
 4. Place sibling checkouts as described in `README.md` (`blackhawk` next to this repo).
 
@@ -19,8 +19,8 @@ Thank you for your interest in contributing!
 
 1. Fork the repository and create your branch from `main`.
 2. If you've added code that should be tested, add tests.
-3. Ensure the test suite passes (`cargo test` and `pnpm test`).
-4. Format your code with `cargo fmt` and `prettier`.
+3. Ensure checks and tests pass (`cargo test --manifest-path src-tauri/Cargo.toml`, `npx tsc --noEmit`, and `pnpm test`).
+4. Format Rust code with `cargo fmt --manifest-path src-tauri/Cargo.toml`.
 5. Issue that pull request!
 
 ## UI/UX Guidelines

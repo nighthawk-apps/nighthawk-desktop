@@ -133,12 +133,24 @@ pub fn dm_contacts_upsert(
     }
     let (clean_label, clean_pk, dr) =
         parse_contact_card_input(&label, &public_b58, ratchet_capable);
+    let previous_label = crate::dm_store::load_contacts(&wallet_pass)
+        .ok()
+        .and_then(|list| {
+            list.into_iter()
+                .find(|c| c.public_b58 == clean_pk)
+                .map(|c| c.label)
+        });
     let contacts = crate::dm_store::upsert_contact(&wallet_pass, &clean_label, &clean_pk, dr)
         .map_err(map_err)?;
     if let Some(keys) = crate::dm_store::load(&wallet_pass).map_err(map_err)?
         && let Ok(my_secret) = bs58_decode(&keys.secret_b58)
         && let Some(updated) = contacts.iter().find(|c| c.public_b58 == clean_pk)
     {
+        if let Some(old_label) = previous_label
+            && old_label != updated.label
+        {
+            unregister_dm_contact(old_label);
+        }
         register_single_dm_contact_in_ffi(&my_secret, updated);
     }
     Ok(contacts)

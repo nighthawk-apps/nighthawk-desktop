@@ -19,7 +19,7 @@
     "qrcode": "^1.5.4"
   },
   "engines": {
-    "node": ">=20",
+    "node": ">=22.6",
     "pnpm": ">=9"
   },
   "devDependencies": {

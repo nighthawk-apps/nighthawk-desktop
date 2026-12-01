@@ -481,13 +481,18 @@ export class WalletScreen extends LitElement {
                   >${snap.scannedHeight} / ${snap.chainTip} (${pct}%)</span
                 >
               </div>
-              <flow-sync-wave
-                .active=${(this.lwdLive(snap) || snap.status === "Connecting") &&
-                (!spendReady(snap) || pct < 100)}
-                .scannedHeight=${snap.scannedHeight}
-                .unifomr=${snap.syncMethod.toLowerCase().includes("unifomr")}
-                .statusMessage=${snap.statusMessage || snap.syncTypeMessage || ""}
-              ></flow-sync-wave>
+              ${!snap.protoVersionMismatch &&
+              (snap.status === "Connecting" ||
+                snap.status === "Syncing" ||
+                snap.status === "Retrying" ||
+                (this.lwdLive(snap) && (!spendReady(snap) || pct < 100)))
+                ? html`<flow-sync-wave
+                    .active=${true}
+                    .scannedHeight=${snap.scannedHeight}
+                    .unifomr=${snap.syncMethod.toLowerCase().includes("unifomr")}
+                    .statusMessage=${snap.statusMessage || snap.syncTypeMessage || ""}
+                  ></flow-sync-wave>`
+                : null}
               <div class="sub" style="margin:0">
                 ${snap.statusMessage || snap.syncTypeMessage || "—"}
                 · ${snap.omrAvailable ? t("wallet.omr_available") : t("wallet.omr_unavailable")}
