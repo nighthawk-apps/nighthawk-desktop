@@ -1428,7 +1428,7 @@ dependencies = [
 
 [[package]]
 name = "blackhawk"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "android_log-sys",
  "android_logger",
@@ -1491,7 +1491,7 @@ dependencies = [
 
 [[package]]
 name = "blackhawk-unifomr"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "blake3",
  "fhe",
@@ -1499,6 +1499,7 @@ dependencies = [
  "fhe-traits",
  "rand 0.9.5",
  "rayon",
+ "thiserror 2.0.21",
  "zeroize",
 ]
 
