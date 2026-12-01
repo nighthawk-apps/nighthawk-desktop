@@ -27,7 +27,7 @@ impl Network {
 
     pub fn default_lwd(self) -> &'static str {
         match self {
-            Network::Testnet => "https://epidermis-sandbox-marshland.ngrok-free.dev",
+            Network::Testnet => "https://testnet.lightwalletd.com",
             Network::Mainnet => "http://127.0.0.1:9067",
         }
     }
@@ -36,7 +36,7 @@ impl Network {
     pub fn default_lwd_tls_pin(self) -> Option<&'static str> {
         match self {
             Network::Testnet => {
-                Some("d8163009e3bb0bac39adbbfeb227827a91a590b96ec33f72576278c492be628e")
+                Some("929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2")
             }
             Network::Mainnet => None,
         }

@@ -25,7 +25,7 @@ Nighthawk is engineered as a full-stack private money and communications client 
 - Product surface: tokens, memos, DAO, Arti Tor, DarkIRC E2E DM (with in-memory FFI DM contact registration via `register_dm_contact` / `clear_dm_contacts`, keeping DM keys out of plaintext SQLite), address book, and verified in-chat payment receipts (`CHAT_RECEIPT_EVENT`); light-sync polls continuously from the `main-app` shell across tabs, and **Send** displays **Broadcasted** only after lightwalletd confirms the transaction in the mempool
 - Bundled **xmrig** only. The Mine tab refuses a binary whose SHA-256 is not a shipped Nighthawk build, and it no longer falls back to a system `xmrig`. Stratum and other remote endpoints reject private and link-local hosts; loopback stays allowed for a local darkfid
 - Wallet, chat, and vault commands run against the wallet that is open in the app, not a process-global handle
-- **Tor on by default** on desktop for remote lightwalletd / chat (embedded Arti). Default testnet LWD is Mac Studio ngrok TLS `https://epidermis-sandbox-marshland.ngrok-free.dev` with pinned leaf SHA-256 `d8163009e3bb0bac39adbbfeb227827a91a590b96ec33f72576278c492be628e`; switch URL/pin in Settings or run loopback `http://127.0.0.1:9067`.
+- **Tor on by default** on desktop for remote lightwalletd / chat (embedded Arti). Default testnet LWD is Nighthawk testnet TLS (testnet.lightwalletd.com) `https://testnet.lightwalletd.com` with pinned leaf SHA-256 `929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2`; switch URL/pin in Settings or run loopback `http://127.0.0.1:9067`.
 - **Trial decryption is the default.** Money notes, token mints, and compact DAO calls sync without a clue. Experimental UnifOMR is off in Settings. Turn it on only when both wallets are registered on the same lightwalletd. It is not maintained until DarkFi mainnet contracts are live. Embedded Tor is Arti 0.48.
 - UnifOMR Param2 limits: [`docs/unifomr_mvp_limits.md`](docs/unifomr_mvp_limits.md)
 
@@ -35,7 +35,7 @@ Nighthawk is engineered as a full-stack private money and communications client 
 - Node.js 22.6+ and `pnpm` (on macOS: `brew install node pnpm`)
 - macOS: Xcode 15+ / Command Line Tools (with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` if needed)
 - Sibling directory literally named `blackhawk` (`git clone --recursive`; provides `crates/blackhawk`, `crates/blackhawk-unifomr`, and `third_party/darkfi` at pin `b87318e80`)
-- Reachable **darkfi-lightwalletd** (default testnet uses `https://epidermis-sandbox-marshland.ngrok-free.dev` with pinned leaf SHA-256 `d8163009e3bb0bac39adbbfeb227827a91a590b96ec33f72576278c492be628e`; custom remote HTTPS endpoints require a TLS pin, or use loopback `http://127.0.0.1:9067`)
+- Reachable **darkfi-lightwalletd** (default testnet uses `https://testnet.lightwalletd.com` with pinned leaf SHA-256 `929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2`; custom remote HTTPS endpoints require a TLS pin, or use loopback `http://127.0.0.1:9067`)
 - For mining: **darkfid** with stratum (`:18347` testnet / `:8347` mainnet)
 
 ## Repository layout
