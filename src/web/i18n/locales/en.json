@@ -40,6 +40,7 @@
   "network.label": "Network",
   "settings.appearance": "Appearance",
   "settings.lwd_url": "Lightwalletd URL",
+  "settings.lwd_custom": "Custom",
   "settings.lwd_tls_pin": "LWD TLS pin (SHA-256 hex of leaf cert DER)",
   "settings.theme_cyberpunk": "Cyberpunk — enter nighthawk with style",
   "settings.theme_light": "Light — mist neutrals, graphite accent",

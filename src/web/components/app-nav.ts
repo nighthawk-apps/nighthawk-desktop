@@ -23,35 +23,53 @@ export class AppNav extends LitElement {
 
   static styles = css`
     :host {
+      display: block;
+      width: 80px;
+      height: 100%;
       font-family: var(--font-family-base);
-      font-size: var(--font-size-md);
+      font-size: var(--font-size-sm);
       line-height: 1.35;
+      background: var(--color-charcoal-raised);
     }
     nav {
       display: flex;
+      flex-direction: column;
       gap: 4px;
-      padding: 10px 12px;
-      padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
-      background: var(--color-charcoal-raised);
+      height: 100%;
+      /* Clears the wallpaper NIGHTHAWK wordmark, same gate as the iOS Duo rail. */
+      padding: 88px 0 12px;
+      box-sizing: border-box;
     }
     button {
-      flex: 1;
+      position: relative;
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       border: none;
       background: transparent;
       color: var(--color-navigation-muted);
-      padding: 10px 4px;
-      border-radius: var(--border-radius-md);
-      font-size: var(--font-size-md);
+      padding: 12px 8px;
+      min-height: 44px;
+      font-size: var(--font-size-xs, 12px);
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
+      text-align: center;
     }
     button.active {
-      background: var(--color-accent-subtle-container);
       color: var(--color-accent);
+    }
+    /* Full-width button, bar pinned to the rail's left edge. A short label
+       such as DEX must not pull the marker inward the way Settings does not. */
+    button.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10%;
+      height: 80%;
+      width: 4px;
+      background: var(--color-accent);
     }
   `;
 

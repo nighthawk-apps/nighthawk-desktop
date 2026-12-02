@@ -22,6 +22,17 @@ import {
 let seedClipboardClearTimer: number | undefined;
 const SEED_CLIPBOARD_CLEAR_MS = 60_000;
 const SEED_DISPLAY_TIMEOUT_MS = 60_000;
+const TLS_TESTNET_LWD = "https://testnet.lightwalletd.com";
+const TLS_TESTNET_PIN =
+  "929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2";
+const LOCAL_LWD = "http://127.0.0.1:9067";
+
+function lwdPresetId(url: string): string {
+  const bare = url.trim().replace(/\/$/, "").replace(/:443$/, "");
+  if (bare === TLS_TESTNET_LWD) return "tls-testnet";
+  if (bare === "http://127.0.0.1:9067" || bare === "tcp://127.0.0.1:9067") return "local";
+  return "custom";
+}
 
 @customElement("settings-screen")
 export class SettingsScreen extends LitElement {
@@ -239,6 +250,19 @@ export class SettingsScreen extends LitElement {
     }
   }
 
+  private applyLwdPreset(id: string) {
+    const prefs = this.prefs;
+    if (!prefs || id === "custom") return;
+    if (id === "tls-testnet") {
+      prefs.lightwalletUrl = TLS_TESTNET_LWD;
+      prefs.lightwalletTlsPinSha256 = TLS_TESTNET_PIN;
+    } else if (id === "local") {
+      prefs.lightwalletUrl = LOCAL_LWD;
+      prefs.lightwalletTlsPinSha256 = null;
+    }
+    this.requestUpdate();
+  }
+
   private async switchNetwork(n: Network) {
     this.error = "";
     this.message = "";
@@ -430,6 +454,14 @@ export class SettingsScreen extends LitElement {
           <option value="mainnet">${t("network.mainnet")}</option>
         </select>
         <label>${t("settings.lwd_url")}</label>
+        <select
+          .value=${lwdPresetId(p.lightwalletUrl)}
+          @change=${(e: Event) => this.applyLwdPreset((e.target as HTMLSelectElement).value)}
+        >
+          <option value="tls-testnet">testnet.lightwalletd.com (TLS)</option>
+          <option value="local">127.0.0.1:9067</option>
+          <option value="custom">${t("settings.lwd_custom")}</option>
+        </select>
         <input
           .value=${p.lightwalletUrl}
           @input=${(e: Event) => {

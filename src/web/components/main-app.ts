@@ -39,6 +39,19 @@ export class MainApp extends LitElement {
       line-height: 1.45;
       letter-spacing: 0.01em;
     }
+    .shell {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
     main {
       flex: 1;
       overflow-y: auto;
@@ -241,32 +254,36 @@ export class MainApp extends LitElement {
       return html`<div class="center">${t("common.loading_wallet")}</div>`;
     }
     return html`
-      <status-banner
-        network=${this.network}
-        sync=${this.sync}
-        mining=${this.mining}
-      ></status-banner>
-      <main>
-        <chat-screen
-          ?hidden=${this.activeTab !== "chat"}
-          @open-chat-settings=${() => this.openSettings("chat")}
-          @open-transfer=${(e: CustomEvent<"request" | "receive" | "send">) => {
-            this.transferTab = e.detail;
-            this.activeTab = "transfer";
+      <div class="shell">
+        <app-nav
+          active=${this.activeTab === "transfer" ? "wallet" : this.activeTab}
+          @tab-change=${(e: CustomEvent) => {
+            const tab = e.detail as string;
+            this.activeTab = tab;
+            if (tab === "settings") {
+              this.settingsMode = "settings";
+            }
           }}
-        ></chat-screen>
-        ${this.otherContent()}
-      </main>
-      <app-nav
-        active=${this.activeTab === "transfer" ? "wallet" : this.activeTab}
-        @tab-change=${(e: CustomEvent) => {
-          const tab = e.detail as string;
-          this.activeTab = tab;
-          if (tab === "settings") {
-            this.settingsMode = "settings";
-          }
-        }}
-      ></app-nav>
+        ></app-nav>
+        <div class="pane">
+          <status-banner
+            network=${this.network}
+            sync=${this.sync}
+            mining=${this.mining}
+          ></status-banner>
+          <main>
+            <chat-screen
+              ?hidden=${this.activeTab !== "chat"}
+              @open-chat-settings=${() => this.openSettings("chat")}
+              @open-transfer=${(e: CustomEvent<"request" | "receive" | "send">) => {
+                this.transferTab = e.detail;
+                this.activeTab = "transfer";
+              }}
+            ></chat-screen>
+            ${this.otherContent()}
+          </main>
+        </div>
+      </div>
     `;
   }
 }
