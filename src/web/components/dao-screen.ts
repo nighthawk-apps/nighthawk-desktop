@@ -237,16 +237,16 @@ export class DaoScreen extends LitElement {
       text-transform: uppercase;
     }
     .badge.executed {
-      background: rgba(46, 125, 50, 0.2);
-      color: #66bb6a;
+      background: rgba(30, 126, 82, 0.16);
+      color: var(--color-status-ok);
     }
     .badge.active {
-      background: rgba(25, 118, 210, 0.2);
-      color: #42a5f5;
+      background: rgba(29, 78, 216, 0.12);
+      color: var(--color-status-info);
     }
     .badge.pending {
-      background: rgba(239, 108, 0, 0.2);
-      color: #ffa726;
+      background: rgba(178, 106, 0, 0.16);
+      color: var(--color-status-warn);
     }
     .modal-overlay {
       position: fixed;
@@ -302,7 +302,7 @@ export class DaoScreen extends LitElement {
       border-radius: var(--border-radius-md);
       background: rgba(76, 175, 80, 0.1);
       border: 1px solid rgba(76, 175, 80, 0.3);
-      color: #81c784;
+      color: var(--color-status-ok);
       font-size: var(--font-size-sm);
       margin-bottom: 16px;
       word-break: break-all;
@@ -312,7 +312,7 @@ export class DaoScreen extends LitElement {
       border-radius: var(--border-radius-md);
       background: rgba(244, 67, 54, 0.1);
       border: 1px solid rgba(244, 67, 54, 0.3);
-      color: #e57373;
+      color: var(--color-dangerous);
       font-size: var(--font-size-sm);
       margin-bottom: 16px;
     }

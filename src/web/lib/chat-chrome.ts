@@ -19,6 +19,17 @@ export const CHAT_CHROME = {
     "#4F8799",
     "#C5CED6",
   ],
+  /** Dark inks for Light and Paper. Same index as peerNicks. */
+  peerNicksLight: [
+    "#1F5F72",
+    "#1D4ED8",
+    "#2B546A",
+    "#1E6F3D",
+    "#3E4C59",
+    "#7A2852",
+    "#235A6C",
+    "#475467",
+  ],
 } as const;
 
 export type ChatInlineSpan =

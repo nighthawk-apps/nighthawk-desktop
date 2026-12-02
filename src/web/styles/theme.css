@@ -49,6 +49,22 @@
   src: url("../assets/fonts/ibm_plex_mono.ttf") format("truetype");
 }
 
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/ibm_plex_mono_semibold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/ibm_plex_sans.ttf") format("truetype");
+}
+
 :root {
   /* Stealth Tokens from Nighthawk Android (StealthTokens / Color.kt) */
   --color-moonlit: #0E1012;
@@ -98,6 +114,19 @@
   --font-family-display: "Outfit", system-ui, sans-serif;
   --font-family-base: "DejaVu Sans Mono", ui-monospace, monospace;
   --font-family-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-family-chat: "IBM Plex Sans", system-ui, sans-serif;
+  --color-status-ok: #3DDC97;
+  --color-status-warn: #FFB340;
+  --color-status-info: #7AA3F3;
+  --color-row-hover: rgba(255, 255, 255, 0.05);
+  --chat-nick-0: #7DADB9;
+  --chat-nick-1: #7AA3F3;
+  --chat-nick-2: #9BBDCF;
+  --chat-nick-3: #9DEA79;
+  --chat-nick-4: #A8B2BD;
+  --chat-nick-5: #9C5776;
+  --chat-nick-6: #4F8799;
+  --chat-nick-7: #C5CED6;
   --font-size-xs: 0.875rem;  /* 14 bodyMedium */
   --font-size-sm: 1rem;      /* 16 bodyLarge */
   --font-size-md: 1.125rem;  /* 18 */
@@ -148,6 +177,18 @@
   --color-dangerous-banner-fg: #7a1b14;
   --color-overlay: rgba(0, 0, 0, 0.2);
   --color-highlight: rgba(44, 51, 58, 0.12);
+  --color-status-ok: #1E7E52;
+  --color-status-warn: #B26A00;
+  --color-status-info: #1D4ED8;
+  --color-row-hover: rgba(18, 23, 28, 0.06);
+  --chat-nick-0: #1F5F72;
+  --chat-nick-1: #1D4ED8;
+  --chat-nick-2: #2B546A;
+  --chat-nick-3: #1E6F3D;
+  --chat-nick-4: #3E4C59;
+  --chat-nick-5: #7A2852;
+  --chat-nick-6: #235A6C;
+  --chat-nick-7: #475467;
 }
 
 /* Midnight: deeper base, violet accent (Android Midnight). */
@@ -214,6 +255,18 @@
   --color-highlight: rgba(44, 51, 58, 0.10);
   --font-family-display: "Source Serif 4", Georgia, serif;
   --font-family-base: "DejaVu Sans Mono", ui-monospace, monospace;
+  --color-status-ok: #1E7E52;
+  --color-status-warn: #B26A00;
+  --color-status-info: #1D4ED8;
+  --color-row-hover: rgba(18, 23, 28, 0.06);
+  --chat-nick-0: #1F5F72;
+  --chat-nick-1: #1D4ED8;
+  --chat-nick-2: #2B546A;
+  --chat-nick-3: #1E6F3D;
+  --chat-nick-4: #3E4C59;
+  --chat-nick-5: #7A2852;
+  --chat-nick-6: #235A6C;
+  --chat-nick-7: #475467;
 }
 
 /* Cyberpunk: wallpaper scaled until it covers the window, pinned at the top-left

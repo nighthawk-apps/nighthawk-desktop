@@ -382,7 +382,7 @@ export class ChatScreen extends LitElement {
       word-break: break-word;
     }
     .m:hover {
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--color-row-hover);
     }
     .m.mine .content {
       color: var(--color-text-header);
@@ -412,6 +412,11 @@ export class ChatScreen extends LitElement {
       user-select: text;
       -webkit-user-select: text;
       color: var(--color-text-body);
+      font-family: var(--font-family-chat);
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 23px;
+      letter-spacing: 0;
     }
     .m .fud-hint {
       grid-column: 2;
@@ -486,7 +491,10 @@ export class ChatScreen extends LitElement {
       margin-top: 16px;
     }
     .nick {
+      font-family: var(--font-family-mono);
       font-weight: 600;
+      font-size: 13px;
+      line-height: 18px;
       text-align: left;
       white-space: nowrap;
       overflow: hidden;
@@ -497,14 +505,14 @@ export class ChatScreen extends LitElement {
     .nick.own {
       color: var(--color-accent);
     }
-    .nick.h0 { color: #7DADB9; }
-    .nick.h1 { color: #7AA3F3; }
-    .nick.h2 { color: #9BBDCF; }
-    .nick.h3 { color: #9DEA79; }
-    .nick.h4 { color: #A8B2BD; }
-    .nick.h5 { color: #9C5776; }
-    .nick.h6 { color: #4F8799; }
-    .nick.h7 { color: #C5CED6; }
+    .nick.h0 { color: var(--chat-nick-0); }
+    .nick.h1 { color: var(--chat-nick-1); }
+    .nick.h2 { color: var(--chat-nick-2); }
+    .nick.h3 { color: var(--chat-nick-3); }
+    .nick.h4 { color: var(--chat-nick-4); }
+    .nick.h5 { color: var(--chat-nick-5); }
+    .nick.h6 { color: var(--chat-nick-6); }
+    .nick.h7 { color: var(--chat-nick-7); }
     a.chat-link {
       color: var(--color-accent-muted);
       text-decoration: underline;
@@ -520,6 +528,11 @@ export class ChatScreen extends LitElement {
     }
     .composer input {
       flex: 1;
+      font-family: var(--font-family-chat);
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 23px;
+      letter-spacing: 0;
     }
     .status {
       font-size: var(--font-size-xs);
@@ -536,7 +549,7 @@ export class ChatScreen extends LitElement {
       color: var(--color-accent-muted, var(--color-accent));
     }
     .conn-status.ok {
-      color: #6fbf73;
+      color: var(--color-status-ok);
       font-weight: 600;
     }
     .conn-status.bad {

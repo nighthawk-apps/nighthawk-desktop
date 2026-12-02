@@ -101,7 +101,7 @@ export class WalletScreen extends LitElement {
       color: var(--color-text-header);
     }
     .sync-method.omr {
-      color: #6fbf73;
+      color: var(--color-status-ok);
     }
     .sync-method.trial {
       color: var(--color-warning, #e0a84a);
@@ -504,7 +504,7 @@ export class WalletScreen extends LitElement {
                   </div>`
                 : null}
               ${snap.protoVersionMismatch
-                ? html`<div class="warn" style="margin-top:8px;margin-bottom:0;color:#f39c12">
+                ? html`<div class="warn" style="margin-top:8px;margin-bottom:0;color:var(--color-status-warn)">
                     ⚠️ ${t("wallet.proto_mismatch")}
                   </div>`
                 : null}

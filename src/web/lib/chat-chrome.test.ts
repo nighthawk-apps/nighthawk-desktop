@@ -21,6 +21,10 @@ if (!CHAT_CHROME.peerNicks.includes(CHAT_CHROME.peerNicks[peerNickIndex("alice")
   throw new Error("peer nick must land in the Stealth palette");
 }
 
+if (CHAT_CHROME.peerNicksLight.length !== CHAT_CHROME.peerNicks.length) {
+  throw new Error("light nick palette must match the dark palette length");
+}
+
 if (!threadIsEncrypted(true, "alice", [])) {
   throw new Error("direct inbox is encrypted");
 }
