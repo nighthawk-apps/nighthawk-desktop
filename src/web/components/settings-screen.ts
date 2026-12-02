@@ -9,6 +9,7 @@ import {
   type WalletProfiles,
 } from "../lib/api";
 import { applyTheme, currentTheme, type NighthawkTheme } from "../lib/theme";
+import { playNighthawkSound, setSoundsEnabled, soundsEnabled } from "../lib/sounds";
 import { fudOffersEnabled, setFudOffersEnabled } from "../lib/chat-chrome";
 import {
   getLocale,
@@ -338,6 +339,7 @@ export class SettingsScreen extends LitElement {
       );
       this.wallets = await api.walletsList();
       this.message = t("settings.wallet_created_msg");
+      playNighthawkSound("receive");
       location.reload();
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
@@ -442,6 +444,21 @@ export class SettingsScreen extends LitElement {
           />
           ${t("settings.fud_offers")}
         </label>
+      </div>
+      <div class="card">
+        <h3>${t("settings.advanced")}</h3>
+        <label class="row">
+          <input
+            type="checkbox"
+            .checked=${soundsEnabled()}
+            @change=${(e: Event) => {
+              setSoundsEnabled((e.target as HTMLInputElement).checked);
+              this.requestUpdate();
+            }}
+          />
+          ${t("settings.sounds")}
+        </label>
+        <p class="hint">${t("settings.sounds_detail")}</p>
       </div>
       <div class="card">
         <h3>${t("network.label")}</h3>

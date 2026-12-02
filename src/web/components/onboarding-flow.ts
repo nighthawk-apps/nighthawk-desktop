@@ -2,6 +2,7 @@ import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { api, formatInvokeError, type Network } from "../lib/api";
 import { t } from "../i18n";
+import { playNighthawkSound } from "../lib/sounds";
 
 @customElement("onboarding-flow")
 export class OnboardingFlow extends LitElement {
@@ -161,6 +162,7 @@ export class OnboardingFlow extends LitElement {
       };
       if (this.mode === "create") await api.createWallet(args);
       else await api.restoreWallet(args);
+      playNighthawkSound("receive");
       this.dispatchEvent(
         new CustomEvent("wallet-ready", { bubbles: true, composed: true }),
       );

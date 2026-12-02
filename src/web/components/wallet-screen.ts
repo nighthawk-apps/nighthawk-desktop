@@ -18,6 +18,7 @@ import {
   isLightSyncLive,
 } from "../lib/sync-label";
 import { t } from "../i18n";
+import { playNighthawkSound } from "../lib/sounds";
 import "./flow-sync-wave";
 
 @customElement("wallet-screen")
@@ -27,6 +28,7 @@ export class WalletScreen extends LitElement {
   @state() private sync = "";
   @state() private syncDetail: LightSyncState | null = null;
   @state() private txs: TxRecord[] = [];
+  private txSeen: Set<string> | null = null;
   @state() private tokens: TokenBalance[] = [];
   @state() private mintAuthorities: MintAuthority[] = [];
   @state() private txExtra: Record<string, { memo?: string; recipient?: string }> =
@@ -319,7 +321,16 @@ export class WalletScreen extends LitElement {
       this.address = await api.walletAddress();
       const snap = await api.walletLightSync();
       this.applySync(snap);
-      this.txs = await api.walletListTxs();
+      const listed = await api.walletListTxs();
+      const previous = this.txSeen;
+      this.txSeen = new Set(listed.map((tx) => tx.txHash));
+      if (previous) {
+        const freshReceives = listed.filter(
+          (tx) => !previous.has(tx.txHash) && tx.isSent === false,
+        );
+        if (freshReceives.length === 1) playNighthawkSound("receive");
+      }
+      this.txs = listed;
       try {
         this.tokens = await api.listTokenBalances();
       } catch {

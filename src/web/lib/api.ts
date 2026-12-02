@@ -106,6 +106,7 @@ export interface TxRecord {
   timestamp: number;
   status: string;
   summary: string;
+  isSent?: boolean;
 }
 
 export interface TokenBalance {

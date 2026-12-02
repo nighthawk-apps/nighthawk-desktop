@@ -10,6 +10,7 @@ import {
   type TokenBalance,
 } from "../lib/api";
 import { formatDrkAtomic, NATIVE_DRK_TOKEN_ID, parseAtomicDecimal } from "../lib/amount";
+import { playNighthawkSound } from "../lib/sounds";
 import {
   applyRecipientPaste,
   MAX_PAYMENT_MEMO_BYTES,
@@ -393,6 +394,7 @@ export class SendFlow extends LitElement {
           memo: validated.memo,
           tokenId: validated.tokenId,
         });
+        playNighthawkSound("sent");
         this.emitChatReceipt("broadcasted", dest, this.result);
         this.chatPayContext = null;
       } catch (e: unknown) {

@@ -293,6 +293,7 @@ pub async fn wallet_list_txs(state: State<'_, AppState>) -> Result<Vec<TxDto>, S
                 timestamp: 0,
                 status: t.status,
                 summary: t.contract_summary,
+                is_sent: t.is_sent,
             })
             .collect())
     })

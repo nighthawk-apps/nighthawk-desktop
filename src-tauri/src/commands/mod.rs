@@ -83,6 +83,7 @@ pub struct TxDto {
     pub timestamp: i64,
     pub status: String,
     pub summary: String,
+    pub is_sent: bool,
 }
 
 #[derive(Serialize)]

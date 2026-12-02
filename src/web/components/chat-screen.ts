@@ -5,6 +5,7 @@ import "./flow-sync-wave";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { prepareInlineChatRequest } from "../lib/chat-request";
 import { t } from "../i18n";
+import { playNighthawkSound } from "../lib/sounds";
 import {
   bumpDmUnread,
   clearDmUnread,
@@ -190,6 +191,14 @@ export class ChatScreen extends LitElement {
     }
   }
 
+  private noteChatStatus(next: string) {
+    const prev = this.status;
+    this.status = next;
+    const live = next === "connected" || next === "running";
+    const was = prev === "connected" || prev === "running";
+    if (live && !was) playNighthawkSound("connected");
+  }
+
   private isTerminalPhase(phase: string): boolean {
     return (
       phase === "stopped" ||
@@ -211,7 +220,7 @@ export class ChatScreen extends LitElement {
     this.statusPoll = window.setInterval(async () => {
       try {
         const next = await api.chatStatus();
-        this.status = next;
+        this.noteChatStatus(next);
         if (!this.hidden && ChatScreen.isDagSyncPhase(next)) {
           this.dagSamples += 1;
         }
@@ -683,6 +692,17 @@ export class ChatScreen extends LitElement {
       }
     }
     this.channelMessages[key] = [...prior, display].slice(-500);
+    const age = Date.now() - m.timestamp;
+    if (
+      !m.isOutgoing &&
+      !isOwnNick(m.nick, this.nick) &&
+      m.nick.toLowerCase() !== "system" &&
+      m.timestamp > 0 &&
+      age >= 0 &&
+      age <= 90_000
+    ) {
+      playNighthawkSound("chat");
+    }
 
     if (sameChannel(m.channel, this.channel)) {
       this.messages = this.channelMessages[key];
@@ -1005,7 +1025,7 @@ export class ChatScreen extends LitElement {
     this.startStatusPoll();
     try {
       await api.chatStart();
-      this.status = await api.chatStatus();
+      this.noteChatStatus(await api.chatStatus());
       if (!this.isTerminalPhase(this.status) || this.status === "connected") {
         this.startStatusPoll();
       }
