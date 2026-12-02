@@ -355,7 +355,7 @@ export class ChatScreen extends LitElement {
       overflow-y: auto;
       background: var(--color-ink-panel);
       border-radius: var(--border-radius-md);
-      padding: 8px 10px;
+      padding: 4px 2px;
       font-size: var(--font-size-sm);
       line-height: 1.5;
       text-align: left;
@@ -376,11 +376,11 @@ export class ChatScreen extends LitElement {
     }
     .m {
       display: grid;
-      grid-template-columns: minmax(4.5rem, max-content) 1fr;
-      column-gap: 8px;
+      grid-template-columns: 8.5ch minmax(0, 1fr) 4.5ch;
+      column-gap: 4px;
       row-gap: 0;
       margin: 0;
-      padding: 1px 4px;
+      padding: 1px 0;
       border-radius: 4px;
       text-align: left;
       user-select: text;
@@ -416,6 +416,8 @@ export class ChatScreen extends LitElement {
       color: var(--color-text-muted);
     }
     .m .content {
+      grid-column: 2;
+      grid-row: 1;
       text-align: left;
       min-width: 0;
       user-select: text;
@@ -499,7 +501,32 @@ export class ChatScreen extends LitElement {
       gap: 8px;
       margin-top: 16px;
     }
+    .nick-slot {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: start;
+      min-width: 0;
+      max-width: 100%;
+      font-family: var(--font-family-mono);
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .m .time {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+      align-self: start;
+      font-family: var(--font-family-mono);
+      font-size: 11px;
+      line-height: 18px;
+      color: var(--color-text-muted);
+      white-space: nowrap;
+      text-align: right;
+    }
     .nick {
+      display: block;
+      max-width: 100%;
       font-family: var(--font-family-mono);
       font-weight: 600;
       font-size: 13px;
@@ -1314,6 +1341,14 @@ export class ChatScreen extends LitElement {
     );
   }
 
+  private chatClock(timestamp: number): string {
+    if (!timestamp) return "";
+    const date = new Date(timestamp);
+    const hour = String(date.getHours()).padStart(2, "0");
+    const minute = String(date.getMinutes()).padStart(2, "0");
+    return `${hour}:${minute}`;
+  }
+
   render() {
     void this.localeTick;
     return html`
@@ -1491,8 +1526,11 @@ export class ChatScreen extends LitElement {
                 @touchend=${() => this.handleTouchEnd()}
                 @touchcancel=${() => this.handleTouchEnd()}
               >
-                <span class=${nickClass}>&lt;${m.nick}&gt;</span>
+                <span class="nick-slot">
+                  <span class=${nickClass}>&lt;${m.nick}&gt;</span>
+                </span>
                 <span class="content">${this.renderChatBody(m.message)}</span>
+                <span class="time">${this.chatClock(m.timestamp)}</span>
                 ${hasFud(m.message)
                   ? html`<button
                       class="fud-hint"
