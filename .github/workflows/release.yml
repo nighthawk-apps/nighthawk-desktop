@@ -44,7 +44,8 @@ jobs:
             patchelf \
             pkg-config \
             rpm \
-            squashfs-tools
+            squashfs-tools \
+            protobuf-compiler
       - uses: dtolnay/rust-toolchain@stable
       - name: Compile DarkFi event_graph .zk.bin proofs
         run: |
@@ -113,6 +114,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Install protoc
+        run: brew install protobuf
       - name: Compile DarkFi event_graph .zk.bin proofs
         run: |
           cd blackhawk/third_party/darkfi
@@ -200,6 +203,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+      - name: Install protoc
+        shell: pwsh
+        run: choco install protoc -y
       - name: Compile DarkFi event_graph .zk.bin proofs
         shell: pwsh
         run: |
