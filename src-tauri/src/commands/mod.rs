@@ -18,6 +18,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
 use zeroize::Zeroizing;
@@ -230,8 +231,20 @@ pub(super) fn transport_kind_for_prefs(prefs: &Prefs) -> TransportKind {
     }
 }
 
+/// Chat-only clearnet for this process. Set when Nym's SOCKS proxy stays up
+/// but the darkirc seeds never connect. Does not rewrite saved preferences.
+static CHAT_SESSION_DIRECT: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn set_chat_session_direct(on: bool) {
+    CHAT_SESSION_DIRECT.store(on, Ordering::Relaxed);
+}
+
+pub(super) fn chat_session_direct() -> bool {
+    CHAT_SESSION_DIRECT.load(Ordering::Relaxed)
+}
+
 pub(super) fn darkirc_transport_for_prefs(prefs: &Prefs) -> (DarkircTransport, u16) {
-    if transport_manager::session_direct() {
+    if transport_manager::session_direct() || CHAT_SESSION_DIRECT.load(Ordering::Relaxed) {
         return (DarkircTransport::Direct, 0);
     }
     match transport_kind_for_prefs(prefs) {
@@ -269,6 +282,8 @@ pub(super) fn stop_darkirc_if_active() {
 }
 
 pub(super) fn apply_transport_for_prefs(old: Option<&Prefs>, prefs: &Prefs) -> Result<(), String> {
+    // A saved network choice replaces the chat-only direct fallback.
+    CHAT_SESSION_DIRECT.store(false, Ordering::Relaxed);
     ensure_dirs(prefs.network).map_err(map_err)?;
     set_network_storage_dir(cache_path(prefs.network).to_string_lossy().to_string());
     if let Some(prev) = old {

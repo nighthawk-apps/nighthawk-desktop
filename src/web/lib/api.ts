@@ -351,6 +351,7 @@ export const api = {
     invokeCmd<WalletProfile[]>("wallets_remove", { walletId }),
 
   chatStart: () => invokeCmd<void>("chat_start"),
+  chatRetryDirect: () => invokeCmd<void>("chat_retry_direct"),
   chatStop: () => invokeCmd<void>("chat_stop"),
   chatStatus: () => invokeCmd<string>("chat_status"),
   chatSend: (channel: string, message: string) =>

@@ -301,7 +301,7 @@ pub async fn chat_start(app: AppHandle, state: State<'_, AppState>) -> Result<()
         if prefs.disable_direct_connection && desired == TransportKind::Direct {
             return Err("Direct connections are disabled in Advanced settings".into());
         }
-        if !transport_manager::session_direct() {
+        if !transport_manager::session_direct() && !super::chat_session_direct() {
             let proxy_missing = match desired {
                 TransportKind::Tor => !is_arti_running(),
                 TransportKind::Nym => !is_nym_running(),
@@ -318,6 +318,21 @@ pub async fn chat_start(app: AppHandle, state: State<'_, AppState>) -> Result<()
     })
     .await
     .map_err(|e| format!("Chat start interrupted: {e}"))?
+}
+
+/// Nym accepted the local proxy but never reached the darkirc seeds.
+/// Restart this process's chat on direct without writing preferences.
+#[tauri::command]
+pub async fn chat_retry_direct(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let prefs = state.prefs.lock().clone();
+    if prefs.disable_direct_connection || transport_manager::direct_disabled() {
+        return Err("Direct connections are disabled in Advanced settings".into());
+    }
+    super::set_chat_session_direct(true);
+    tauri::async_runtime::spawn_blocking(super::stop_darkirc_if_active)
+        .await
+        .map_err(|e| format!("Chat stop interrupted: {e}"))?;
+    chat_start(app, state).await
 }
 
 #[tauri::command]

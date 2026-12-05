@@ -97,6 +97,10 @@ export class ChatScreen extends LitElement {
   private reconnectTimer?: number;
   private wasConnected = false;
   private reconnectAttempts = 0;
+  /** Milliseconds spent in `waiting_for_peers` before a direct DAG retry. */
+  private peerWaitMs = 0;
+  private directFallbackUsed = false;
+  private directFallbackRunning = false;
   /** Messages held until DarkIRC reports connected, matching the mobile outbox. */
   private outbox: Array<{ channel: string; wire: string }> = [];
   private onChatReceipt = (e: Event) => {
@@ -227,7 +231,14 @@ export class ChatScreen extends LitElement {
         if (next === "connected" || next === "running") {
           this.wasConnected = true;
           this.reconnectAttempts = 0;
+          this.peerWaitMs = 0;
+          if (this.error === t("chat.nym_dag_direct")) this.error = "";
           void this.flushOutbox();
+        } else if (next === "waiting_for_peers") {
+          this.peerWaitMs += 500;
+          if (this.peerWaitMs >= 25_000) void this.fallbackToDirect();
+        } else {
+          this.peerWaitMs = 0;
         }
         // After a successful session, daemon death → schedule reconnect.
         // (Do not treat waiting_for_peers as fatal — that is normal DAG sync.)
@@ -1039,8 +1050,36 @@ export class ChatScreen extends LitElement {
     }
   }
 
+  /**
+   * Nym's SOCKS proxy can be up while mixnet DNS never reaches the darkirc
+   * seeds. Retry this session on direct. Saved preferences stay Nym.
+   */
+  private async fallbackToDirect() {
+    if (this.directFallbackUsed || this.directFallbackRunning) return;
+    const prefs = await api.getPrefs().catch(() => null);
+    if (!prefs?.useNym || prefs.disableDirectConnection) {
+      this.peerWaitMs = 0;
+      return;
+    }
+    this.directFallbackUsed = true;
+    this.directFallbackRunning = true;
+    this.error = t("chat.nym_dag_direct");
+    try {
+      await api.chatRetryDirect();
+      this.peerWaitMs = 0;
+      this.noteChatStatus(await api.chatStatus());
+      this.startStatusPoll();
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    } finally {
+      this.directFallbackRunning = false;
+    }
+  }
+
   private async start() {
     this.error = "";
+    this.peerWaitMs = 0;
+    this.directFallbackUsed = false;
     // Stop any live/failed session (phase may be `connected` or a DAG-sync
     // name, not `running`), then drain like iOS `restartForChat`.
     const cur = await api.chatStatus().catch(() => this.status);

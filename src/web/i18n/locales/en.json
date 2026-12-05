@@ -294,6 +294,7 @@
   "chat.connect": "Connect",
   "chat.phase_starting": "Starting…",
   "chat.phase_waiting_for_peers": "Finding peers…",
+  "chat.nym_dag_direct": "Nym could not reach the DAG. Connecting directly…",
   "chat.phase_static_sync": "Static sync…",
   "chat.phase_syncing_dag": "Syncing DAG…",
   "chat.phase_loading_history": "Loading history…",

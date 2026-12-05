@@ -94,7 +94,7 @@ export class AppNav extends LitElement {
     return html`
       <nav>
         ${tabs.map(
-          ([id, label]) => html`
+      ([id, label]) => html`
             <button
               class=${this.active === id ? "active" : ""}
               @click=${() => this.select(id)}
@@ -103,7 +103,7 @@ export class AppNav extends LitElement {
               ${label}
             </button>
           `,
-        )}
+    )}
       </nav>
     `;
   }

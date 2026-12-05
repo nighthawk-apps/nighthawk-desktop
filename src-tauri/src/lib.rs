@@ -92,6 +92,7 @@ pub fn run() {
             commands::wallets_rename,
             commands::wallets_remove,
             commands::chat_start,
+            commands::chat_retry_direct,
             commands::chat_stop,
             commands::chat_status,
             commands::chat_send,
