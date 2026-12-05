@@ -189,6 +189,9 @@
   --chat-nick-5: #7A2852;
   --chat-nick-6: #235A6C;
   --chat-nick-7: #475467;
+  --color-flow-download: var(--color-accent);
+  --color-flow-decrypt: var(--color-accent-muted);
+  --color-flow-omr: var(--color-text-header);
 }
 
 /* Midnight: deeper base, violet accent (Android Midnight). */
@@ -220,6 +223,9 @@
   --color-on-dangerous: #1c1b1f;
   --color-overlay: rgba(0, 0, 0, 0.45);
   --color-highlight: rgba(155, 135, 245, 0.18);
+  --color-flow-download: var(--color-accent);
+  --color-flow-decrypt: var(--color-accent-muted);
+  --color-flow-omr: var(--color-text-header);
 }
 
 /* Paper: white reading theme. Source Serif 4 for titles, Source Sans 3 for text. */
@@ -267,6 +273,9 @@
   --chat-nick-5: #7A2852;
   --chat-nick-6: #235A6C;
   --chat-nick-7: #475467;
+  --color-flow-download: var(--color-accent);
+  --color-flow-decrypt: var(--color-accent-muted);
+  --color-flow-omr: var(--color-text-header);
 }
 
 /* Cyberpunk: wallpaper scaled until it covers the window, pinned at the top-left
