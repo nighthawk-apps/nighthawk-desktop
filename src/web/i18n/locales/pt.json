@@ -286,7 +286,7 @@
   "settings.copy_seed_phrase": "Copiar frase semente",
   "settings.hide_seed": "Ocultar semente",
   "settings.confirm_wipe": "Apagar todos os dados da carteira neste dispositivo?",
-  "settings.about_line": "Nighthawk Desktop {version} — DarkFi UniFFI + Lit + Tauri",
+  "settings.about_line": "A Nighthawk é uma carteira voltada à privacidade, para transferências privadas, chat cifrado e DAOs.\n\nAs chaves ficam com você. Faça backup da frase de recuperação ao criar a carteira.\n\nTransferências e tokens privados, canais cifrados e mensagens diretas, e ferramentas de DAO. A sincronização e o chat passam pelo Nym por padrão, com Tor disponível em Ajustes. O aplicativo não coleta telemetria.",
   "chat.connect": "Conectar",
   "chat.phase_starting": "Iniciando…",
   "chat.phase_waiting_for_peers": "Procurando pares…",

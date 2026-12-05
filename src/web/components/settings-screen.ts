@@ -707,7 +707,8 @@ export class SettingsScreen extends LitElement {
       </div>
       <div class="card">
         <h3>${t("nav.about")}</h3>
-        <p>${t("settings.about_line", { version: this.appVersion || "3.2.2" })}</p>
+        ${this.appVersion ? html`<p class="status">${this.appVersion}</p>` : null}
+        <p style="white-space: pre-line">${t("settings.about_line")}</p>
       </div>
       ${this.message ? html`<p class="msg">${this.message}</p>` : null}
       ${this.error ? html`<p class="err">${this.error}</p>` : null}

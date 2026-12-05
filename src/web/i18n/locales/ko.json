@@ -286,7 +286,7 @@
   "settings.copy_seed_phrase": "시드 구문 복사",
   "settings.hide_seed": "시드 숨기기",
   "settings.confirm_wipe": "이 기기의 지갑 데이터를 모두 지울까요?",
-  "settings.about_line": "Nighthawk Desktop {version} — DarkFi UniFFI + Lit + Tauri",
+  "settings.about_line": "Nighthawk는 비공개 전송, 암호화된 채팅, DAO를 위한 프라이버시 중심 지갑입니다.\n\n열쇠는 당신이 갖습니다. 지갑을 만들 때 복구 문구를 백업하세요.\n\n비공개 전송과 토큰, 암호화된 채널과 쪽지, 그리고 DAO 도구. 동기화와 채팅은 기본적으로 Nym을 지나며, Tor는 설정에서 켤 수 있습니다. 앱은 텔레메트리를 수집하지 않습니다.",
   "chat.connect": "연결",
   "chat.phase_starting": "시작 중…",
   "chat.phase_waiting_for_peers": "피어 찾는 중…",

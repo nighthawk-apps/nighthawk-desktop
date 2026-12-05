@@ -286,7 +286,7 @@
   "settings.copy_seed_phrase": "Copiar frase semilla",
   "settings.hide_seed": "Ocultar semilla",
   "settings.confirm_wipe": "¿Borrar todos los datos de la cartera en este dispositivo?",
-  "settings.about_line": "Nighthawk Desktop {version} — DarkFi UniFFI + Lit + Tauri",
+  "settings.about_line": "Nighthawk es una cartera centrada en la privacidad, para transferencias privadas, chat cifrado y DAOs.\n\nLas claves las tienes tú. Guarda tu frase de recuperación al crear la cartera.\n\nTransferencias y tokens privados, canales cifrados y mensajes directos, y herramientas DAO. La sincronización y el chat van por Nym de forma predeterminada, y Tor está disponible en Ajustes. La aplicación no recoge telemetría.",
   "chat.connect": "Conectar",
   "chat.phase_starting": "Iniciando…",
   "chat.phase_waiting_for_peers": "Buscando pares…",

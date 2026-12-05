@@ -286,7 +286,7 @@
   "settings.copy_seed_phrase": "シードフレーズをコピー",
   "settings.hide_seed": "シードを隠す",
   "settings.confirm_wipe": "このデバイス上のウォレットデータをすべてワイプしますか？",
-  "settings.about_line": "Nighthawk Desktop {version} — DarkFi UniFFI + Lit + Tauri",
+  "settings.about_line": "Nighthawk は、プライベートな送金、暗号化チャット、DAO のための、プライバシーを軸にしたウォレットです。\n\n鍵はあなたが持ちます。ウォレットを作るときに、リカバリーフレーズをバックアップしてください。\n\nプライベートな送金とトークン、暗号化されたチャンネルとダイレクトメッセージ、そして DAO の道具。同期とチャットは既定で Nym を通り、Tor は設定から使えます。アプリはテレメトリを集めません。",
   "chat.connect": "接続",
   "chat.phase_starting": "起動中…",
   "chat.phase_waiting_for_peers": "ピアを検索中…",

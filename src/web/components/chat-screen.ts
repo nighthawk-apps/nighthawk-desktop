@@ -1531,13 +1531,13 @@ export class ChatScreen extends LitElement {
         : null}
       <div class="msgs">
         <div class="msgs-inner">
-          ${ChatScreen.isDagSyncPhase(this.status) && this.messages.length === 0
+          ${ChatScreen.isDagSyncPhase(this.status)
             ? html`<flow-sync-wave
                   .active=${!this.hidden}
-                  .scannedHeight=${this.dagSamples}
+                  .scannedHeight=${this.messages.length * 8 + this.dagSamples}
                   .unifomr=${false}
                   .statusMessage=${ChatScreen.phaseLabel(this.status)}
-                  .ariaLabel=${"Chat DAG sync stream."}
+                  .ariaLabel=${"Chat DAG catch-up. Eight dots flowing right to left."}
                 ></flow-sync-wave>
                 <p class="status">${ChatScreen.phaseLabel(this.status)}</p>`
             : null}

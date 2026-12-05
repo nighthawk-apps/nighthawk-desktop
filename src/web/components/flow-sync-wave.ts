@@ -3,9 +3,11 @@ import { customElement, property } from "lit/decorators.js";
 import { FlowStreamSampler, type FlowStreamColumn } from "../lib/flow-sync-stream";
 
 /**
- * Dotted sync stream matching Flow v0.3.5: download dots above the axis,
- * Pedersen decrypt below, and an UnifOMR share of the lower half when that
- * path is on. Colors follow the active Nighthawk theme.
+ * Flow graph mode, after the v0.3.5 braille cell. Dots only, no enclosure.
+ * Each sample is sixteen circles, two across and eight down. The top eight
+ * follow download bytes per second and the bottom eight follow decrypt or
+ * catch-up. A lead dot travels anticlockwise around each group and speeds up
+ * when that side's packets are fast.
  */
 @customElement("flow-sync-wave")
 export class FlowSyncWave extends LitElement {
@@ -14,11 +16,13 @@ export class FlowSyncWave extends LitElement {
   @property({ type: Boolean }) unifomr = false;
   @property({ type: String }) statusMessage = "";
   @property({ type: String }) ariaLabel =
-    "Sync stream. Download above the axis, Pedersen decrypt below.";
+    "Sync graph. Sixteen dots, eight of each color, flowing right to left.";
 
   private sampler = new FlowStreamSampler();
   private columns: FlowStreamColumn[] = this.sampler.snapshot();
   private timer: number | null = null;
+  private raf = 0;
+  private static readonly ring = [0, 1, 3, 5, 7, 6, 4, 2];
   private resizeObserver: ResizeObserver | null = null;
   private reducedMotionQuery: MediaQueryList | null = null;
 
@@ -31,7 +35,7 @@ export class FlowSyncWave extends LitElement {
     canvas {
       display: block;
       width: 100%;
-      height: 56px;
+      height: 59px;
     }
   `;
 
@@ -96,6 +100,7 @@ export class FlowSyncWave extends LitElement {
     if (shouldTick && this.timer === null) {
       this.sample();
       this.timer = window.setInterval(() => this.sample(), 200);
+      this.kickSpin();
       return true;
     }
     if (!shouldTick && this.timer !== null) {
@@ -119,6 +124,27 @@ export class FlowSyncWave extends LitElement {
       window.clearInterval(this.timer);
       this.timer = null;
     }
+    this.stopSpin();
+  }
+
+  private kickSpin(): void {
+    if (this.raf !== 0 || this.prefersReducedMotion()) return;
+    const step = (t: number) => {
+      this.draw(t);
+      if (this.active && this.isVisible() && !this.prefersReducedMotion()) {
+        this.raf = requestAnimationFrame(step);
+      } else {
+        this.raf = 0;
+      }
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+
+  private stopSpin(): void {
+    if (this.raf !== 0) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
   }
 
   private sample(): void {
@@ -136,7 +162,7 @@ export class FlowSyncWave extends LitElement {
     return value || fallback;
   }
 
-  private draw(): void {
+  private draw(now = performance.now()): void {
     const canvas = this.renderRoot.querySelector("canvas");
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -154,11 +180,17 @@ export class FlowSyncWave extends LitElement {
     const w = rect.width;
     const h = rect.height;
     ctx.clearRect(0, 0, w, h);
-    const midY = h * 0.5;
-    const rows = 5;
-    const pitchX = w / this.columns.length;
-    const pitchY = Math.max(3, (h * 0.5 - 4) / rows);
-    const radius = Math.min(2.1, pitchX * 0.22);
+    const dotCols = 2;
+    const dotRows = 8;
+    const halfRows = 4;
+    const levels = 8;
+    const inset = 2;
+    const pitchX = w / Math.max(1, this.columns.length);
+    const cellW = Math.max(8, pitchX - 2);
+    const cellH = h - inset * 2;
+    const radius = Math.min(1.6, cellW * 0.14, (cellH / dotRows) * 0.32);
+    const nowSec = now / 1000;
+    const reduceMotion = this.prefersReducedMotion();
     const cs = getComputedStyle(this);
     const download = this.colorFrom(
       cs,
@@ -171,48 +203,41 @@ export class FlowSyncWave extends LitElement {
       this.colorFrom(cs, "--color-accent-muted", "#c94bb8"),
     );
     const omr = this.colorFrom(cs, "--color-flow-omr", "#ffd6f6");
-    const axis = this.colorFrom(cs, "--color-text-muted", "#8f98a3");
 
     this.columns.forEach((column, index) => {
       const x = (index + 0.5) * pitchX;
-      ctx.globalAlpha = 0.45;
-      ctx.fillStyle = axis;
-      ctx.beginPath();
-      ctx.arc(x, midY, 1.1, 0, Math.PI * 2);
-      ctx.fill();
-      this.paintRows(ctx, x, midY, rows, pitchY, radius, true, 0, Math.round(column.download * rows), download);
-      const pedersenRows = Math.round(column.pedersen * rows);
-      const omrRows = Math.round(column.unifomr * rows);
-      this.paintRows(ctx, x, midY, rows, pitchY, radius, false, 0, pedersenRows, decrypt);
-      this.paintRows(ctx, x, midY, rows, pitchY, radius, false, pedersenRows, pedersenRows + omrRows, omr);
+      const left = x - cellW / 2;
+      const downloadFilled = Math.round(column.download * levels);
+      const work = Math.min(1, column.pedersen + column.unifomr);
+      const workFilled = Math.round(work * levels);
+      const workColor = column.unifomr > column.pedersen ? omr : decrypt;
+      for (let row = 0; row < dotRows; row++) {
+        for (let col = 0; col < dotCols; col++) {
+          const downloadHalf = row < halfRows;
+          const level = (row % halfRows) * 2 + col;
+          const filledCount = downloadHalf ? downloadFilled : workFilled;
+          const color = downloadHalf ? download : workColor;
+          const weight = downloadHalf ? column.download : work;
+          const ringPos = FlowSyncWave.ring.indexOf(level);
+          const lead = reduceMotion ? 0 : Math.floor(nowSec * (0.7 + weight * 9)) % levels;
+          const behind = (lead - ringPos + levels) % levels;
+          const filled = behind < filledCount;
+          const isLead = ringPos === lead;
+          const dotRadius = isLead ? radius * 1.55 : radius;
+          const cx = left + cellW * (col === 0 ? 0.32 : 0.68);
+          const cy = inset + (cellH * (row + 0.5)) / dotRows;
+          ctx.beginPath();
+          ctx.arc(cx, cy, dotRadius, 0, Math.PI * 2);
+          ctx.globalAlpha = filled || isLead ? 1 : 0.55;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 1;
+          if (filled || isLead) ctx.fill();
+          else ctx.stroke();
+        }
+      }
     });
     ctx.globalAlpha = 1;
-  }
-
-  private paintRows(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    midY: number,
-    rows: number,
-    pitchY: number,
-    radius: number,
-    upward: boolean,
-    startRow: number,
-    endRow: number,
-    color: string,
-  ): void {
-    const start = Math.max(0, startRow);
-    const end = Math.min(rows, endRow);
-    if (end <= start) return;
-    ctx.fillStyle = color;
-    for (let row = start; row < end; row++) {
-      const distance = row + 1;
-      const y = upward ? midY - distance * pitchY : midY + distance * pitchY;
-      ctx.globalAlpha = 0.38 + 0.62 * (distance / rows);
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
   render() {

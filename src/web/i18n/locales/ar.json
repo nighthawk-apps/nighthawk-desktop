@@ -286,7 +286,7 @@
   "settings.copy_seed_phrase": "نسخ عبارة البذرة",
   "settings.hide_seed": "إخفاء البذرة",
   "settings.confirm_wipe": "مسح كل بيانات المحفظة على هذا الجهاز؟",
-  "settings.about_line": "Nighthawk Desktop {version} — DarkFi UniFFI + Lit + Tauri",
+  "settings.about_line": "Nighthawk محفظة تركز على الخصوصية، للتحويلات الخاصة والدردشة المشفّرة والمنظمات المستقلة.\n\nالمفاتيح بيدك. انسخ عبارة الاسترداد احتياطيًا عند إنشاء المحفظة.\n\nتحويلات ورموز خاصة، وقنوات مشفّرة ورسائل مباشرة، وأدوات المنظمات المستقلة. تمر المزامنة والدردشة عبر Nym افتراضيًا، وTor متاح في الإعدادات. التطبيق لا يجمع بيانات تتبّع.",
   "chat.connect": "اتصال",
   "chat.phase_starting": "جارٍ البدء…",
   "chat.phase_waiting_for_peers": "جارٍ البحث عن الأقران…",

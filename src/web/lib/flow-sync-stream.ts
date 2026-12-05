@@ -1,4 +1,4 @@
-export const FLOW_COLUMNS = 42;
+export const FLOW_COLUMNS = 27;
 export const ESTIMATED_COMPACT_BLOCK_BYTES = 768;
 export const PEDERSEN_HASHES_PER_BLOCK = 8;
 

@@ -286,7 +286,7 @@
   "settings.copy_seed_phrase": "复制助记词",
   "settings.hide_seed": "隐藏助记词",
   "settings.confirm_wipe": "要抹除此设备上的全部钱包数据吗？",
-  "settings.about_line": "Nighthawk Desktop {version} — DarkFi UniFFI + Lit + Tauri",
+  "settings.about_line": "Nighthawk 是注重隐私的钱包，用于私下转账、加密聊天和 DAO。\n\n密钥由你持有。创建钱包时请备份恢复短语。\n\n私下转账与代币、加密频道与私信，以及 DAO 工具。同步和聊天默认经由 Nym，也可在设置中改用 Tor。应用不收集遥测数据。",
   "chat.connect": "连接",
   "chat.phase_starting": "正在启动…",
   "chat.phase_waiting_for_peers": "正在寻找对等节点…",

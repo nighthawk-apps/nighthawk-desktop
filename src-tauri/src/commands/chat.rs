@@ -329,9 +329,14 @@ pub async fn chat_retry_direct(app: AppHandle, state: State<'_, AppState>) -> Re
         return Err("Direct connections are disabled in Advanced settings".into());
     }
     super::set_chat_session_direct(true);
-    tauri::async_runtime::spawn_blocking(super::stop_darkirc_if_active)
-        .await
-        .map_err(|e| format!("Chat stop interrupted: {e}"))?;
+    tauri::async_runtime::spawn_blocking(|| {
+        super::stop_darkirc_if_active();
+        // One quiet gap so Fjall releases the directory lock. Tight retries
+        // open the same path again and stay locked.
+        std::thread::sleep(std::time::Duration::from_secs(4));
+    })
+    .await
+    .map_err(|e| format!("Chat stop interrupted: {e}"))?;
     chat_start(app, state).await
 }
 
