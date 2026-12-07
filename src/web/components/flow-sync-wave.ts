@@ -8,6 +8,9 @@ import { FlowStreamSampler, type FlowStreamColumn } from "../lib/flow-sync-strea
  * theme color, at the same size. The newest column is
  * solid, and how many dots are solid follows bytes per second. The strip
  * glides left once a second.
+ *
+ * With `startupFlight` (default) the strip shows a light stepping fill from the
+ * first frame until `scannedHeight` actually moves (see `FlowStreamSampler`).
  */
 @customElement("flow-sync-wave")
 export class FlowSyncWave extends LitElement {
@@ -15,6 +18,7 @@ export class FlowSyncWave extends LitElement {
   @property({ type: Number }) scannedHeight = 0;
   @property({ type: Boolean }) unifomr = false;
   @property({ type: String }) statusMessage = "";
+  @property({ type: Boolean }) startupFlight = true;
   @property({ type: String }) ariaLabel =
     "Sync graph in the current theme. Light outlines, a tint on columns that have moved left, and a solid fill for the live byte rate.";
 
@@ -151,6 +155,7 @@ export class FlowSyncWave extends LitElement {
       this.unifomr,
       this.statusMessage,
       performance.now(),
+      this.startupFlight,
     );
     this.draw();
   }
@@ -215,6 +220,7 @@ export class FlowSyncWave extends LitElement {
           this.unifomr,
           this.statusMessage,
           now,
+          this.startupFlight,
         );
       }
     }

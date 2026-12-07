@@ -87,6 +87,7 @@
   "onboarding.restore_wallet": "استعادة المحفظة",
   "onboarding.enter_full_seed": "أدخل عبارة البذرة كاملة",
   "wallet.syncing": "جارٍ المزامنة…",
+  "wallet.connecting": "جارٍ الاتصال…",
   "wallet.omr_available": "OMR متاح",
   "wallet.omr_unavailable": "OMR غير متاح",
   "wallet.send_wait_short": "يبقى الإرسال متوقفًا حتى تبلغ شجرة Money طرف السلسلة",

@@ -87,6 +87,7 @@
   "onboarding.restore_wallet": "ウォレットを復元",
   "onboarding.enter_full_seed": "シードフレーズをすべて入力してください",
   "wallet.syncing": "同期中…",
+  "wallet.connecting": "接続中…",
   "wallet.omr_available": "OMR 利用可能",
   "wallet.omr_unavailable": "OMR 利用不可",
   "wallet.send_wait_short": "Money ツリーが先端に達するまで、送金はオフのままです",

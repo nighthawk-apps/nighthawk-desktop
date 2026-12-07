@@ -521,7 +521,11 @@ export class WalletScreen extends LitElement {
                 : null}
             </div>
           `
-        : html`<div class="sub">${this.sync || t("wallet.syncing")}</div>`}
+        : this.error
+          ? html`<div class="sub">${this.sync || t("wallet.syncing")}</div>`
+          : html`<!-- No snapshot yet: the wallet is still connecting. Startup flight, one caption. -->
+              <flow-sync-wave .active=${true} .scannedHeight=${0}></flow-sync-wave>
+              <div class="sub">${this.sync || t("wallet.connecting")}</div>`}
       ${this.reorgMsg
         ? html`<p class="warn">
             ${t("wallet.reorg_prefix")} ${this.reorgMsg}

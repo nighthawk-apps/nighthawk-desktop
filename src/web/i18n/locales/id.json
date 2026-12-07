@@ -87,6 +87,7 @@
   "onboarding.restore_wallet": "Pulihkan dompet",
   "onboarding.enter_full_seed": "Masukkan frasa seed lengkap",
   "wallet.syncing": "Menyinkronkan…",
+  "wallet.connecting": "Menghubungkan…",
   "wallet.omr_available": "OMR tersedia",
   "wallet.omr_unavailable": "OMR tidak tersedia",
   "wallet.send_wait_short": "Kirim tetap nonaktif sampai pohon Money mencapai ujung",

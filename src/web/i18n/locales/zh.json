@@ -87,6 +87,7 @@
   "onboarding.restore_wallet": "恢复钱包",
   "onboarding.enter_full_seed": "请输入完整的助记词",
   "wallet.syncing": "正在同步…",
+  "wallet.connecting": "连接中…",
   "wallet.omr_available": "OMR 可用",
   "wallet.omr_unavailable": "OMR 不可用",
   "wallet.send_wait_short": "在 Money 树到达链尖之前，发送保持关闭",

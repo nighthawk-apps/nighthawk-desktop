@@ -91,6 +91,7 @@
   "onboarding.restore_wallet": "Restore wallet",
   "onboarding.enter_full_seed": "Enter a full seed phrase",
   "wallet.syncing": "Syncing…",
+  "wallet.connecting": "Connecting…",
   "wallet.omr_available": "OMR available",
   "wallet.omr_unavailable": "OMR unavailable",
   "wallet.send_wait_short": "Send stays off until the Money tree reaches the tip",

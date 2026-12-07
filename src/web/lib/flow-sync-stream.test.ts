@@ -22,4 +22,33 @@ if (!(omrLast.unifomr > omrLast.pedersen)) {
 }
 if (flowOmrWeight(false, "UnifOMR") !== 0) throw new Error("trial mode must not claim UnifOMR weight");
 
+// Startup flight: light, stepping fill before any height movement; never fakes work.
+const flight = new FlowStreamSampler();
+const first = flight.ingest(500, false, "", 0, true);
+const firstLast = first[first.length - 1];
+if (!(firstLast.download > 0 && firstLast.download <= 0.5)) {
+  throw new Error(`startup flight should be a light fill from the first frame, got ${firstLast.download}`);
+}
+if (firstLast.pedersen + firstLast.unifomr !== 0) throw new Error("startup flight must not paint decrypt work");
+const levels = [1, 2, 3, 4].map((n) => {
+  const cols = flight.ingest(500, false, "", n * 1000, true);
+  return cols[cols.length - 1].download;
+});
+if (new Set(levels).size < 2) throw new Error(`startup flight should step, got ${levels.join(",")}`);
+if (!flight.inStartupFlight) throw new Error("no height movement yet, should still be in startup flight");
+const moved = flight.ingest(510, false, "", 5000, true);
+if (flight.inStartupFlight) throw new Error("first real progress should end startup flight");
+if (!(moved[moved.length - 1].download > 0.9)) throw new Error("real progress should drive the fill");
+const stalled = flight.ingest(510, false, "", 6000, true);
+if (!(stalled[stalled.length - 1].download < 0.05)) {
+  throw new Error("after real progress, a stall shows the real (quiet) rate, not flight");
+}
+flight.reset();
+if (!flight.inStartupFlight) throw new Error("reset should re-arm startup flight");
+
+const idle = new FlowStreamSampler();
+idle.ingest(0, false, "", 0);
+const idleCols = idle.ingest(0, false, "", 1000);
+if (idleCols[idleCols.length - 1].download !== 0) throw new Error("without startup flight an idle strip stays empty");
+
 console.log("flow-sync-stream.test.ts ok");

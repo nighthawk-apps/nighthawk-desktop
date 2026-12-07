@@ -87,6 +87,7 @@
   "onboarding.restore_wallet": "지갑 복원",
   "onboarding.enter_full_seed": "시드 구문 전체를 입력하세요",
   "wallet.syncing": "동기화 중…",
+  "wallet.connecting": "연결 중…",
   "wallet.omr_available": "OMR 사용 가능",
   "wallet.omr_unavailable": "OMR 사용 불가",
   "wallet.send_wait_short": "Money tree가 체인 팁에 도달할 때까지 보내기 불가",

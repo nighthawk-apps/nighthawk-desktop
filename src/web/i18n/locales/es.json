@@ -87,6 +87,7 @@
   "onboarding.restore_wallet": "Restaurar cartera",
   "onboarding.enter_full_seed": "Introduce la frase semilla completa",
   "wallet.syncing": "Sincronizando…",
+  "wallet.connecting": "Conectando…",
   "wallet.omr_available": "OMR disponible",
   "wallet.omr_unavailable": "OMR no disponible",
   "wallet.send_wait_short": "Enviar sigue desactivado hasta que el árbol Money alcance la punta de la cadena",

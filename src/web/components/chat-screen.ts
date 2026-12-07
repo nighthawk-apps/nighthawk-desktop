@@ -92,8 +92,6 @@ export class ChatScreen extends LitElement {
   private touchTimer?: number;
   private statusPoll?: number;
   private prevMessageCount = 0;
-  /** Advances while DarkIRC is still syncing the event graph, so the flow stream moves. */
-  @state() private dagSamples = 0;
   private reconnectTimer?: number;
   private wasConnected = false;
   private reconnectAttempts = 0;
@@ -225,9 +223,6 @@ export class ChatScreen extends LitElement {
       try {
         const next = await api.chatStatus();
         this.noteChatStatus(next);
-        if (!this.hidden && ChatScreen.isDagSyncPhase(next)) {
-          this.dagSamples += 1;
-        }
         if (next === "connected" || next === "running") {
           this.wasConnected = true;
           this.reconnectAttempts = 0;
@@ -1532,12 +1527,12 @@ export class ChatScreen extends LitElement {
       <div class="msgs">
         <div class="msgs-inner">
           ${ChatScreen.isDagSyncPhase(this.status)
-            ? html`<flow-sync-wave
+            ? html`<!-- Real progress only (history/DAG messages); startup flight until it moves. -->
+                <flow-sync-wave
                   .active=${!this.hidden}
-                  .scannedHeight=${this.messages.length * 8 + this.dagSamples}
+                  .scannedHeight=${this.messages.length * 8}
                   .unifomr=${false}
                   .statusMessage=${ChatScreen.phaseLabel(this.status)}
-                  .ariaLabel=${"Chat DAG catch-up. Eight dots flowing right to left."}
                 ></flow-sync-wave>
                 <p class="status">${ChatScreen.phaseLabel(this.status)}</p>`
             : null}
