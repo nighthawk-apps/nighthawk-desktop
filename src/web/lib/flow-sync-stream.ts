@@ -74,6 +74,16 @@ export class FlowStreamSampler {
     this.flightStep = 0;
   }
 
+  /**
+   * Re-anchor the height baseline without touching flight or history, e.g. when the first real
+   * wallet snapshot replaces the placeholder height 0 of the "Connecting…" strip. The next
+   * `ingest` measures movement from here, so the hand-off is not mistaken for progress.
+   */
+  rebase(scannedHeight: number, nowMs: number): void {
+    this.lastHeight = scannedHeight;
+    this.lastMs = nowMs;
+  }
+
   /** True while the strip shows the startup fill instead of a measured rate. */
   get inStartupFlight(): boolean {
     return !this.sawProgress;

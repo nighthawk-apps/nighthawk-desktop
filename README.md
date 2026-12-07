@@ -15,6 +15,7 @@ Cross-platform desktop client for the **DarkFi** network — private wallet, enc
 - **Trial decryption default:** Compact-block scanning (`omit_omr_clues`, `1024`-block aligned buckets) runs by default; opt-in **UnifOMR v2 + streaming Batch PIR** is available in Settings.
 - **Encrypted local vault:** AES-256-GCM vault (`vault.dat`) and encrypted address book backed by the OS keychain, separate testnet/mainnet data directories, and multi-wallet profiles.
 - **Encrypted P2P chat:** In-process DarkIRC over Tor `.onion` or Nym with `ChaChaBox` DMs and optional **Double Ratchet (`NHDR1:`)** forward secrecy.
+- **Experimental (test builds):** **Nighthawk ID (`nhid1…`)** and **1:1 voice and video**, same design as the phone wallets. The ID is derived from the wallet seed and is separate from spend keys. Call setup rides an encrypted DarkIRC DM. Audio and video are encrypted on the two ends and use a TURN relay by default. Direct media is opt-in and shows your IP to the peer. Device media is not verified yet.
 
 ## Prerequisites
 

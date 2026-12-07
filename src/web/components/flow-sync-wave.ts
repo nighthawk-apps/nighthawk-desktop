@@ -1,4 +1,4 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { FlowStreamSampler, type FlowStreamColumn } from "../lib/flow-sync-stream";
 
@@ -19,6 +19,11 @@ export class FlowSyncWave extends LitElement {
   @property({ type: Boolean }) unifomr = false;
   @property({ type: String }) statusMessage = "";
   @property({ type: Boolean }) startupFlight = true;
+  /**
+   * False while `scannedHeight` is only a placeholder (no wallet snapshot yet). Flipping to true
+   * re-anchors the sampler at the real height so one mounted strip carries flight across the hand-off.
+   */
+  @property({ type: Boolean }) heightKnown = true;
   @property({ type: String }) ariaLabel =
     "Sync graph in the current theme. Light outlines, a tint on columns that have moved left, and a solid fill for the live byte rate.";
 
@@ -90,6 +95,12 @@ export class FlowSyncWave extends LitElement {
     this.reducedMotionQuery?.removeEventListener?.("change", this.onReducedMotionChange);
     this.reducedMotionQuery = null;
     super.disconnectedCallback();
+  }
+
+  protected willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("heightKnown") && changed.get("heightKnown") === false && this.heightKnown) {
+      this.sampler.rebase(this.scannedHeight, performance.now());
+    }
   }
 
   protected updated(): void {

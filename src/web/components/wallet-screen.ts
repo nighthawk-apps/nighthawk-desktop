@@ -479,53 +479,60 @@ export class WalletScreen extends LitElement {
     const drk = formatDrkAtomic(this.balance);
     const snap = this.syncDetail;
     const pct = snap ? this.progressPct(snap) : 0;
+    const showWave = snap
+      ? !snap.protoVersionMismatch &&
+        (snap.status === "Connecting" ||
+          snap.status === "Syncing" ||
+          snap.status === "Retrying" ||
+          (this.lwdLive(snap) && (!spendReady(snap) || pct < 100)))
+      : !this.error;
+    // One template for the wave in both the pre-snapshot "Connecting…" state and the snapshot
+    // card, at the same position inside one container, so Lit keeps the same element across the
+    // hand-off and the startup flight does not start over.
+    const wave = showWave
+      ? html`<flow-sync-wave
+          .active=${true}
+          .heightKnown=${snap !== null}
+          .scannedHeight=${snap ? snap.scannedHeight : 0}
+          .unifomr=${snap ? snap.syncMethod.toLowerCase().includes("unifomr") : false}
+          .statusMessage=${snap ? snap.statusMessage || snap.syncTypeMessage || "" : ""}
+        ></flow-sync-wave>`
+      : null;
     return html`
       <div class="balance">${drk} DRK</div>
-      ${snap
-        ? html`
-            <div class="sync-card">
-              <div class="sync-row">
-                <span class="sync-method ${this.methodClass(snap)}"
-                  >${this.methodLabel(snap)}</span
-                >
-                <span class="sub" style="margin:0"
-                  >${snap.scannedHeight} / ${snap.chainTip} (${pct}%)</span
-                >
-              </div>
-              ${!snap.protoVersionMismatch &&
-              (snap.status === "Connecting" ||
-                snap.status === "Syncing" ||
-                snap.status === "Retrying" ||
-                (this.lwdLive(snap) && (!spendReady(snap) || pct < 100)))
-                ? html`<flow-sync-wave
-                    .active=${true}
-                    .scannedHeight=${snap.scannedHeight}
-                    .unifomr=${snap.syncMethod.toLowerCase().includes("unifomr")}
-                    .statusMessage=${snap.statusMessage || snap.syncTypeMessage || ""}
-                  ></flow-sync-wave>`
-                : null}
-              <div class="sub" style="margin:0">
-                ${snap.statusMessage || snap.syncTypeMessage || "—"}
-                · ${snap.omrAvailable ? t("wallet.omr_available") : t("wallet.omr_unavailable")}
-                ${spendReady(snap) ? "" : ` · ${t("wallet.send_wait_short")}`}
-              </div>
-              ${snap.fallbackUserMessage
-                ? html`<div class="warn" style="margin-top:8px;margin-bottom:0">
-                    ${snap.fallbackUserMessage}
-                  </div>`
-                : null}
-              ${snap.protoVersionMismatch
-                ? html`<div class="warn" style="margin-top:8px;margin-bottom:0;color:var(--color-status-warn)">
-                    ⚠️ ${t("wallet.proto_mismatch")}
-                  </div>`
-                : null}
-            </div>
-          `
-        : this.error
-          ? html`<div class="sub">${this.sync || t("wallet.syncing")}</div>`
-          : html`<!-- No snapshot yet: the wallet is still connecting. Startup flight, one caption. -->
-              <flow-sync-wave .active=${true} .scannedHeight=${0}></flow-sync-wave>
-              <div class="sub">${this.sync || t("wallet.connecting")}</div>`}
+      ${snap || !this.error
+        ? html`<div class=${snap ? "sync-card" : "sync-pending"}>
+            ${snap
+              ? html`<div class="sync-row">
+                  <span class="sync-method ${this.methodClass(snap)}"
+                    >${this.methodLabel(snap)}</span
+                  >
+                  <span class="sub" style="margin:0"
+                    >${snap.scannedHeight} / ${snap.chainTip} (${pct}%)</span
+                  >
+                </div>`
+              : null}
+            ${wave}
+            ${snap
+              ? html`<div class="sub" style="margin:0">
+                    ${snap.statusMessage || snap.syncTypeMessage || "—"}
+                    · ${snap.omrAvailable ? t("wallet.omr_available") : t("wallet.omr_unavailable")}
+                    ${spendReady(snap) ? "" : ` · ${t("wallet.send_wait_short")}`}
+                  </div>
+                  ${snap.fallbackUserMessage
+                    ? html`<div class="warn" style="margin-top:8px;margin-bottom:0">
+                        ${snap.fallbackUserMessage}
+                      </div>`
+                    : null}
+                  ${snap.protoVersionMismatch
+                    ? html`<div class="warn" style="margin-top:8px;margin-bottom:0;color:var(--color-status-warn)">
+                        ⚠️ ${t("wallet.proto_mismatch")}
+                      </div>`
+                    : null}`
+              : html`<!-- No snapshot yet: the wallet is still connecting. Startup flight, one caption. -->
+                  <div class="sub">${this.sync || t("wallet.connecting")}</div>`}
+          </div>`
+        : html`<div class="sub">${this.sync || t("wallet.syncing")}</div>`}
       ${this.reorgMsg
         ? html`<p class="warn">
             ${t("wallet.reorg_prefix")} ${this.reorgMsg}

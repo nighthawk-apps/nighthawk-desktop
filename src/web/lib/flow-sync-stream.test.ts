@@ -46,6 +46,19 @@ if (!(stalled[stalled.length - 1].download < 0.05)) {
 flight.reset();
 if (!flight.inStartupFlight) throw new Error("reset should re-arm startup flight");
 
+// Pre-snapshot strip (height 0) handing off to the first real snapshot: rebase keeps flight.
+const handoff = new FlowStreamSampler();
+handoff.ingest(0, false, "", 0, true);
+handoff.ingest(0, false, "", 1000, true);
+handoff.rebase(1_500_000, 1500);
+const handed = handoff.ingest(1_500_000, false, "", 2000, true);
+if (!handoff.inStartupFlight) throw new Error("first snapshot height must not count as progress after rebase");
+if (!(handed[handed.length - 1].download > 0 && handed[handed.length - 1].download <= 0.5)) {
+  throw new Error("flight should keep stepping across the hand-off");
+}
+handoff.ingest(1_500_010, false, "", 3000, true);
+if (handoff.inStartupFlight) throw new Error("real movement after the hand-off should end flight");
+
 const idle = new FlowStreamSampler();
 idle.ingest(0, false, "", 0);
 const idleCols = idle.ingest(0, false, "", 1000);
