@@ -212,6 +212,8 @@ export const api = {
 
   walletExists: () => invokeCmd<boolean>("wallet_exists"),
   generateMnemonic: () => invokeCmd<string[]>("generate_mnemonic"),
+  newWalletBirthday: (network: Network) =>
+    invokeCmd<number>("new_wallet_birthday", { network }),
   createWallet: (args: {
     mnemonic: string[];
     network: Network;

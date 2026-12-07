@@ -122,6 +122,7 @@ export class OnboardingFlow extends LitElement {
     this.busy = true;
     try {
       this.mnemonic = await api.generateMnemonic();
+      this.birthday = await api.newWalletBirthday(this.network);
       this.mode = "create";
       this.step = "create";
     } catch (e: unknown) {
@@ -155,7 +156,7 @@ export class OnboardingFlow extends LitElement {
         network: this.network,
         birthdayHeight:
           this.mode === "create"
-            ? 0
+            ? this.birthday
             : this.birthday > 0
               ? this.birthday
               : -1,
@@ -212,6 +213,7 @@ export class OnboardingFlow extends LitElement {
           ? html`
               <h1>${t("wallet.backup_seed")}</h1>
               <p>${t("onboarding.backup_hint")}</p>
+              <p>${t("wallet.birthday")} ${this.birthday}</p>
               <div class="words">
                 ${this.mnemonic.map((w, i) => html`<div>${i + 1}. ${w}</div>`)}
               </div>

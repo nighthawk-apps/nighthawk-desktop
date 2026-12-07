@@ -42,6 +42,7 @@ pub fn run() {
             commands::set_prefs,
             commands::wallet_exists,
             commands::generate_mnemonic,
+            commands::new_wallet_birthday,
             commands::create_wallet,
             commands::restore_wallet,
             commands::open_wallet,

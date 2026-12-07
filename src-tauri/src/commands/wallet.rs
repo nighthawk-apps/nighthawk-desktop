@@ -10,6 +10,47 @@ pub fn generate_mnemonic() -> Vec<String> {
     generate_darkfi_mnemonic()
 }
 
+fn fresh_checkpoint_birthday(prefs: &Prefs, network: Network) -> Result<i64, String> {
+    let (url, pin_hex) = if prefs.network != network {
+        (
+            network.default_lwd().to_string(),
+            network.default_lwd_tls_pin().map(str::to_string),
+        )
+    } else {
+        (
+            prefs.lightwallet_url.clone(),
+            prefs.lightwallet_tls_pin_sha256.clone(),
+        )
+    };
+    let pin = match pin_hex.as_deref() {
+        Some(s) if !s.trim().is_empty() => Some(decode_tls_pin_bytes(s)?),
+        _ => None,
+    };
+    ensure_dirs(network).map_err(|e| e.to_string())?;
+    let cache = cache_path(network).to_string_lossy().to_string();
+    let tip = blackhawk::lightwallet_chain_tip(
+        url,
+        pin,
+        prefs.use_tor,
+        prefs.tor_socks_port,
+        prefs.use_nym,
+        prefs.nym_socks_port,
+        cache,
+    )
+    .map_err(|e| {
+        format!("Could not read the chain tip: {e}. No wallet was created. Retry when lightwalletd is reachable.")
+    })?;
+    Ok(i64::from(blackhawk::checkpoint_birthday(tip)))
+}
+
+/// Chain-tip checkpoint for a new wallet. Fails instead of returning 0 when the tip cannot be read.
+#[tauri::command]
+pub fn new_wallet_birthday(state: State<'_, AppState>, network: String) -> Result<i64, String> {
+    let network: Network = network.parse()?;
+    let prefs = state.prefs.lock().clone();
+    fresh_checkpoint_birthday(&prefs, network)
+}
+
 /// One-shot e2e helper: if `e2e_restore_mnemonic.txt` is in the app data dir and
 /// no vault exists, create the vault from that phrase and delete the file.
 /// Never logs the phrase. Debug-only — omitted from release binaries.
@@ -115,6 +156,12 @@ pub async fn create_wallet(
     lightwallet_url: Option<String>,
 ) -> Result<(), String> {
     let network: Network = network.parse()?;
+    let birthday_height = if birthday_height == 0 {
+        let prefs = state.prefs.lock().clone();
+        fresh_checkpoint_birthday(&prefs, network)?
+    } else {
+        birthday_height
+    };
     persist_and_open(
         &app,
         &state,
