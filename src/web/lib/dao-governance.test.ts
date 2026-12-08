@@ -1,0 +1,136 @@
+import {
+  addressLooksValid,
+  blockWindow,
+  canContinue,
+  durationOfWindows,
+  earlyValue,
+  isUnimported,
+  newFlow,
+  nextStep,
+  parsePayment,
+  parseTreasury,
+  positiveAmount,
+  previousStep,
+  proposalPhase,
+  tokenAliasesFrom,
+  tokenLabel,
+  treasuryChoices,
+  votingEndHeight,
+  yesShare,
+} from "./dao-governance.ts";
+import { NATIVE_DRK_TOKEN_ID } from "./amount.ts";
+
+function eq(actual: unknown, expected: unknown, what: string) {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`${what}: expected ${e}, got ${a}`);
+}
+
+// Voting clock: a window is 120 blocks of 120 s.
+eq(blockWindow(119), 0, "window before 120");
+eq(blockWindow(120), 1, "window at 120");
+const proposal = {
+  creationBlockwindow: 800,
+  durationBlockwindows: 18,
+  mintHeight: 96_000,
+  isExecuted: false,
+};
+eq(votingEndHeight(proposal), 98_160, "end height");
+eq(durationOfWindows(18), { days: 3, hours: 0 }, "18 windows");
+eq(durationOfWindows(7), { days: 1, hours: 4 }, "7 windows");
+
+// Phase from the chain tip, judged at the next block.
+eq(proposalPhase({ ...proposal, mintHeight: -1 }, 96_000), { kind: "pending" }, "unconfirmed");
+eq(proposalPhase(proposal, null), { kind: "voting", secondsLeft: null }, "unknown tip");
+eq(proposalPhase(proposal, 96_000), { kind: "voting", secondsLeft: 2_159 * 120 }, "voting");
+eq(proposalPhase(proposal, 98_158), { kind: "voting", secondsLeft: 120 }, "last block");
+eq(proposalPhase(proposal, 98_159), { kind: "ended" }, "ended");
+eq(proposalPhase({ ...proposal, isExecuted: true }, 96_000), { kind: "paid" }, "paid");
+
+// Payment summary.
+eq(
+  parsePayment("Open · Pay 2.5 DRK to abcdef…"),
+  { amount: "2.5", tokenId: "DRK", recipientPrefix: "abcdef" },
+  "payment",
+);
+eq(parsePayment("Open · 3 calls"), null, "no payment");
+eq(parsePayment("Pay 2.5 DRK abcdef"), null, "missing to");
+
+// Token names.
+const aliases = tokenAliasesFrom(
+  [{ tokenId: "TokenIdAAAAAAAAAAAAAAAA", displayLabel: "GOV" }],
+  [{ tokenId: "TokenIdBBBBBBBBBBBBBBBB", alias: "VOTE" }],
+);
+eq(tokenLabel(aliases, "TokenIdAAAAAAAAAAAAAAAA"), "GOV", "balance alias");
+eq(tokenLabel(aliases, "TokenIdBBBBBBBBBBBBBBBB"), "VOTE", "authority alias");
+eq(tokenLabel(aliases, "TokenIdCCCCCCCCCCCCCCCC"), "TokenI…CCCC", "short id");
+eq(tokenLabel(aliases, NATIVE_DRK_TOKEN_ID), "DRK", "native id");
+eq(tokenLabel(aliases, "drk"), "DRK", "native alias");
+
+// Treasury.
+eq(
+  parseTreasury("12.50000000 DRK\n0 GOV\n3 VOTE\n"),
+  { balances: [{ amount: "12.5", token: "DRK" }, { amount: "3", token: "VOTE" }], note: null },
+  "treasury balances",
+);
+eq(parseTreasury("0 DRK"), { balances: [], note: { kind: "empty" } }, "empty treasury");
+eq(
+  parseTreasury("Waiting for the group to be confirmed on chain"),
+  { balances: [], note: { kind: "pending" } },
+  "pending treasury",
+);
+eq(parseTreasury("Database locked"), { balances: [], note: { kind: "text", text: "Database locked" } }, "error text");
+eq(
+  treasuryChoices(parseTreasury("3 VOTE"), {}).map((c) => c.label),
+  ["DRK", "VOTE"],
+  "DRK always offered",
+);
+
+// Unimported DAOs.
+const seen = { govTokenId: "unknown", canPropose: false, canVote: false, canExec: false };
+eq(isUnimported(seen), true, "seen on chain");
+eq(isUnimported({ ...seen, canVote: true }), false, "has a key");
+
+// Amounts and addresses.
+eq(positiveAmount(" 1,5 "), "1.5", "comma decimal");
+eq(positiveAmount("0.000000001"), null, "nine decimals");
+eq(positiveAmount("0"), null, "zero");
+eq(positiveAmount(".5"), "0.5", "leading dot");
+eq(positiveAmount("1e3"), null, "exponent");
+eq(addressLooksValid("drk1qqq"), true, "drk prefix");
+eq(addressLooksValid("short"), false, "too short");
+
+// Flow: propose walks amount → recipient → duration → review.
+let flow = newFlow("propose", { tokens: [{ tokenArg: null, label: "DRK", available: "1" }] });
+eq(canContinue(flow), false, "empty amount");
+flow = { ...flow, amountInput: "5" };
+eq(canContinue(flow), true, "proposal may exceed the treasury");
+flow = nextStep(flow);
+eq(flow.step, "recipient", "to recipient");
+eq(nextStep(flow).step, "recipient", "blocked without an address");
+flow = nextStep({ ...flow, recipient: "drk1qqqqqqqq" });
+eq(flow.step, "duration", "to duration");
+flow = nextStep(flow);
+eq(flow.step, "review", "to review");
+eq(nextStep(flow).step, "review", "review is the last input step");
+eq(previousStep(flow)?.step, "duration", "back from review");
+eq(previousStep(newFlow("propose")), null, "back from first step closes");
+eq(previousStep({ ...flow, step: "sending" })?.step, "sending", "no back while sending");
+eq(previousStep({ ...flow, step: "failed" })?.step, "review", "back from failure");
+
+// Funding cannot exceed the wallet balance.
+const fund = newFlow("fund", { tokens: [{ tokenArg: null, label: "DRK", available: "2" }], amountInput: "2.1" });
+eq(canContinue(fund), false, "fund over balance");
+eq(canContinue({ ...fund, amountInput: "2" }), true, "fund whole balance");
+
+// Rules.
+const create = newFlow("create", { step: "rules" });
+eq(yesShare(create), 0.51, "default yes share");
+eq(yesShare({ ...create, yesSharePercent: "66.5" }), 0.665, "fractional share");
+eq(yesShare({ ...create, yesSharePercent: "150" }), null, "over 100");
+eq(earlyValue(create), "1", "blank early quorum uses quorum");
+eq(earlyValue({ ...create, quorum: "5", earlyQuorum: "3" }), null, "early below quorum");
+eq(earlyValue({ ...create, quorum: "5", earlyQuorum: "7" }), "7", "early above quorum");
+eq(canContinue(create), true, "default rules");
+
+console.log("dao-governance tests passed");
