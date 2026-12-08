@@ -133,6 +133,10 @@ export class OnboardingFlow extends LitElement {
   }
 
   private startRestore() {
+    // Create → Back → Restore must not carry the new-seed birthday (today's tip)
+    // or the generated phrase into a restore, which would skip older history.
+    this.birthday = 0;
+    this.mnemonic = [];
     this.mode = "restore";
     this.step = "restore";
   }

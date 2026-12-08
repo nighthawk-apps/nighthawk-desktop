@@ -43,12 +43,27 @@ fn fresh_checkpoint_birthday(prefs: &Prefs, network: Network) -> Result<i64, Str
     Ok(i64::from(blackhawk::checkpoint_birthday(tip)))
 }
 
+/// `lightwallet_chain_tip` blocks until Tor/Nym is up (minutes on a cold start),
+/// so it must never run on the Tauri main thread or an async worker.
+async fn fresh_checkpoint_birthday_off_thread(
+    prefs: Prefs,
+    network: Network,
+) -> Result<i64, String> {
+    tauri::async_runtime::spawn_blocking(move || fresh_checkpoint_birthday(&prefs, network))
+        .await
+        .map_err(|e| format!("chain tip task failed: {e}"))?
+}
+
 /// Chain-tip checkpoint for a new wallet. Fails instead of returning 0 when the tip cannot be read.
+/// `async` so Tauri runs it off the main thread and the window stays responsive.
 #[tauri::command]
-pub fn new_wallet_birthday(state: State<'_, AppState>, network: String) -> Result<i64, String> {
+pub async fn new_wallet_birthday(
+    state: State<'_, AppState>,
+    network: String,
+) -> Result<i64, String> {
     let network: Network = network.parse()?;
     let prefs = state.prefs.lock().clone();
-    fresh_checkpoint_birthday(&prefs, network)
+    fresh_checkpoint_birthday_off_thread(prefs, network).await
 }
 
 /// One-shot e2e helper: if `e2e_restore_mnemonic.txt` is in the app data dir and
@@ -158,7 +173,7 @@ pub async fn create_wallet(
     let network: Network = network.parse()?;
     let birthday_height = if birthday_height == 0 {
         let prefs = state.prefs.lock().clone();
-        fresh_checkpoint_birthday(&prefs, network)?
+        fresh_checkpoint_birthday_off_thread(prefs, network).await?
     } else {
         birthday_height
     };
