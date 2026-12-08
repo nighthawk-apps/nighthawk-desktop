@@ -236,17 +236,6 @@ pub fn dm_contacts_bump_unread(
     crate::dm_store::bump_unread(&wallet_pass, &public_b58).map_err(map_err)
 }
 
-#[tauri::command]
-pub fn dm_contacts_migrate(
-    legacy: Vec<crate::dm_store::DmContactStored>,
-) -> Result<Vec<crate::dm_store::DmContactStored>, String> {
-    let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
-    let contacts =
-        crate::dm_store::migrate_legacy_contacts(&wallet_pass, legacy).map_err(map_err)?;
-    sync_dm_contacts_to_ffi(&wallet_pass)?;
-    Ok(contacts)
-}
-
 pub(super) fn bs58_decode(s: &str) -> Result<Vec<u8>, String> {
     bs58::decode(s)
         .into_vec()

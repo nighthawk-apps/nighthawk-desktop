@@ -190,10 +190,6 @@ pub fn address_book_path() -> PathBuf {
     wallet_data_root().join("address_book.db")
 }
 
-pub fn legacy_address_book_path() -> PathBuf {
-    wallet_data_root().join("address_book.json")
-}
-
 pub fn ensure_dirs(network: Network) -> std::io::Result<()> {
     std::fs::create_dir_all(wallet_data_root())?;
     std::fs::create_dir_all(network_dir(network))?;

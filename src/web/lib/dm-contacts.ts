@@ -1,5 +1,5 @@
 /**
- * DM contact helpers and legacy web-storage cleanup.
+ * DM contact helpers.
  *
  * Authoritative DM contacts & keypairs live in encrypted Rust storage
  * (`dm_contacts.sealed` / `dm_keypair.sealed`) and in-memory FFI (`DM_CONTACTS`).
@@ -72,61 +72,6 @@ export function formatNighthawkContactCard(publicB58: string, nick?: string): st
     params.set("name", nick.trim());
   }
   return `nighthawk://contact?${params.toString()}`;
-}
-
-export const LEGACY_DM_CONTACTS_KEY = "nighthawk.dm.contacts.v1";
-export const LEGACY_DM_KEYPAIR_KEY = "nighthawk.dm.keypair";
-
-/** Read legacy plaintext `localStorage` DM contacts once for migration to Rust. */
-export function readLegacyDmContacts(
-  storage: Pick<Storage, "getItem"> = localStorage,
-): DmContact[] {
-  try {
-    const raw = storage.getItem(LEGACY_DM_CONTACTS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is DmContact =>
-        Boolean(item) &&
-        typeof item === "object" &&
-        typeof (item as DmContact).publicB58 === "string" &&
-        (item as DmContact).publicB58.trim().length > 0,
-    );
-  } catch {
-    return [];
-  }
-}
-
-/** Scrub all legacy DM secrets/contacts from browser storage (`localStorage` / `sessionStorage`). */
-export function clearLegacyDmStorage(
-  localStore: Pick<Storage, "removeItem" | "length" | "key"> = localStorage,
-  sessionStore?: Pick<Storage, "removeItem" | "length" | "key">,
-): void {
-  const scrub = (store: Pick<Storage, "removeItem" | "length" | "key">) => {
-    try {
-      store.removeItem(LEGACY_DM_CONTACTS_KEY);
-      store.removeItem(LEGACY_DM_KEYPAIR_KEY);
-      const keysToDelete: string[] = [];
-      for (let i = 0; i < store.length; i++) {
-        const k = store.key(i);
-        if (k && k.startsWith("nighthawk.dm.")) {
-          keysToDelete.push(k);
-        }
-      }
-      for (const k of keysToDelete) {
-        store.removeItem(k);
-      }
-    } catch {
-      /* ignore unavailable storage */
-    }
-  };
-  scrub(localStore);
-  if (sessionStore) {
-    scrub(sessionStore);
-  } else if (typeof sessionStorage !== "undefined") {
-    scrub(sessionStorage);
-  }
 }
 
 export function upsertDmContact(

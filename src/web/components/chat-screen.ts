@@ -9,11 +9,9 @@ import { playNighthawkSound } from "../lib/sounds";
 import {
   bumpDmUnread,
   clearDmUnread,
-  clearLegacyDmStorage,
   formatNighthawkContactCard,
   isSignedContactCard,
   parseNighthawkContactInput,
-  readLegacyDmContacts,
   type DmContact,
 } from "../lib/dm-contacts";
 import {
@@ -696,12 +694,7 @@ export class ChatScreen extends LitElement {
       this.dmKeys = null;
     }
     try {
-      const legacy = readLegacyDmContacts();
-      this.dmContacts =
-        legacy.length > 0
-          ? await api.dmContactsMigrate(legacy)
-          : await api.dmContactsList();
-      clearLegacyDmStorage();
+      this.dmContacts = await api.dmContactsList();
     } catch {
       this.dmContacts = [];
     }

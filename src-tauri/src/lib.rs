@@ -83,7 +83,6 @@ pub fn run() {
             commands::dm_contacts_remove,
             commands::dm_contacts_clear_unread,
             commands::dm_contacts_bump_unread,
-            commands::dm_contacts_migrate,
             commands::address_book_list,
             commands::address_book_upsert,
             commands::address_book_remove,

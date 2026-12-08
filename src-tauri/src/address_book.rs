@@ -2,9 +2,8 @@
 //!
 //! Stored in `address_book.db` with authenticated encryption (AES-256-GCM)
 //! using an OS keychain-backed key (fails closed if the OS keychain is unavailable).
-//! Automatically migrates legacy plaintext `address_book.json` if present.
 
-use crate::paths::{address_book_path, legacy_address_book_path};
+use crate::paths::address_book_path;
 use aes_gcm::{
     Aes256Gcm, Nonce,
     aead::{Aead, KeyInit},
@@ -172,7 +171,6 @@ fn ensure_address_book_key() -> Result<[u8; 32]> {
 
 fn load() -> Result<AddressBookFile> {
     let db_path = address_book_path();
-    let legacy_path = legacy_address_book_path();
 
     if db_path.exists() {
         let bytes = fs::read(&db_path).context("read address book db")?;
@@ -194,16 +192,6 @@ fn load() -> Result<AddressBookFile> {
 
         let file: AddressBookFile =
             serde_json::from_slice(&decrypted).context("parse address book")?;
-        return Ok(file);
-    }
-
-    // One-time automatic migration from legacy plaintext JSON
-    if legacy_path.exists()
-        && let Ok(s) = fs::read_to_string(&legacy_path)
-        && let Ok(file) = serde_json::from_str::<AddressBookFile>(&s)
-    {
-        save(&file)?;
-        let _ = fs::remove_file(&legacy_path);
         return Ok(file);
     }
 

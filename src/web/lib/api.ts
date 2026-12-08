@@ -341,8 +341,6 @@ export const api = {
     invokeCmd<DmContactRecord[]>("dm_contacts_clear_unread", { publicB58 }),
   dmContactsBumpUnread: (publicB58: string) =>
     invokeCmd<DmContactRecord[]>("dm_contacts_bump_unread", { publicB58 }),
-  dmContactsMigrate: (legacy: DmContactRecord[]) =>
-    invokeCmd<DmContactRecord[]>("dm_contacts_migrate", { legacy }),
 
   addressBookList: () => invokeCmd<AddressBookEntry[]>("address_book_list"),
   addressBookUpsert: (entry: AddressBookEntry) =>

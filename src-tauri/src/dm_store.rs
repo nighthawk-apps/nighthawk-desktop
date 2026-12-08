@@ -265,62 +265,6 @@ pub fn bump_unread(wallet_pass: &str, public_b58: &str) -> Result<Vec<DmContactS
     Ok(contacts)
 }
 
-pub fn migrate_legacy_contacts(
-    wallet_pass: &str,
-    legacy: Vec<DmContactStored>,
-) -> Result<Vec<DmContactStored>> {
-    let _guard = DM_STORE_LOCK.lock();
-    let mut contacts = load_contacts_unlocked(wallet_pass)?;
-    let mut changed = false;
-    for entry in legacy {
-        let pk = entry.public_b58.trim().to_string();
-        if pk.is_empty() {
-            continue;
-        }
-        let Ok(bytes) = bs58::decode(&pk).into_vec() else {
-            continue;
-        };
-        if bytes.len() != 32 {
-            continue;
-        }
-        if contacts.iter().any(|c| c.public_b58 == pk) {
-            continue;
-        }
-        let raw_lbl = entry.label.trim().trim_start_matches('#').trim();
-        let mut label: String = if raw_lbl.is_empty() {
-            pk.chars().take(12).collect()
-        } else {
-            raw_lbl.chars().take(64).collect()
-        };
-        if contacts
-            .iter()
-            .any(|c| c.label.eq_ignore_ascii_case(&label))
-        {
-            let suffix: String = pk.chars().take(6).collect();
-            label = format!("{} ({suffix})", label.chars().take(54).collect::<String>());
-        }
-        let id = if entry.id.trim().is_empty() {
-            format!("dm-{}-{:08x}", now_millis(), rand::random::<u32>())
-        } else {
-            entry.id
-        };
-        contacts.push(DmContactStored {
-            id,
-            label,
-            public_b58: pk,
-            last_seen_at: entry.last_seen_at,
-            unread: entry.unread,
-            ratchet_capable: entry.ratchet_capable,
-        });
-        changed = true;
-    }
-    contacts.truncate(MAX_DM_CONTACTS);
-    if changed {
-        save_contacts_unlocked(wallet_pass, &contacts)?;
-    }
-    Ok(contacts)
-}
-
 pub fn clear() {
     let _guard = DM_STORE_LOCK.lock();
     let _ = fs::remove_file(path());
@@ -376,59 +320,6 @@ mod tests {
 
         clear();
         assert!(!contacts_path().exists());
-        crate::paths::set_wallet_data_root(None);
-        let _ = fs::remove_dir_all(&tmp_dir);
-    }
-
-    #[test]
-    fn contacts_migration_skips_invalid_and_dedups() {
-        let _guard = crate::paths::test_wallet_root_guard();
-        let tmp_dir = std::env::temp_dir().join(format!("nh_dm_mig_{}", rand::random::<u64>()));
-        let _ = fs::create_dir_all(&tmp_dir);
-        crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
-
-        let pk1 = bs58::encode([0x33u8; 32]).into_string();
-        let pass = "test-wallet-pass-mig";
-        upsert_contact(pass, "Existing", &pk1, false).unwrap();
-
-        let pk2 = bs58::encode([0x44u8; 32]).into_string();
-        let merged = migrate_legacy_contacts(
-            pass,
-            vec![
-                DmContactStored {
-                    id: "old-1".into(),
-                    label: "Dup".into(),
-                    public_b58: pk1.clone(),
-                    last_seen_at: 1,
-                    unread: 2,
-                    ratchet_capable: false,
-                },
-                DmContactStored {
-                    id: "bad-len".into(),
-                    label: "Bad".into(),
-                    public_b58: bs58::encode([0x55u8; 16]).into_string(),
-                    last_seen_at: 1,
-                    unread: 0,
-                    ratchet_capable: false,
-                },
-                DmContactStored {
-                    id: "leg-2".into(),
-                    label: "Migrated".into(),
-                    public_b58: pk2.clone(),
-                    last_seen_at: 99,
-                    unread: 3,
-                    ratchet_capable: false,
-                },
-            ],
-        )
-        .unwrap();
-
-        assert_eq!(merged.len(), 2);
-        assert_eq!(merged[0].label, "Existing");
-        assert_eq!(merged[1].label, "Migrated");
-        assert_eq!(merged[1].public_b58, pk2);
-
-        clear();
         crate::paths::set_wallet_data_root(None);
         let _ = fs::remove_dir_all(&tmp_dir);
     }
