@@ -75,4 +75,4 @@ Desktop invokes only outbound client paths in `blackhawk` (gRPC lightwallet sync
 ## Known issues
 
 1. Experimental UnifOMR is **off** by default (padded trial decryption). Clue-less payments from `drk` or Moonshine sync via trial decrypt; enabling UnifOMR requires both wallets registered on the same lightwalletd.
-2. `git.dark.fi` returns HTTP 504 — use the `blackhawk` submodule pin (`b87318e80`) and the mirrors listed above.
+2. git.dark.fi does not publish the Nighthawk DarkFi pin — use the `blackhawk` submodule pin (`ad255f5f8`, `nighthawk24/darkfi` `nighthawk-testnet`) and the mirrors listed above.
