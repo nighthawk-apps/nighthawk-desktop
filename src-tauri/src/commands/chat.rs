@@ -61,12 +61,65 @@ pub fn dm_contacts_list() -> Result<Vec<crate::dm_store::DmContactStored>, Strin
     Ok(contacts)
 }
 
+/// A signed Nighthawk contact card (`nighthawk://card?...` or its JSON form)
+/// after blackhawk has checked its Ed25519 signature.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifiedContactCard {
+    pub public_b58: String,
+    pub nick: Option<String>,
+    pub ratchet_capable: bool,
+    pub nhid: Option<String>,
+}
+
+/// `None` when `raw` is not a signed card. Signed cards fail closed: a missing or
+/// bad signature is an error, never a silently trusted `k=` key.
+pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedContactCard, String>> {
+    let t = raw.trim();
+    if !(t.to_ascii_lowercase().starts_with("nighthawk://card") || t.starts_with('{')) {
+        return None;
+    }
+    Some(match blackhawk::parse_contact_card(t.to_string()) {
+        Ok(card) if card.signature_verified => match card.dm_public_b58 {
+            Some(public_b58) => Ok(VerifiedContactCard {
+                public_b58,
+                nick: card.nick.filter(|n| !n.trim().is_empty()),
+                ratchet_capable: card.capabilities.iter().any(|c| c == "dr"),
+                nhid: card.nhid,
+            }),
+            None => Err("This contact card has no chat key.".into()),
+        },
+        Ok(_) => Err("This contact card's signature could not be verified.".into()),
+        Err(e) => Err(format!("Invalid contact card: {e}")),
+    })
+}
+
+/// Check a pasted contact card before saving it. `Ok(None)` for input that is not
+/// a signed card (raw key or legacy `nighthawk://contact?`).
+#[tauri::command]
+pub fn dm_contact_card_verify(raw: String) -> Result<Option<VerifiedContactCard>, String> {
+    verify_signed_contact_card(&raw).transpose()
+}
+
 pub(super) fn parse_contact_card_input(
     label: &str,
     public_b58_or_card: &str,
     ratchet_flag: Option<bool>,
-) -> (String, String, bool) {
+) -> Result<(String, String, bool), String> {
     let raw = public_b58_or_card.trim();
+    if let Some(card) = verify_signed_contact_card(raw) {
+        let card = card?;
+        let final_label = if label.trim().is_empty() {
+            card.nick.unwrap_or_default()
+        } else {
+            label.trim().to_string()
+        };
+        return Ok((
+            final_label,
+            card.public_b58,
+            ratchet_flag.unwrap_or(false) || card.ratchet_capable,
+        ));
+    }
     if let Ok(parsed) = url::Url::parse(raw)
         && parsed.scheme().eq_ignore_ascii_case("nighthawk")
     {
@@ -81,7 +134,7 @@ pub(super) fn parse_contact_card_input(
                         pk = Some(t.to_string());
                     }
                 }
-                "name" | "nick" | "label" => {
+                "name" | "nick" | "label" | "n" => {
                     let t = v.trim();
                     if !t.is_empty() {
                         card_name = Some(t.to_string());
@@ -99,18 +152,18 @@ pub(super) fn parse_contact_card_input(
             } else {
                 label.trim().to_string()
             };
-            return (
+            return Ok((
                 final_label,
                 key_b58,
                 ratchet_flag.unwrap_or(false) || card_dr,
-            );
+            ));
         }
     }
-    (
+    Ok((
         label.to_string(),
         raw.to_string(),
         ratchet_flag.unwrap_or(false),
-    )
+    ))
 }
 
 #[tauri::command]
@@ -132,7 +185,7 @@ pub fn dm_contacts_upsert(
         crate::dm_store::save(&wallet_pass, &stored).map_err(map_err)?;
     }
     let (clean_label, clean_pk, dr) =
-        parse_contact_card_input(&label, &public_b58, ratchet_capable);
+        parse_contact_card_input(&label, &public_b58, ratchet_capable)?;
     let previous_label = crate::dm_store::load_contacts(&wallet_pass)
         .ok()
         .and_then(|list| {
@@ -240,6 +293,8 @@ pub async fn wallets_create(
         .await
         .map_err(|e| format!("Chat stop interrupted: {e}"))?;
     close_wallet_and_clear_session(&state);
+    // A new profile starts on its saved transport, never an earlier clearnet fallback.
+    super::set_chat_session_direct(false);
     state
         .lifecycle_gen
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -265,6 +320,8 @@ pub async fn wallets_switch(state: State<'_, AppState>, wallet_id: String) -> Re
         .await
         .map_err(|e| format!("Chat stop interrupted: {e}"))?;
     close_wallet_and_clear_session(&state);
+    // The next wallet's chat must try its saved transport again.
+    super::set_chat_session_direct(false);
     state
         .lifecycle_gen
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -342,9 +399,17 @@ pub async fn chat_retry_direct(app: AppHandle, state: State<'_, AppState>) -> Re
 
 #[tauri::command]
 pub async fn chat_stop() -> Result<(), String> {
+    // A manual stop ends the clearnet fallback; the next Connect tries Nym/Tor again.
+    super::set_chat_session_direct(false);
     tauri::async_runtime::spawn_blocking(|| stop_darkirc().map_err(ffi_err))
         .await
         .map_err(|e| format!("Chat stop interrupted: {e}"))?
+}
+
+/// True when this chat session runs on clearnet even though saved prefs pick Nym/Tor.
+#[tauri::command]
+pub fn chat_session_is_direct() -> bool {
+    super::chat_session_direct() || transport_manager::session_direct()
 }
 
 #[tauri::command]

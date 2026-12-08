@@ -296,6 +296,8 @@
   "chat.phase_starting": "Starting…",
   "chat.phase_waiting_for_peers": "Finding peers…",
   "chat.nym_dag_direct": "Nym could not reach chat peers. Connecting directly for this session…",
+  "chat.direct_session_notice": "Chat is connected directly for this session, so peers can see your IP. Stop and connect again to retry Nym.",
+  "chat.call_unsupported": "{name} is calling. Voice and video calls work only in Nighthawk for Android and iOS.",
   "chat.phase_static_sync": "Syncing…",
   "chat.phase_syncing_dag": "Syncing messages…",
   "chat.phase_loading_history": "Loading history…",

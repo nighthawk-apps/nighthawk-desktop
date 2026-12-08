@@ -1,8 +1,9 @@
 use super::{
-    darkirc_transport_for_prefs, file_sha256_hex, miner_socks5_proxy, parse_contact_card_input,
-    parse_hashrate, resolve_xmrig_candidate, sanitize_nickname, transport_kind_for_prefs,
-    validate_host_port, validate_lwd_url, validate_prefs_for_save, validate_socks_port,
-    verify_sha256_allowlist, verify_xmrig_hash, xmrig_sidecar_filename, xmrig_triple_filename,
+    call_reject_for_offer, darkirc_transport_for_prefs, dm_contact_card_verify, file_sha256_hex,
+    miner_socks5_proxy, parse_contact_card_input, parse_hashrate, resolve_xmrig_candidate,
+    sanitize_nickname, transport_kind_for_prefs, validate_host_port, validate_lwd_url,
+    validate_prefs_for_save, validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash,
+    xmrig_sidecar_filename, xmrig_triple_filename,
 };
 use crate::prefs::Prefs;
 use blackhawk::{DarkircTransport, transport_manager::TransportKind};
@@ -242,21 +243,57 @@ fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
 #[test]
 fn contact_card_parses_dr_flag_and_preserves_legacy_keys() {
     let (lbl, pk, dr) =
-        parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1", None);
+        parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1", None)
+            .unwrap();
     assert_eq!(lbl, "Alice");
     assert_eq!(pk, "PkTest123");
     assert!(dr);
 
     let (lbl_ios, pk_ios, dr_ios) =
-        parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1", None);
+        parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1", None)
+            .unwrap();
     assert_eq!(lbl_ios, "Alice");
     assert_eq!(pk_ios, "PkIos123");
     assert!(dr_ios);
 
-    let (lbl2, pk2, dr2) = parse_contact_card_input("Bob", "PkRawLegacy", None);
+    let (lbl2, pk2, dr2) = parse_contact_card_input("Bob", "PkRawLegacy", None).unwrap();
     assert_eq!(lbl2, "Bob");
     assert_eq!(pk2, "PkRawLegacy");
     assert!(!dr2);
+}
+
+#[test]
+fn signed_contact_card_is_verified_and_keeps_ratchet_and_nick() {
+    let card = blackhawk::format_contact_card(
+        vec![7u8; 32],
+        0,
+        0,
+        Some("Alice".to_string()),
+        Vec::new(),
+        1_710_000_123,
+    )
+    .expect("card");
+
+    // Mobile Scheme B card: `cap=dm,dr,...` and `n=` must survive the import.
+    let (lbl, pk, dr) = parse_contact_card_input("", &card.uri, None).expect("valid card");
+    assert_eq!(lbl, "Alice");
+    assert_eq!(pk, card.dm_public_b58);
+    assert!(dr);
+    let (_, pk_json, dr_json) = parse_contact_card_input("", &card.json, None).expect("json card");
+    assert_eq!(pk_json, card.dm_public_b58);
+    assert!(dr_json);
+
+    // A card whose `k=` was swapped for an attacker key must be refused, not saved.
+    let other = blackhawk::format_contact_card(vec![9u8; 32], 0, 0, None, Vec::new(), 1)
+        .expect("other card");
+    let forged = card.uri.replace(
+        &format!("k={}", card.dm_public_b58),
+        &format!("k={}", other.dm_public_b58),
+    );
+    assert_ne!(forged, card.uri);
+    assert!(parse_contact_card_input("", &forged, None).is_err());
+    assert!(dm_contact_card_verify(forged).is_err());
+    assert_eq!(dm_contact_card_verify("PkRawLegacy".into()), Ok(None));
 }
 
 #[test]
@@ -266,4 +303,31 @@ fn validate_prefs_rejects_remote_darkfid_rpc() {
         ..Default::default()
     };
     assert!(validate_prefs_for_save(&prefs).is_err());
+}
+
+#[test]
+fn fresh_call_offer_is_declined_once_and_stale_or_other_frames_are_not() {
+    let now = 1_800_000_000;
+    let offer = format!(
+        "O|aabbccddeeff0011|{}|1|Ab12cd34|{}",
+        now - 3,
+        "ab".repeat(32)
+    );
+    assert_eq!(
+        call_reject_for_offer(&offer, now).as_deref(),
+        Some("NHCALL1:X|aabbccddeeff0011|1800000000|0|-|-")
+    );
+    // Re-delivered by the DAG: no second reject.
+    assert_eq!(call_reject_for_offer(&offer, now), None);
+    // History replay of an old offer, other frame kinds, and junk ids are ignored.
+    let stale = format!("O|0011223344556677|{}|0|-|-", now - 600);
+    assert_eq!(call_reject_for_offer(&stale, now), None);
+    assert_eq!(
+        call_reject_for_offer("H|8899aabbccddeeff|1800000000|0|-|-", now),
+        None
+    );
+    assert_eq!(
+        call_reject_for_offer("O|NOT-HEX-ID-0000|1800000000|0|-|-", now),
+        None
+    );
 }

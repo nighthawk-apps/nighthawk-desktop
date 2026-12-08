@@ -11,6 +11,7 @@ import {
   clearDmUnread,
   clearLegacyDmStorage,
   formatNighthawkContactCard,
+  isSignedContactCard,
   parseNighthawkContactInput,
   readLegacyDmContacts,
   type DmContact,
@@ -87,7 +88,11 @@ export class ChatScreen extends LitElement {
   @state() private unreadCounts: Record<string, number> = {};
   private static readonly MAX_SEEN_EVENT_IDS = 5000;
   private seenEventIds = new Set<string>();
+  /** Every DAG event taken in, across channels; drives the sync wave so it never
+   * jumps on a channel switch or stalls at the 500-message per-channel cap. */
+  @state() private ingestedEvents = 0;
   private unlisten?: UnlistenFn;
+  private unlistenCall?: UnlistenFn;
   private toastTimer?: number;
   private touchTimer?: number;
   private statusPoll?: number;
@@ -98,6 +103,8 @@ export class ChatScreen extends LitElement {
   /** Milliseconds spent in `waiting_for_peers` before a direct DAG retry. */
   private peerWaitMs = 0;
   private directFallbackUsed = false;
+  /** Chat runs on clearnet for this session although saved prefs pick Nym/Tor. */
+  @state() private sessionDirect = false;
   private directFallbackRunning = false;
   /** Messages held until DarkIRC reports connected, matching the mobile outbox. */
   private outbox: Array<{ channel: string; wire: string }> = [];
@@ -228,6 +235,8 @@ export class ChatScreen extends LitElement {
           this.reconnectAttempts = 0;
           this.peerWaitMs = 0;
           if (this.error === t("chat.nym_dag_direct")) this.error = "";
+          // Keep a lasting notice instead: the transient warning above clears on connect.
+          this.sessionDirect = await api.chatSessionIsDirect().catch(() => this.directFallbackUsed);
           void this.flushOutbox();
         } else if (next === "waiting_for_peers") {
           this.peerWaitMs += 500;
@@ -700,12 +709,16 @@ export class ChatScreen extends LitElement {
     this.unlisten = await api.onChatMessage(async (m) => {
       await this.ingestMessage(m);
     });
+    this.unlistenCall = await api.onChatCallUnsupported(({ channel, nick }) => {
+      this.showToast(t("chat.call_unsupported", { name: nick || channel }));
+    });
     this.loadChannel(this.channel);
   }
 
   private async ingestMessage(m: ChatMessage) {
     if (this.seenEventIds.has(m.eventId)) return;
     this.seenEventIds.add(m.eventId);
+    this.ingestedEvents += 1;
     if (this.seenEventIds.size > ChatScreen.MAX_SEEN_EVENT_IDS) {
       const oldest = this.seenEventIds.values().next().value;
       if (oldest !== undefined) this.seenEventIds.delete(oldest);
@@ -832,6 +845,7 @@ export class ChatScreen extends LitElement {
     window.removeEventListener("nh-locale-changed", this.onLocale);
     window.removeEventListener(CHAT_RECEIPT_EVENT, this.onChatReceipt);
     this.unlisten?.();
+    this.unlistenCall?.();
     this.stopStatusPoll();
     if (this.reconnectTimer) window.clearTimeout(this.reconnectTimer);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
@@ -845,7 +859,9 @@ export class ChatScreen extends LitElement {
     let privateTransport = false;
     try {
       const prefs = await api.getPrefs();
-      privateTransport = Boolean(prefs.useTor || prefs.useNym);
+      // Saved prefs still say Nym during a clearnet fallback; use the live transport.
+      const direct = await api.chatSessionIsDirect();
+      privateTransport = Boolean(prefs.useTor || prefs.useNym) && !direct;
     } catch {
       privateTransport = false;
     }
@@ -1075,6 +1091,7 @@ export class ChatScreen extends LitElement {
     this.error = "";
     this.peerWaitMs = 0;
     this.directFallbackUsed = false;
+    this.sessionDirect = false;
     // Stop any live/failed session (phase may be `connected` or a DAG-sync
     // name, not `running`), then drain like iOS `restartForChat`.
     const cur = await api.chatStatus().catch(() => this.status);
@@ -1102,7 +1119,22 @@ export class ChatScreen extends LitElement {
   }
 
   private async saveContact() {
-    const parsed = parseNighthawkContactInput(this.peerPublic);
+    let parsed = parseNighthawkContactInput(this.peerPublic);
+    if (isSignedContactCard(this.peerPublic)) {
+      try {
+        const card = await api.dmContactCardVerify(this.peerPublic);
+        if (card) {
+          parsed = {
+            publicB58: card.publicB58,
+            label: card.nick ?? undefined,
+            ratchetCapable: card.ratchetCapable,
+          };
+        }
+      } catch (e: unknown) {
+        this.error = formatInvokeError(e);
+        return;
+      }
+    }
     const peerPk = parsed.publicB58.trim();
     if (!peerPk) {
       this.error = t("chat.enter_peer_key");
@@ -1530,7 +1562,7 @@ export class ChatScreen extends LitElement {
             ? html`<!-- Real progress only (history/DAG messages); startup flight until it moves. -->
                 <flow-sync-wave
                   .active=${!this.hidden}
-                  .scannedHeight=${this.messages.length * 8}
+                  .scannedHeight=${this.ingestedEvents * 8}
                   .unifomr=${false}
                   .statusMessage=${ChatScreen.phaseLabel(this.status)}
                 ></flow-sync-wave>
@@ -1622,6 +1654,9 @@ export class ChatScreen extends LitElement {
         <button @click=${() => this.openInlineRequest()}>${t("nav.request")}</button>
         <button class="primary" @click=${this.send}>${t("common.send")}</button>
       </div>
+      ${this.sessionDirect
+        ? html`<p class="err" role="status">${t("chat.direct_session_notice")}</p>`
+        : null}
       ${this.error ? html`<p class="err">${this.error}</p>` : null}
       ${this.showRequestModal
         ? html`

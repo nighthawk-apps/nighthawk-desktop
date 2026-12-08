@@ -321,6 +321,14 @@ export const api = {
   dmGenerateKeypair: () => invokeCmd<DmKeypair>("dm_generate_keypair"),
   dmLoadKeypair: () => invokeCmd<DmKeypair | null>("dm_load_keypair"),
   dmContactsList: () => invokeCmd<DmContactRecord[]>("dm_contacts_list"),
+  /** Verify a signed contact card's signature; `null` for a raw key or legacy URI. */
+  dmContactCardVerify: (raw: string) =>
+    invokeCmd<{
+      publicB58: string;
+      nick: string | null;
+      ratchetCapable: boolean;
+      nhid: string | null;
+    } | null>("dm_contact_card_verify", { raw }),
   dmContactsUpsert: (label: string, publicB58: string, ratchetCapable?: boolean) =>
     invokeCmd<DmContactRecord[]>("dm_contacts_upsert", {
       label,
@@ -355,6 +363,7 @@ export const api = {
   chatStart: () => invokeCmd<void>("chat_start"),
   chatRetryDirect: () => invokeCmd<void>("chat_retry_direct"),
   chatStop: () => invokeCmd<void>("chat_stop"),
+  chatSessionIsDirect: () => invokeCmd<boolean>("chat_session_is_direct"),
   chatStatus: () => invokeCmd<string>("chat_status"),
   chatSend: (channel: string, message: string) =>
     invokeCmd<void>("chat_send", { channel, message }),
@@ -363,6 +372,13 @@ export const api = {
     invokeCmd<void>("set_chat_nick", { nickname }),
   onChatMessage: (cb: (m: ChatMessage) => void): Promise<UnlistenFn> =>
     listen<ChatMessage>("chat://message", (e) => cb(e.payload)),
+  /** A mobile contact started a call; desktop cannot answer it. */
+  onChatCallUnsupported: (
+    cb: (n: { channel: string; nick: string }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ channel: string; nick: string }>("chat://call_unsupported", (e) =>
+      cb(e.payload),
+    ),
 
   mineStatus: () => invokeCmd<MineStatus>("mine_status"),
   mineStart: (threads?: number) =>

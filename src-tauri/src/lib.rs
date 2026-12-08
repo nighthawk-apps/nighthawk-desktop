@@ -95,6 +95,8 @@ pub fn run() {
             commands::chat_start,
             commands::chat_retry_direct,
             commands::chat_stop,
+            commands::chat_session_is_direct,
+            commands::dm_contact_card_verify,
             commands::chat_status,
             commands::chat_send,
             commands::get_chat_nick,

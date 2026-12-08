@@ -20,7 +20,7 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use zeroize::Zeroizing;
 
 mod chat;
@@ -113,6 +113,52 @@ pub(super) struct TauriChatCb {
     app: AppHandle,
 }
 
+/// Mobile call signaling prefix (`blackhawk_rtc::signaling::PREFIX`).
+const CALL_FRAME_PREFIX: &str = "NHCALL1:";
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CallNoticeDto {
+    pub channel: String,
+    pub nick: String,
+}
+
+/// Same as `blackhawk_rtc::signaling` `OFFER_TTL_S`: older offers are history, not a ringing call.
+const CALL_OFFER_TTL_S: u64 = 45;
+
+/// Call ids already declined, so a re-delivered offer is not answered twice.
+static DECLINED_CALL_IDS: parking_lot::Mutex<std::collections::VecDeque<String>> =
+    parking_lot::Mutex::new(std::collections::VecDeque::new());
+
+/// For a fresh `O|<call_id>|<unix_s>|...` offer (the text after `NHCALL1:`), the
+/// `NHCALL1:X` reject frame to send back; `None` for any other frame, a stale or
+/// malformed offer, or a call id already declined.
+pub(super) fn call_reject_for_offer(rest: &str, now_unix_s: u64) -> Option<String> {
+    let mut parts = rest.split('|');
+    if parts.next()? != "O" {
+        return None;
+    }
+    let call_id = parts.next()?;
+    let sent: u64 = parts.next()?.parse().ok()?;
+    let valid_id = call_id.len() == 16
+        && call_id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    // Allow a little clock skew ahead; anything older than the TTL is history.
+    if !valid_id || sent > now_unix_s + 30 || now_unix_s.saturating_sub(sent) > CALL_OFFER_TTL_S {
+        return None;
+    }
+    let mut seen = DECLINED_CALL_IDS.lock();
+    if seen.iter().any(|id| id == call_id) {
+        return None;
+    }
+    if seen.len() >= 64 {
+        seen.pop_front();
+    }
+    seen.push_back(call_id.to_string());
+    Some(format!("{CALL_FRAME_PREFIX}X|{call_id}|{now_unix_s}|0|-|-"))
+}
+
 impl DarkircEventCallback for TauriChatCb {
     fn on_message(
         &self,
@@ -123,6 +169,39 @@ impl DarkircEventCallback for TauriChatCb {
         timestamp: u64,
         is_outgoing: bool,
     ) {
+        // `NHCALL1:` frames are call signaling, not chat text: candidates carry IPs,
+        // ports and ICE credentials. Desktop has no call stack, so never render them
+        // (blackhawk-rtc requires callers to drop them); show one notice per offer.
+        if let Some(rest) = message.trim().strip_prefix(CALL_FRAME_PREFIX) {
+            // Only a contact's DM can carry a real call; `#channel` lines are public.
+            if is_outgoing || channel.trim().starts_with('#') {
+                return;
+            }
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            if let Some(reject) = call_reject_for_offer(rest, now) {
+                let _ = self.app.emit(
+                    "chat://call_unsupported",
+                    CallNoticeDto {
+                        channel: channel.clone(),
+                        nick,
+                    },
+                );
+                // Decline at once so the phone stops ringing instead of waiting out
+                // the offer TTL. Off the daemon callback thread.
+                let my_nick = self
+                    .app
+                    .try_state::<AppState>()
+                    .map(|s| s.prefs.lock().chat_nick.clone())
+                    .unwrap_or_default();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let _ = send_chat_message(channel, my_nick, reject);
+                });
+            }
+            return;
+        }
         let _ = self.app.emit(
             "chat://message",
             ChatMessageDto {

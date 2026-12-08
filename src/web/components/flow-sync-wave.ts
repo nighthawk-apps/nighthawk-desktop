@@ -2,6 +2,9 @@ import { LitElement, html, css, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { FlowStreamSampler, type FlowStreamColumn } from "../lib/flow-sync-stream";
 
+/** Opacity of trailed (older) columns behind the live one. */
+const TRAIL_ALPHA = 0.45;
+
 /**
  * Flow graph in the active Nighthawk theme. Every dot starts as a light
  * outline. Columns that have stepped left are a solid darker shade of the
@@ -113,6 +116,11 @@ export class FlowSyncWave extends LitElement {
   private syncTimer(): boolean {
     const shouldTick = this.active && this.isVisible() && !this.prefersReducedMotion();
     if (shouldTick && this.raf === 0) {
+      // Reduced motion turned off: drop its 1 Hz sampler so frames don't ingest twice.
+      if (this.timer !== null) {
+        window.clearInterval(this.timer);
+        this.timer = null;
+      }
       this.kickSpin();
       return true;
     }
@@ -169,24 +177,6 @@ export class FlowSyncWave extends LitElement {
       this.startupFlight,
     );
     this.draw();
-  }
-
-  private deepen(color: string, amount = 0.55): string {
-    const rgb = color.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
-    let r = 0;
-    let g = 0;
-    let b = 0;
-    if (rgb) {
-      r = Number(rgb[1]);
-      g = Number(rgb[2]);
-      b = Number(rgb[3]);
-    } else if (color.startsWith("#") && color.length >= 7) {
-      r = Number.parseInt(color.slice(1, 3), 16);
-      g = Number.parseInt(color.slice(3, 5), 16);
-      b = Number.parseInt(color.slice(5, 7), 16);
-    }
-    const scale = 1 - amount;
-    return `rgb(${Math.round(r * scale)}, ${Math.round(g * scale)}, ${Math.round(b * scale)})`;
   }
 
   private colorFrom(cs: CSSStyleDeclaration, name: string, fallback: string): string {
@@ -274,8 +264,10 @@ export class FlowSyncWave extends LitElement {
           ctx.strokeStyle = color;
           ctx.fillStyle = color;
           if (level < filledCount) {
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = live ? color : this.deepen(color);
+            // Older columns fade toward the background instead of darkening, so the
+            // trail recedes on light and paper themes as well as dark ones.
+            ctx.globalAlpha = live ? 1 : TRAIL_ALPHA;
+            ctx.fillStyle = color;
             ctx.fill();
           } else {
             ctx.globalAlpha = 0.28;

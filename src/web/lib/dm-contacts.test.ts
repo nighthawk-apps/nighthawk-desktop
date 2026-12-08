@@ -4,6 +4,7 @@ import {
   bumpDmUnread,
   clearDmUnread,
   clearLegacyDmStorage,
+  isSignedContactCard,
   parseNighthawkContactInput,
   readLegacyDmContacts,
   upsertDmContact,
@@ -78,6 +79,17 @@ const iosCard = parseNighthawkContactInput(
 );
 if (iosCard.publicB58 !== "PkAliceIos111" || iosCard.label !== "Alice" || !iosCard.ratchetCapable) {
   throw new Error(`failed to parse iOS contact card: ${JSON.stringify(iosCard)}`);
+}
+
+// Signed Scheme B cards are passed through whole for Rust to verify; their
+// `k=` must never be trusted from the unverified URI.
+const signed = "nighthawk://card?id=nhid1x&k=PkForged111&e=0&cap=dm,dr&ts=1&sig=bad&n=Eve";
+const signedParsed = parseNighthawkContactInput(signed);
+if (signedParsed.publicB58 !== signed || signedParsed.ratchetCapable || signedParsed.label) {
+  throw new Error(`signed card must pass through unparsed: ${JSON.stringify(signedParsed)}`);
+}
+if (!isSignedContactCard(signed) || !isSignedContactCard('{"id":"nhid1x"}') || isSignedContactCard("PkRaw")) {
+  throw new Error("isSignedContactCard misclassified input");
 }
 
 const androidCard = parseNighthawkContactInput(

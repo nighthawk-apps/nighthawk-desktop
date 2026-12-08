@@ -23,6 +23,11 @@ export interface ParsedContactInput {
 /** Parse either a raw base58 DM public key or a `nighthawk://contact?k=...&name=...&dr=1` URI. */
 export function parseNighthawkContactInput(rawInput: string): ParsedContactInput {
   const trimmed = rawInput.trim();
+  // Signed cards (`nighthawk://card?...` or JSON) are verified in Rust
+  // (`dm_contact_card_verify`); never trust their `k=` from here.
+  if (isSignedContactCard(trimmed)) {
+    return { publicB58: trimmed, ratchetCapable: false };
+  }
   if (/^nighthawk:\/\//i.test(trimmed)) {
     try {
       const normalized = trimmed.replace(/^nighthawk:\/\//i, "https://");
@@ -52,6 +57,12 @@ export function parseNighthawkContactInput(rawInput: string): ParsedContactInput
     }
   }
   return { publicB58: trimmed, ratchetCapable: false };
+}
+
+/** True for a signed Nighthawk contact card, which needs signature verification. */
+export function isSignedContactCard(rawInput: string): boolean {
+  const trimmed = rawInput.trim();
+  return /^nighthawk:\/\/card/i.test(trimmed) || trimmed.startsWith("{");
 }
 
 /** Format a Nighthawk DM contact URI advertising Double Ratchet support (`&dr=1`). */

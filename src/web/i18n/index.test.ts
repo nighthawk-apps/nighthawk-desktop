@@ -1,4 +1,18 @@
 import { getLocale, setLocale, supportedLocales, t } from "./index.ts";
+import en from "./locales/en.json" with { type: "json" };
+import ja from "./locales/ja.json" with { type: "json" };
+import zh from "./locales/zh.json" with { type: "json" };
+import ko from "./locales/ko.json" with { type: "json" };
+import id from "./locales/id.json" with { type: "json" };
+import es from "./locales/es.json" with { type: "json" };
+import pt from "./locales/pt.json" with { type: "json" };
+import ar from "./locales/ar.json" with { type: "json" };
+
+// Every locale carries every English key, so no screen silently falls back to English.
+for (const [code, table] of Object.entries({ ja, zh, ko, id, es, pt, ar })) {
+  const missing = Object.keys(en).filter((k) => !(k in table));
+  if (missing.length) throw new Error(`${code}.json is missing ${missing.join(", ")}`);
+}
 
 if (supportedLocales.length < 8) {
   throw new Error(`expected at least 8 locales, got ${supportedLocales.length}`);
