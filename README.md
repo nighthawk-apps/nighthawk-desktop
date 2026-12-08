@@ -6,7 +6,7 @@
 
 Cross-platform desktop client for the **DarkFi** network — private wallet, encrypted DarkIRC chat, DAO governance, and Stratum mining built with **Lit** and **Tauri 2** on top of [`blackhawk`](https://github.com/nighthawk-apps/blackhawk).
 
-**3.2.9** · `blackhawk` `0.4.4` (proto `2.2.0`) · DarkFi pin `b87318e80` · Arti `0.48` · Aligns with Android `3.2.06`, iOS `3.2.06`, Moonshine `3.2.6`, and `darkfi-lightwalletd` `0.3.18`.
+**3.2.9** · `blackhawk` `0.4.4` (proto `2.2.0`) · DarkFi pin `b87318e80` · Arti `0.48` · Aligns with Android `3.2.09`, iOS `3.2.09`, Moonshine `3.2.9`, and `darkfi-lightwalletd` `0.3.20`.
 
 ## Highlights
 
@@ -15,7 +15,7 @@ Cross-platform desktop client for the **DarkFi** network — private wallet, enc
 - **Trial decryption default:** Compact-block scanning (`omit_omr_clues`, `1024`-block aligned buckets) runs by default; opt-in **UnifOMR v2 + streaming Batch PIR** is available in Settings.
 - **Encrypted local vault:** AES-256-GCM vault (`vault.dat`) and encrypted address book backed by the OS keychain, separate testnet/mainnet data directories, and multi-wallet profiles.
 - **Encrypted P2P chat:** In-process DarkIRC over Tor `.onion` or Nym with `ChaChaBox` DMs and optional **Double Ratchet (`NHDR1:`)** forward secrecy.
-- **Experimental (test builds):** **Nighthawk ID (`nhid1…`)** and **1:1 voice and video**, same design as the phone wallets. The ID is derived from the wallet seed and is separate from spend keys. Call setup rides an encrypted DarkIRC DM. Audio and video are encrypted on the two ends and use a TURN relay by default. Direct media is opt-in and shows your IP to the peer. Device media is not verified yet.
+- **Phone-only for now:** **Nighthawk ID (`nhid1…`)** and **1:1 voice and video** ship in the Android and iOS wallets, not on desktop. Desktop verifies signed `nighthawk://card` contacts and hides call signaling from chat; when a phone contact calls, it shows a notice instead of ringing.
 
 ## Prerequisites
 
