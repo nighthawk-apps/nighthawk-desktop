@@ -195,6 +195,22 @@ build_openssl() {
   )
 }
 
+# xmrig includes some Windows headers with MSVC capitalisation (<Windows.h>).
+# mingw-w64 ships them in lower case, which only resolves on a case-insensitive
+# file system, so give each one a forwarding header and print the shim dir.
+mingw_case_shims() {
+  local src="$1" inc="/usr/x86_64-w64-mingw32/include" shims="$WORK/$TARGET/case-shims" header lower
+  mkdir -p "$shims"
+  while read -r header; do
+    lower="$(tr '[:upper:]' '[:lower:]' <<<"$header")"
+    if [[ "$header" != "$lower" && ! -e "$inc/$header" && -e "$inc/$lower" ]]; then
+      mkdir -p "$shims/$(dirname "$header")"
+      printf '#include <%s>\n' "$lower" >"$shims/$header"
+    fi
+  done < <(grep -rhoE '#[[:space:]]*include[[:space:]]*<[A-Za-z0-9_/]+\.h>' "$src/src" | sed -E 's/.*<(.*)>/\1/' | sort -u)
+  echo "$shims"
+}
+
 build_xmrig() {
   local src="$SRC/xmrig-${XMRIG_VERSION}"
   local donate="$src/src/donate.h"
@@ -206,10 +222,15 @@ build_xmrig() {
     die "could not turn off donation in $donate"
   fi
 
+  local flags="$PREFIX_MAP"
+  if [[ "$TARGET" == *-windows-* ]]; then
+    flags+=" -I$(mingw_case_shims "$src")"
+  fi
+
   cmake -S "$src" -B "$SRC/xmrig-build" \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_C_FLAGS="$PREFIX_MAP" \
-    -DCMAKE_CXX_FLAGS="$PREFIX_MAP" \
+    -DCMAKE_C_FLAGS="$flags" \
+    -DCMAKE_CXX_FLAGS="$flags" \
     -DXMRIG_DEPS="$DEPS" \
     -DWITH_OPENCL=OFF \
     -DWITH_CUDA=OFF \
