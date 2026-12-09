@@ -8,3 +8,4 @@ _theme.css
 .vscode/
 .env
 .env.*
+.xmrig-build/

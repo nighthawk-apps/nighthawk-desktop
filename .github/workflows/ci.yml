@@ -46,7 +46,7 @@ jobs:
           for zk in src/event_graph/proof/*.zk; do
             ./target/release/zkas "$zk" -o "${zk}.bin"
           done
-      - run: bash -n scripts/fetch-xmrig.sh
+      - run: bash -n scripts/build-xmrig.sh
       - name: Install protoc
         run: brew install protobuf
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check

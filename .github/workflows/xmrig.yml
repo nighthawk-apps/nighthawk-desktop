@@ -1,0 +1,56 @@
+name: xmrig sidecars
+
+# Rebuilds every xmrig sidecar from source with scripts/build-xmrig.sh, checks
+# each one is self-contained with donation off, and reports whether it matches
+# the binary committed under src-tauri/binaries.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/build-xmrig.sh
+      - .github/workflows/xmrig.yml
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-xmrig.sh
+      - .github/workflows/xmrig.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon + Intel)
+            os: macos-15
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            artifact: xmrig-macos
+          - name: Linux + Windows (Alpine)
+            os: ubuntu-24.04
+            targets: x86_64-unknown-linux-gnu x86_64-pc-windows-msvc
+            artifact: xmrig-linux-windows
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build xmrig from source
+        run: scripts/build-xmrig.sh ${{ matrix.targets }}
+      - name: Compare with the committed sidecars
+        run: |
+          {
+            echo "| Sidecar | SHA-256 | Committed copy |"
+            echo "|---|---|---|"
+            for f in src-tauri/binaries/xmrig-*; do
+              if git diff --quiet -- "$f"; then same="identical"; else same="differs"; fi
+              echo "| \`$(basename "$f")\` | \`$(shasum -a 256 "$f" | cut -d' ' -f1)\` | $same |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: src-tauri/binaries/xmrig-*
+          if-no-files-found: error
