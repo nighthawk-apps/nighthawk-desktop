@@ -313,7 +313,7 @@ pub async fn generate_address(state: State<'_, AppState>) -> Result<String, Stri
 #[tauri::command]
 pub async fn wallet_refresh(state: State<'_, AppState>) -> Result<SyncSnapshotDto, String> {
     with_wallet_blocking(&state, |w| {
-        let s = w.refresh_now().map_err(ffi_err)?;
+        let s = w.sync_snapshot().map_err(ffi_err)?;
         Ok(SyncSnapshotDto {
             scanned_blocks: s.scanned_blocks,
             chain_tip: s.chain_tip,
