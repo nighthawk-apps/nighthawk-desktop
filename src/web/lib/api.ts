@@ -184,7 +184,8 @@ export interface DmContactRecord {
   publicB58: string;
   lastSeenAt: number;
   unread: number;
-  ratchetCapable?: boolean;
+  /** ML-KEM-768 key from the contact's signed card; absent for stock DarkIRC contacts. */
+  pqPublicB64?: string | null;
 }
 
 export interface AddressBookEntry {
@@ -326,15 +327,12 @@ export const api = {
     invokeCmd<{
       publicB58: string;
       nick: string | null;
-      ratchetCapable: boolean;
+      pqPublicB64: string | null;
       nhid: string | null;
     } | null>("dm_contact_card_verify", { raw }),
-  dmContactsUpsert: (label: string, publicB58: string, ratchetCapable?: boolean) =>
-    invokeCmd<DmContactRecord[]>("dm_contacts_upsert", {
-      label,
-      publicB58,
-      ratchetCapable: ratchetCapable ?? null,
-    }),
+  /** `publicB58` may be the raw key or the whole card: blackhawk verifies a signed card and keeps its ML-KEM key. */
+  dmContactsUpsert: (label: string, publicB58: string) =>
+    invokeCmd<DmContactRecord[]>("dm_contacts_upsert", { label, publicB58 }),
   dmContactsRemove: (id: string) =>
     invokeCmd<DmContactRecord[]>("dm_contacts_remove", { id }),
   dmContactsClearUnread: (publicB58: string) =>

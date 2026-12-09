@@ -1171,7 +1171,7 @@ export class ChatScreen extends LitElement {
           parsed = {
             publicB58: card.publicB58,
             label: card.nick ?? undefined,
-            ratchetCapable: card.ratchetCapable,
+            ratchetCapable: card.pqPublicB64 != null,
           };
         }
       } catch (e: unknown) {
@@ -1186,11 +1186,10 @@ export class ChatScreen extends LitElement {
     }
     const label = this.dmContactLabel.trim() || parsed.label || "";
     try {
-      this.dmContacts = await api.dmContactsUpsert(
-        label,
-        peerPk,
-        parsed.ratchetCapable,
-      );
+      // Send the whole signed card, so the backend verifies it again and stores its
+      // ML-KEM key; a raw key or legacy URI is sent as typed.
+      const input = isSignedContactCard(this.peerPublic) ? this.peerPublic.trim() : peerPk;
+      this.dmContacts = await api.dmContactsUpsert(label, input);
       this.dmContactLabel = "";
       this.error = "";
       this.showToast(t("chat.dm_contact_saved"));

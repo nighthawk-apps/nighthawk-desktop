@@ -37,8 +37,21 @@ pub struct DmContactStored {
     pub last_seen_at: u64,
     #[serde(default)]
     pub unread: u32,
+    /// ML-KEM-768 key (base64url) from the contact's signed card: post-quantum Double
+    /// Ratchet DMs. None for a stock DarkIRC contact (plain saltbox DMs).
     #[serde(default)]
-    pub ratchet_capable: bool,
+    pub pq_public_b64: Option<String>,
+}
+
+impl DmContactStored {
+    /// The ML-KEM key as the bytes `register_dm_contact` expects.
+    pub fn pq_public_key(&self) -> Option<Vec<u8>> {
+        use base64::Engine;
+        let b64 = self.pq_public_b64.as_deref()?;
+        base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(b64.trim())
+            .ok()
+    }
 }
 
 fn path() -> PathBuf {
@@ -156,7 +169,7 @@ pub fn upsert_contact(
     wallet_pass: &str,
     label: &str,
     public_b58: &str,
-    ratchet_capable: bool,
+    pq_public_b64: Option<&str>,
 ) -> Result<Vec<DmContactStored>> {
     let _guard = DM_STORE_LOCK.lock();
     let pk = public_b58.trim();
@@ -196,8 +209,8 @@ pub fn upsert_contact(
     if let Some(existing) = contacts.iter_mut().find(|c| c.public_b58 == pk) {
         existing.label = clean_label;
         existing.last_seen_at = now;
-        if ratchet_capable {
-            existing.ratchet_capable = true;
+        if let Some(pq) = pq_public_b64 {
+            existing.pq_public_b64 = Some(pq.to_string());
         }
     } else {
         contacts.insert(
@@ -208,7 +221,7 @@ pub fn upsert_contact(
                 public_b58: pk.to_string(),
                 last_seen_at: now,
                 unread: 0,
-                ratchet_capable,
+                pq_public_b64: pq_public_b64.map(str::to_string),
             },
         );
         contacts.truncate(MAX_DM_CONTACTS);
@@ -286,14 +299,14 @@ mod tests {
         let pk2 = bs58::encode([0x22u8; 32]).into_string();
         let pass = "test-wallet-pass";
 
-        let list = upsert_contact(pass, "AliceSecretLabel", &pk1, false).unwrap();
+        let list = upsert_contact(pass, "AliceSecretLabel", &pk1, None).unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].label, "AliceSecretLabel");
         assert_eq!(list[0].public_b58, pk1);
 
-        let list = upsert_contact(pass, "Bob", &pk2, true).unwrap();
+        let list = upsert_contact(pass, "Bob", &pk2, Some("pq-key")).unwrap();
         assert_eq!(list.len(), 2);
-        assert!(list[0].ratchet_capable);
+        assert_eq!(list[0].pq_public_b64.as_deref(), Some("pq-key"));
 
         let loaded = load_contacts(pass).unwrap();
         assert_eq!(loaded, list);

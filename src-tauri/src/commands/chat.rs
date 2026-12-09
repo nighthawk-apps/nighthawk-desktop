@@ -68,7 +68,8 @@ pub fn dm_contacts_list() -> Result<Vec<crate::dm_store::DmContactStored>, Strin
 pub struct VerifiedContactCard {
     pub public_b58: String,
     pub nick: Option<String>,
-    pub ratchet_capable: bool,
+    /// ML-KEM-768 key the card signs: post-quantum Double Ratchet DMs.
+    pub pq_public_b64: Option<String>,
     pub nhid: Option<String>,
 }
 
@@ -84,7 +85,7 @@ pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedCon
             Some(public_b58) => Ok(VerifiedContactCard {
                 public_b58,
                 nick: card.nick.filter(|n| !n.trim().is_empty()),
-                ratchet_capable: card.capabilities.iter().any(|c| c == "dr"),
+                pq_public_b64: card.pq_public_b64,
                 nhid: card.nhid,
             }),
             None => Err("This contact card has no chat key.".into()),
@@ -101,11 +102,12 @@ pub fn dm_contact_card_verify(raw: String) -> Result<Option<VerifiedContactCard>
     verify_signed_contact_card(&raw).transpose()
 }
 
+/// Label, peer DM key and, for a signed card, its ML-KEM-768 key. Legacy URIs and raw
+/// keys have none: they are stock DarkIRC contacts with plain saltbox DMs.
 pub(super) fn parse_contact_card_input(
     label: &str,
     public_b58_or_card: &str,
-    ratchet_flag: Option<bool>,
-) -> Result<(String, String, bool), String> {
+) -> Result<(String, String, Option<String>), String> {
     let raw = public_b58_or_card.trim();
     if let Some(card) = verify_signed_contact_card(raw) {
         let card = card?;
@@ -114,18 +116,13 @@ pub(super) fn parse_contact_card_input(
         } else {
             label.trim().to_string()
         };
-        return Ok((
-            final_label,
-            card.public_b58,
-            ratchet_flag.unwrap_or(false) || card.ratchet_capable,
-        ));
+        return Ok((final_label, card.public_b58, card.pq_public_b64));
     }
     if let Ok(parsed) = url::Url::parse(raw)
         && parsed.scheme().eq_ignore_ascii_case("nighthawk")
     {
         let mut pk = None;
         let mut card_name = None;
-        let mut card_dr = false;
         for (k, v) in parsed.query_pairs() {
             match k.to_ascii_lowercase().as_str() {
                 "k" | "key" | "pk" | "dm" | "pubkey" => {
@@ -140,9 +137,6 @@ pub(super) fn parse_contact_card_input(
                         card_name = Some(t.to_string());
                     }
                 }
-                "dr" => {
-                    card_dr = v == "1" || v.eq_ignore_ascii_case("true");
-                }
                 _ => {}
             }
         }
@@ -152,25 +146,16 @@ pub(super) fn parse_contact_card_input(
             } else {
                 label.trim().to_string()
             };
-            return Ok((
-                final_label,
-                key_b58,
-                ratchet_flag.unwrap_or(false) || card_dr,
-            ));
+            return Ok((final_label, key_b58, None));
         }
     }
-    Ok((
-        label.to_string(),
-        raw.to_string(),
-        ratchet_flag.unwrap_or(false),
-    ))
+    Ok((label.to_string(), raw.to_string(), None))
 }
 
 #[tauri::command]
 pub fn dm_contacts_upsert(
     label: String,
     public_b58: String,
-    ratchet_capable: Option<bool>,
 ) -> Result<Vec<crate::dm_store::DmContactStored>, String> {
     let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
     if crate::dm_store::load(&wallet_pass)
@@ -184,8 +169,7 @@ pub fn dm_contacts_upsert(
         };
         crate::dm_store::save(&wallet_pass, &stored).map_err(map_err)?;
     }
-    let (clean_label, clean_pk, dr) =
-        parse_contact_card_input(&label, &public_b58, ratchet_capable)?;
+    let (clean_label, clean_pk, pq_public_b64) = parse_contact_card_input(&label, &public_b58)?;
     let previous_label = crate::dm_store::load_contacts(&wallet_pass)
         .ok()
         .and_then(|list| {
@@ -193,8 +177,13 @@ pub fn dm_contacts_upsert(
                 .find(|c| c.public_b58 == clean_pk)
                 .map(|c| c.label)
         });
-    let contacts = crate::dm_store::upsert_contact(&wallet_pass, &clean_label, &clean_pk, dr)
-        .map_err(map_err)?;
+    let contacts = crate::dm_store::upsert_contact(
+        &wallet_pass,
+        &clean_label,
+        &clean_pk,
+        pq_public_b64.as_deref(),
+    )
+    .map_err(map_err)?;
     if let Some(keys) = crate::dm_store::load(&wallet_pass).map_err(map_err)?
         && let Ok(my_secret) = bs58_decode(&keys.secret_b58)
         && let Some(updated) = contacts.iter().find(|c| c.public_b58 == clean_pk)

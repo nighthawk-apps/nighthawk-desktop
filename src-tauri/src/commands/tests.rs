@@ -263,29 +263,27 @@ fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
 }
 
 #[test]
-fn contact_card_parses_dr_flag_and_preserves_legacy_keys() {
-    let (lbl, pk, dr) =
-        parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1", None)
-            .unwrap();
+fn legacy_contacts_are_plain_and_keep_their_keys() {
+    let (lbl, pk, pq) =
+        parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1").unwrap();
     assert_eq!(lbl, "Alice");
     assert_eq!(pk, "PkTest123");
-    assert!(dr);
+    // `dr=1` alone does not enable the ratchet: only a signed card's ML-KEM key does.
+    assert_eq!(pq, None);
 
-    let (lbl_ios, pk_ios, dr_ios) =
-        parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1", None)
-            .unwrap();
+    let (lbl_ios, pk_ios, _) =
+        parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1").unwrap();
     assert_eq!(lbl_ios, "Alice");
     assert_eq!(pk_ios, "PkIos123");
-    assert!(dr_ios);
 
-    let (lbl2, pk2, dr2) = parse_contact_card_input("Bob", "PkRawLegacy", None).unwrap();
+    let (lbl2, pk2, pq2) = parse_contact_card_input("Bob", "PkRawLegacy").unwrap();
     assert_eq!(lbl2, "Bob");
     assert_eq!(pk2, "PkRawLegacy");
-    assert!(!dr2);
+    assert_eq!(pq2, None);
 }
 
 #[test]
-fn signed_contact_card_is_verified_and_keeps_ratchet_and_nick() {
+fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
     let card = blackhawk::format_contact_card(
         vec![7u8; 32],
         0,
@@ -296,14 +294,13 @@ fn signed_contact_card_is_verified_and_keeps_ratchet_and_nick() {
     )
     .expect("card");
 
-    // Mobile Scheme B card: `cap=dm,dr,...` and `n=` must survive the import.
-    let (lbl, pk, dr) = parse_contact_card_input("", &card.uri, None).expect("valid card");
+    let (lbl, pk, pq) = parse_contact_card_input("", &card.uri).expect("valid card");
     assert_eq!(lbl, "Alice");
     assert_eq!(pk, card.dm_public_b58);
-    assert!(dr);
-    let (_, pk_json, dr_json) = parse_contact_card_input("", &card.json, None).expect("json card");
+    assert_eq!(pq.as_deref(), Some(card.pq_public_b64.as_str()));
+    let (_, pk_json, pq_json) = parse_contact_card_input("", &card.json).expect("json card");
     assert_eq!(pk_json, card.dm_public_b58);
-    assert!(dr_json);
+    assert_eq!(pq_json, pq);
 
     // A card whose `k=` was swapped for an attacker key must be refused, not saved.
     let other = blackhawk::format_contact_card(vec![9u8; 32], 0, 0, None, Vec::new(), 1)
@@ -313,7 +310,7 @@ fn signed_contact_card_is_verified_and_keeps_ratchet_and_nick() {
         &format!("k={}", other.dm_public_b58),
     );
     assert_ne!(forged, card.uri);
-    assert!(parse_contact_card_input("", &forged, None).is_err());
+    assert!(parse_contact_card_input("", &forged).is_err());
     assert!(dm_contact_card_verify(forged).is_err());
     assert_eq!(dm_contact_card_verify("PkRawLegacy".into()), Ok(None));
 }

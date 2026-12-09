@@ -8,9 +8,9 @@ use blackhawk::{
     DarkfiWalletHandle, DarkfiWalletNativeError, DarkircEventCallback, DarkircTransport,
     DrkBootstrapConfig, ReorgEvent, ReorgEventCallback, clear_dm_contacts,
     darkirc_connection_phase, darkirc_status, dm_retry_delay_secs, generate_darkfi_mnemonic,
-    generate_dm_keypair, is_arti_running, is_nym_running, redact_sync_error,
-    register_dm_contact_ex, resend_chat_message, send_chat_message, set_network_storage_dir,
-    start_arti_proxy, start_darkirc, stop_arti_proxy, stop_darkirc, stop_nym_proxy,
+    generate_dm_keypair, is_arti_running, is_nym_running, redact_sync_error, register_dm_contact,
+    resend_chat_message, send_chat_message, set_network_storage_dir, start_arti_proxy,
+    start_darkirc, stop_arti_proxy, stop_darkirc, stop_nym_proxy,
     transport_manager::{self, TransportKind},
     unregister_dm_contact, validate_darkfi_mnemonic,
 };
@@ -417,11 +417,11 @@ pub(super) fn register_single_dm_contact_in_ffi(
 ) {
     if let Ok(their_public) = bs58_decode(&contact.public_b58)
         && their_public.len() == 32
-        && let Err(e) = register_dm_contact_ex(
+        && let Err(e) = register_dm_contact(
             contact.label.clone(),
             my_secret.to_vec(),
             their_public,
-            contact.ratchet_capable,
+            contact.pq_public_key(),
         )
     {
         tracing::warn!("DM contact {} registration skipped: {e}", contact.label);
