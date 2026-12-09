@@ -205,6 +205,28 @@ fn verify_xmrig_hash_compares_temp_file_to_allowlist() {
 }
 
 #[test]
+fn committed_xmrig_sidecars_are_allowlisted() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("binaries");
+    let mut checked = 0;
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if !name.starts_with("xmrig-") {
+            continue;
+        }
+        if let Err(e) = verify_xmrig_hash(&path) {
+            panic!("{name}: {e}. Update XMRIG_SHA256_ALLOWLIST after scripts/build-xmrig.sh");
+        }
+        checked += 1;
+    }
+    assert!(
+        checked >= 4,
+        "expected the four xmrig sidecars in {}",
+        dir.display()
+    );
+}
+
+#[test]
 fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
     assert!(validate_socks_port(0, "Tor SOCKS port").is_err());
     assert!(validate_socks_port(70_000, "Tor SOCKS port").is_err());

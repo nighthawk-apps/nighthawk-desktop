@@ -157,22 +157,21 @@ pub(super) fn xmrig_bin(app: &AppHandle) -> Result<PathBuf, String> {
     .ok_or_else(|| "bundled xmrig sidecar is missing from the app bundle".to_string())
 }
 
-/// Pre-sign SHA-256 of sidecars under `src-tauri/binaries`.
-///
-/// Triples below are the filename that currently hashes to that digest.
-/// `scripts/fetch-xmrig.sh` does not record hashes. One older digest does not
-/// match any sidecar in the tree.
+/// Pre-sign SHA-256 of the sidecars under `src-tauri/binaries`: xmrig 6.27.0
+/// built from source with donation off by `scripts/build-xmrig.sh` in the
+/// `xmrig sidecars` workflow, which prints these hashes in its run summary.
+/// Signed macOS builds pass the Team ID check before this list is consulted.
 pub(super) const XMRIG_SHA256_ALLOWLIST: &[&str] = &[
-    // aarch64-apple-darwin (xmrig-aarch64-apple-darwin)
-    "f3ec92e5937bc2510e074e28fb1811215f76229fa08067adc5b2e2848fa8e845",
-    // x86_64-apple-darwin (xmrig-x86_64-apple-darwin)
-    "3bf7a353daa4af0f4d2aa4c5a0294fd14d3a330b0abf2e2e4dd23e14650aa527",
-    // x86_64-pc-windows-msvc (xmrig-x86_64-pc-windows-msvc.exe)
-    "6fa80698d7268f6e88aa88c06fb27ee99e1bcee747c2e76911e6206a5b1aeeb3",
-    // x86_64-unknown-linux-gnu (xmrig-x86_64-unknown-linux-gnu)
-    "b20f39fc00d242e706b6c30367ad811c676e0575050a4ec2f30104b696944b49",
-    // universal-apple-darwin, pre-sign lipo of the two apple-darwin sidecars above
-    "3a31f907db0a5b592495eb25b7aae5f952704c0377cb123e9eb233999d185e8b",
+    // xmrig-aarch64-apple-darwin
+    "65eb426d458dd3382a13892f07a85254cd86932489d2c9b575c285eaecc399b9",
+    // xmrig-x86_64-apple-darwin
+    "cbaa213bf10051ea5036fc147a7dbc2f0ec56393de074c42651c0bf9672baf55",
+    // xmrig-universal-apple-darwin: lipo of the two above, made in release.yml
+    "6762adaa789e3cf79c2df9c663110895457e6d6c79ddd12532b8c59aaf6ccf61",
+    // xmrig-x86_64-pc-windows-msvc.exe
+    "7dffdd0a04a0a1da210574c147c092a956356877949418ba555944c298fa2883",
+    // xmrig-x86_64-unknown-linux-gnu
+    "107c886c7456c00ab95699d599e73ce2508a481f4f6cbb2336dcb782ecb71422",
 ];
 
 pub(super) fn file_sha256_hex(path: &std::path::Path) -> Result<String, String> {

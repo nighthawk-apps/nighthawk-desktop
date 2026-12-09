@@ -45,17 +45,25 @@ Build notes:
 
 ## `xmrig` sidecar & Mine tab
 
-Place bundled platform binaries under `src-tauri/binaries/`:
+The app bundles its own build of [XMRig](https://github.com/xmrig/xmrig) 6.27.0 (GPL-3.0) for each platform under `src-tauri/binaries/`:
 - `xmrig-aarch64-apple-darwin`
 - `xmrig-x86_64-apple-darwin`
 - `xmrig-x86_64-unknown-linux-gnu`
 - `xmrig-x86_64-pc-windows-msvc.exe`
 
+`scripts/build-xmrig.sh` builds them from the upstream release source. Each sidecar runs on a stock macOS 11+, Linux x86_64 or Windows 10+ system with nothing else installed:
+- Donation is compiled out. Upstream release binaries always donate at least 1% (`kMinimumDonateLevel = 1`) and ignore the app's `donate-level: 0`, which opens a second connection to the XMRig pool.
+- libuv, hwloc and OpenSSL are built from pinned, SHA-256-checked sources and linked statically. The Linux sidecar is fully static (musl); the Windows sidecar only loads system DLLs.
+- The OpenCL and CUDA backends and the MSR driver are left out. The Mine tab mines on the CPU only.
+
 ```bash
-./scripts/fetch-xmrig.sh
+./scripts/build-xmrig.sh                  # macOS host: both Mac sidecars
+./scripts/build-xmrig.sh x86_64-unknown-linux-gnu x86_64-pc-windows-msvc   # needs podman or docker
 ```
 
-The Mine tab verifies every binary against the SHA-256 allowlist in `src-tauri/src/commands/mining.rs` and never falls back to a system `xmrig`. Payouts go to `primary_deposit_address`; Stratum URL is configurable in Settings (`:18347` testnet / `:8347` mainnet).
+The script checks each sidecar's linked libraries and, where the host can run it, that it reports `DONATE 0%`. The `xmrig sidecars` workflow runs the same script on GitHub and lists each rebuilt hash next to the committed one. The committed sidecars are that workflow's artifacts, so their hashes match its run summary.
+
+The Mine tab verifies every binary against the SHA-256 allowlist in `src-tauri/src/commands/mining.rs` and never falls back to a system `xmrig`. After a rebuild, update that list with the hashes the script prints, including the universal macOS one. Payouts go to `primary_deposit_address`; Stratum URL is configurable in Settings (`:18347` testnet / `:8347` mainnet).
 
 ## Data paths (macOS)
 
