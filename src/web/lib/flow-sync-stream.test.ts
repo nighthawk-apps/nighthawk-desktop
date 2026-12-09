@@ -1,67 +1,69 @@
-import { FlowStreamSampler, flowOmrWeight } from "./flow-sync-stream.ts";
+import { FLOW_ROWS, FlowStreamSampler, flowOmrWeight, gridFromHistory } from "./flow-sync-stream.ts";
 
+const fail = (msg: string): never => {
+  throw new Error(msg);
+};
+
+// A download burst fills the network row; work rows start and keep draining after it.
 const sampler = new FlowStreamSampler();
 sampler.ingest(0, false, "", 0);
 const burst = sampler.ingest(10, false, "trial", 1000);
-const last = burst[burst.length - 1];
-if (!(last.download > 0.9)) throw new Error(`download spike missing: ${last.download}`);
-if (!(last.pedersen > 0)) throw new Error("pedersen half was empty on a download burst");
-if (last.unifomr !== 0) throw new Error("trial sync painted an UnifOMR share");
+if (!(burst.rows.network.level > 0.9)) fail(`network row should spike: ${burst.rows.network.level}`);
+if (!(burst.rows.decrypt.level > 0)) fail("decrypt row empty on a burst");
+if (!(burst.rows.tree.level > 0)) fail("tree row empty on a burst");
+if (burst.rows.omr.level !== 0) fail("trial sync painted UnifOMR work");
+if (burst.flight !== null) fail("no startup scan without startupFlight");
 
-const trailing = sampler.ingest(10, false, "trial", 2000);
-const trailed = trailing[trailing.length - 1];
-if (!(trailed.download < 0.05)) throw new Error(`download should fall quiet, got ${trailed.download}`);
-if (!(trailed.pedersen > 0)) throw new Error("pedersen decrypt should keep draining after the download spike");
+const after = sampler.ingest(10, false, "trial", 2000);
+if (!(after.rows.network.level < 0.05)) fail(`network should fall quiet: ${after.rows.network.level}`);
+if (!(after.rows.network.peak > 0.9)) fail("the network peak should stay tinted after the burst");
+if (!(after.rows.tree.level > 0)) fail("hashing should keep draining after the download");
 
+// Peaks are held for a few samples, then released.
+for (let t = 3000; t <= 6000; t += 1000) sampler.ingest(10, false, "trial", t);
+const settled = sampler.ingest(10, false, "trial", 7000);
+if (settled.rows.network.peak !== 0) fail(`peak should release after the hold: ${settled.rows.network.peak}`);
+
+// UnifOMR sync lights the omr row.
 const omr = new FlowStreamSampler();
 omr.ingest(0, true, "UnifOMR 2/2", 0);
-const mixed = omr.ingest(4, true, "UnifOMR 2/2 digest", 1000);
-const omrLast = mixed[mixed.length - 1];
-if (!(omrLast.unifomr > omrLast.pedersen)) {
-  throw new Error(`UnifOMR should take the larger lower share, got ${omrLast.unifomr} vs ${omrLast.pedersen}`);
-}
-if (flowOmrWeight(false, "UnifOMR") !== 0) throw new Error("trial mode must not claim UnifOMR weight");
+const omrGrid = omr.ingest(4, true, "UnifOMR 2/2 digest", 1000);
+if (!(omrGrid.rows.omr.level > 0)) fail("UnifOMR row should light during OMR sync");
+if (flowOmrWeight(false, "UnifOMR") !== 0) fail("trial mode must not claim UnifOMR weight");
 
-// Startup flight: light, stepping fill before any height movement; never fakes work.
+// Startup scan: tinted, stepping, never work; first real progress ends it.
 const flight = new FlowStreamSampler();
 const first = flight.ingest(500, false, "", 0, true);
-const firstLast = first[first.length - 1];
-if (!(firstLast.download > 0 && firstLast.download <= 0.5)) {
-  throw new Error(`startup flight should be a light fill from the first frame, got ${firstLast.download}`);
+if (first.flight === null) fail("startup scan should show from the first frame");
+for (const row of FLOW_ROWS) {
+  if (first.rows[row].level !== 0) fail(`startup scan painted ${row} work`);
 }
-if (firstLast.pedersen + firstLast.unifomr !== 0) throw new Error("startup flight must not paint decrypt work");
-const levels = [1, 2, 3, 4].map((n) => {
-  const cols = flight.ingest(500, false, "", n * 1000, true);
-  return cols[cols.length - 1].download;
-});
-if (new Set(levels).size < 2) throw new Error(`startup flight should step, got ${levels.join(",")}`);
-if (!flight.inStartupFlight) throw new Error("no height movement yet, should still be in startup flight");
+const positions = [1, 2, 3, 4].map((n) => flight.ingest(500, false, "", n * 1000, true).flight);
+if (new Set(positions).size < 2) fail(`startup scan should step: ${positions.join(",")}`);
 const moved = flight.ingest(510, false, "", 5000, true);
-if (flight.inStartupFlight) throw new Error("first real progress should end startup flight");
-if (!(moved[moved.length - 1].download > 0.9)) throw new Error("real progress should drive the fill");
-const stalled = flight.ingest(510, false, "", 6000, true);
-if (!(stalled[stalled.length - 1].download < 0.05)) {
-  throw new Error("after real progress, a stall shows the real (quiet) rate, not flight");
-}
+if (flight.inStartupFlight || moved.flight !== null) fail("real progress should end the scan");
+if (!(moved.rows.network.level > 0.9)) fail("real progress should drive the network row");
 flight.reset();
-if (!flight.inStartupFlight) throw new Error("reset should re-arm startup flight");
+if (!flight.inStartupFlight) fail("reset should re-arm the startup scan");
 
-// Pre-snapshot strip (height 0) handing off to the first real snapshot: rebase keeps flight.
+// Pre-snapshot grid (height 0) handing off to the first real snapshot keeps the scan.
 const handoff = new FlowStreamSampler();
 handoff.ingest(0, false, "", 0, true);
 handoff.ingest(0, false, "", 1000, true);
 handoff.rebase(1_500_000, 1500);
 const handed = handoff.ingest(1_500_000, false, "", 2000, true);
-if (!handoff.inStartupFlight) throw new Error("first snapshot height must not count as progress after rebase");
-if (!(handed[handed.length - 1].download > 0 && handed[handed.length - 1].download <= 0.5)) {
-  throw new Error("flight should keep stepping across the hand-off");
-}
+if (!handoff.inStartupFlight || handed.flight === null) fail("rebase height must not count as progress");
 handoff.ingest(1_500_010, false, "", 3000, true);
-if (handoff.inStartupFlight) throw new Error("real movement after the hand-off should end flight");
+if (handoff.inStartupFlight) fail("real movement after the hand-off should end the scan");
 
+// Idle without the scan stays empty; an all-zero history normalizes to zero.
 const idle = new FlowStreamSampler();
 idle.ingest(0, false, "", 0);
-const idleCols = idle.ingest(0, false, "", 1000);
-if (idleCols[idleCols.length - 1].download !== 0) throw new Error("without startup flight an idle strip stays empty");
+const idleGrid = idle.ingest(0, false, "", 1000);
+for (const row of FLOW_ROWS) {
+  if (idleGrid.rows[row].level !== 0 || idleGrid.rows[row].peak !== 0) fail(`idle ${row} not empty`);
+}
+const zero = gridFromHistory([{ network: 0, decrypt: 0, tree: 0, omr: 0 }], null);
+if (zero.rows.network.level !== 0) fail("zero history should stay empty");
 
 console.log("flow-sync-stream.test.ts ok");

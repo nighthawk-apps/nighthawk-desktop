@@ -95,9 +95,10 @@
   --color-callout-fill: #232A32;
   --color-callout-on: #B7C0CA;
   --color-accent-subtle-container: #243038;
-  --color-flow-download: var(--color-accent);
-  --color-flow-decrypt: var(--color-accent-muted);
-  --color-flow-omr: var(--color-text-header);
+  --color-flow-network: #5E9BAF;
+  --color-flow-decrypt: #B48EAD;
+  --color-flow-tree: #7FC4A0;
+  --color-flow-omr: #E6C07B;
 
   /* Semantic (Android Dark.dangerous / onDangerous) */
   --color-dangerous: #CF6679;
@@ -189,9 +190,10 @@
   --chat-nick-5: #7A2852;
   --chat-nick-6: #235A6C;
   --chat-nick-7: #475467;
-  --color-flow-download: var(--color-accent);
-  --color-flow-decrypt: var(--color-accent-muted);
-  --color-flow-omr: var(--color-text-header);
+  --color-flow-network: #1F6F8B;
+  --color-flow-decrypt: #8E3B8C;
+  --color-flow-tree: #2F7D4F;
+  --color-flow-omr: #A86A00;
 }
 
 /* Midnight: deeper base, violet accent (Android Midnight). */
@@ -223,9 +225,10 @@
   --color-on-dangerous: #1c1b1f;
   --color-overlay: rgba(0, 0, 0, 0.45);
   --color-highlight: rgba(155, 135, 245, 0.18);
-  --color-flow-download: var(--color-accent);
-  --color-flow-decrypt: var(--color-accent-muted);
-  --color-flow-omr: var(--color-text-header);
+  --color-flow-network: #9B87F5;
+  --color-flow-decrypt: #F58AC7;
+  --color-flow-tree: #6FD3C1;
+  --color-flow-omr: #FFD37A;
 }
 
 /* Paper: white reading theme. Source Serif 4 for titles, Source Sans 3 for text. */
@@ -273,9 +276,10 @@
   --chat-nick-5: #7A2852;
   --chat-nick-6: #235A6C;
   --chat-nick-7: #475467;
-  --color-flow-download: var(--color-accent);
-  --color-flow-decrypt: var(--color-accent-muted);
-  --color-flow-omr: var(--color-text-header);
+  --color-flow-network: #2C5F7A;
+  --color-flow-decrypt: #7A3E65;
+  --color-flow-tree: #4F6B2C;
+  --color-flow-omr: #9A5B12;
 }
 
 /* Cyberpunk: wallpaper scaled until it covers the window, pinned at the top-left
@@ -311,9 +315,10 @@
   --color-accent-subtle-container: rgba(16, 40, 51, 0.86);
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-highlight: rgba(107, 26, 107, 0.28);
-  --color-flow-download: #5ce1ff;
-  --color-flow-decrypt: #c94bb8;
-  --color-flow-omr: #ffd6f6;
+  --color-flow-network: #5CE1FF;
+  --color-flow-decrypt: #C94BB8;
+  --color-flow-tree: #39FF88;
+  --color-flow-omr: #FFD6F6;
 }
 
 *, *::before, *::after {
