@@ -347,6 +347,8 @@
   "dao.details": "세부 정보",
   "dao.proposal_id": "제안 ID",
   "dao.voting_time": "투표 기간",
+  "dao.closes_in": "약 {time} 후 블록 {block}에서 마감",
+  "dao.closes_soon": "1시간 이내 블록 {block}에서 마감",
   "dao.proposed_at": "제안 블록",
   "dao.voting_closes": "투표 마감 블록",
   "dao.paid_at": "지급 블록",

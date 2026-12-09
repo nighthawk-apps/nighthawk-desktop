@@ -44,6 +44,20 @@ export function durationOfWindows(windows: number): { days: number; hours: numbe
   return durationOfSeconds(windows * WINDOW_SECONDS);
 }
 
+/**
+ * First block height after voting closes for a proposal mined in the block
+ * after `tip`. The chain counts windows from the start of the window that
+ * block falls in, not from the block itself.
+ */
+export function closeHeightIfProposedAfter(tip: number, windows: number): number {
+  return (blockWindow(tip + 1) + windows) * BLOCKS_PER_WINDOW;
+}
+
+/** Voting time a proposal mined in the block after `tip` really gets, in seconds. */
+export function votingSecondsIfProposedAfter(tip: number, windows: number): number {
+  return Math.max(0, closeHeightIfProposedAfter(tip, windows) - (tip + 1)) * BLOCK_TARGET_SECONDS;
+}
+
 /* ── Proposal phase ─────────────────────────────────────────────────────── */
 
 export interface ProposalLike extends ProposalTiming {

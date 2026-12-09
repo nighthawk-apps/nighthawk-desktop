@@ -347,6 +347,8 @@
   "dao.details": "Detail",
   "dao.proposal_id": "ID usulan",
   "dao.voting_time": "Lama pemungutan suara",
+  "dao.closes_in": "Ditutup sekitar {time} lagi, di blok {block}",
+  "dao.closes_soon": "Ditutup kurang dari satu jam lagi, di blok {block}",
   "dao.proposed_at": "Diusulkan di",
   "dao.voting_closes": "Pemungutan suara ditutup di",
   "dao.paid_at": "Dibayar di",

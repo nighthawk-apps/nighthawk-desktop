@@ -48,7 +48,7 @@ import {
   type TokenAliases,
   type TokenChoice,
 } from "../lib/dao-governance";
-import { backArrow, paymentTitle, phaseDetail, rulesSummary, windowsText } from "../lib/dao-text";
+import { backArrow, closesText, paymentTitle, phaseDetail, rulesSummary, windowsText } from "../lib/dao-text";
 import { playNighthawkSound } from "../lib/sounds";
 import { t } from "../i18n";
 
@@ -476,6 +476,7 @@ export class DaoTxFlow extends LitElement {
               }}
             >
               ${windowsText(w)}
+              ${this.closesLine(w)}
             </button>
           `,
         )}
@@ -500,9 +501,16 @@ export class DaoTxFlow extends LitElement {
               @input=${(e: Event) => this.edit({ durationWindows: Number((e.target as HTMLInputElement).value) })}
             />
             <p class="center strong">${windowsText(f.durationWindows)}</p>
+            ${this.closesLine(f.durationWindows)}
           `}
       <p class="hint">${t("dao.duration_hint")}</p>
     `;
+  }
+
+  /** When a proposal sent now would really close; the chain rounds to the current window. */
+  private closesLine(windows: number) {
+    const text = closesText(this.start.tip, windows);
+    return text ? html`<span class="closes">${text}</span>` : nothing;
   }
 
   private renderDetails() {
@@ -623,7 +631,12 @@ export class DaoTxFlow extends LitElement {
           return [
             [t("dao.dao"), daoName],
             [t("dao.pay_to"), f.recipient.trim()],
-            [t("dao.voting_time"), windowsText(f.durationWindows)],
+            [
+              t("dao.voting_time"),
+              [windowsText(f.durationWindows), closesText(this.start.tip, f.durationWindows)]
+                .filter(Boolean)
+                .join(" · "),
+            ],
             dao ? [t("dao.passes_when"), rulesSummary(dao)] : null,
             fee,
           ];
@@ -852,6 +865,16 @@ export class DaoTxFlow extends LitElement {
     .choice.on {
       border-color: var(--color-accent);
       background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+    }
+    .closes {
+      display: block;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-xs);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    p + .closes {
+      text-align: center;
     }
     .hint {
       color: var(--color-text-muted);

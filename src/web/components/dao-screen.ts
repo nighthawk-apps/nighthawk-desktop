@@ -91,9 +91,16 @@ export class DaoScreen extends LitElement {
   private onLocale = () => {
     this.localeTick++;
   };
+  private scanned = 0;
+  private following = false;
   private onSync = (e: Event) => {
     const snap = (e as CustomEvent<LightSyncState>).detail;
     if (snap?.chainTip > 0) this.tip = snap.chainTip;
+    if (snap?.scannedHeight > this.scanned) {
+      const first = this.scanned === 0;
+      this.scanned = snap.scannedHeight;
+      if (!first) void this.followChain();
+    }
   };
 
   override connectedCallback() {
@@ -168,6 +175,40 @@ export class DaoScreen extends LitElement {
       this.treasury = parseTreasury(treasury);
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
+    }
+  }
+
+  /**
+   * A vote or pay-out confirms a block or more after its broadcast, and a DAO
+   * or proposal waits for the network. Reload what is on screen as the wallet
+   * scans new blocks, so the page follows the chain without a manual refresh.
+   */
+  private async followChain() {
+    if (this.following || this.loading) return;
+    const name = this.selectedDao;
+    const waiting =
+      this.daos.some((d) => d.mintHeight <= 0) ||
+      this.allProposals.some((p) => p.mintHeight <= 0 && !p.isExecuted);
+    if (!name && !waiting) return;
+    this.following = true;
+    try {
+      if (!name) {
+        const [daos, proposals] = await Promise.all([api.listDaos(), api.listProposals()]);
+        this.daos = daos;
+        this.allProposals = proposals;
+        return;
+      }
+      const [proposals, treasury] = await Promise.all([
+        api.listProposals(name),
+        api.daoTreasury(name).catch(() => null),
+      ]);
+      if (this.selectedDao !== name) return;
+      this.proposals = proposals;
+      if (treasury !== null) this.treasury = parseTreasury(treasury);
+    } catch {
+      /* the next scanned block retries */
+    } finally {
+      this.following = false;
     }
   }
 

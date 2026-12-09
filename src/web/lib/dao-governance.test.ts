@@ -2,6 +2,7 @@ import {
   addressLooksValid,
   blockWindow,
   canContinue,
+  closeHeightIfProposedAfter,
   durationOfWindows,
   earlyValue,
   isUnimported,
@@ -16,6 +17,7 @@ import {
   tokenLabel,
   treasuryChoices,
   votingEndHeight,
+  votingSecondsIfProposedAfter,
   yesShare,
 } from "./dao-governance.ts";
 import { NATIVE_DRK_TOKEN_ID } from "./amount.ts";
@@ -38,6 +40,12 @@ const proposal = {
 eq(votingEndHeight(proposal), 98_160, "end height");
 eq(durationOfWindows(18), { days: 3, hours: 0 }, "18 windows");
 eq(durationOfWindows(7), { days: 1, hours: 4 }, "7 windows");
+// The chain counts voting windows from the start of the proposal's window.
+eq(closeHeightIfProposedAfter(118, 1), 120, "mined at 119 closes a block later");
+eq(closeHeightIfProposedAfter(119, 1), 240, "mined at 120 gets a full window");
+eq(closeHeightIfProposedAfter(123, 6), 840, "one day from block 124");
+eq(votingSecondsIfProposedAfter(118, 1), 120, "late in a window");
+eq(votingSecondsIfProposedAfter(119, 1), 14_400, "start of a window");
 
 // Phase from the chain tip, judged at the next block.
 eq(proposalPhase({ ...proposal, mintHeight: -1 }, 96_000), { kind: "pending" }, "unconfirmed");

@@ -347,6 +347,8 @@
   "dao.details": "详情",
   "dao.proposal_id": "提案 ID",
   "dao.voting_time": "投票时长",
+  "dao.closes_in": "约 {time} 后在区块 {block} 截止",
+  "dao.closes_soon": "不到 1 小时后在区块 {block} 截止",
   "dao.proposed_at": "提议区块",
   "dao.voting_closes": "投票截止区块",
   "dao.paid_at": "付款区块",

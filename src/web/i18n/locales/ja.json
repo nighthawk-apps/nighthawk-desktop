@@ -347,6 +347,8 @@
   "dao.details": "詳細",
   "dao.proposal_id": "提案ID",
   "dao.voting_time": "投票期間",
+  "dao.closes_in": "約{time}後、ブロック{block}で締め切り",
+  "dao.closes_soon": "1時間以内、ブロック{block}で締め切り",
   "dao.proposed_at": "提案ブロック",
   "dao.voting_closes": "投票締め切り",
   "dao.paid_at": "支払いブロック",

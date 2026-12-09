@@ -3,11 +3,13 @@
 import { getLocale, t } from "../i18n";
 import type { DaoProposalSummary, DaoSummary } from "./api";
 import {
+  closeHeightIfProposedAfter,
   durationOfSeconds,
   durationOfWindows,
   parsePayment,
   tokenLabel,
   trimDecimal,
+  votingSecondsIfProposedAfter,
   type ProposalPhase,
   type TokenAliases,
   type TreasuryNote,
@@ -29,6 +31,15 @@ export function backArrow(): string {
 /** "3 days", "1 day 4 hours", "8 hours". */
 export function windowsText(windows: number): string {
   return durationParts(durationOfWindows(windows));
+}
+
+/** "Closes in about 22 hours, at block 840" for a proposal sent now, or null without a chain tip. */
+export function closesText(tip: number | null, windows: number): string | null {
+  if (tip === null || tip <= 0) return null;
+  const block = closeHeightIfProposedAfter(tip, windows);
+  const seconds = votingSecondsIfProposedAfter(tip, windows);
+  if (seconds < 3_600) return t("dao.closes_soon", { block });
+  return t("dao.closes_in", { time: durationParts(durationOfSeconds(seconds)), block });
 }
 
 export function phaseTitle(phase: ProposalPhase): string {

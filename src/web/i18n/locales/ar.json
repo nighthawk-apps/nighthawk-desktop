@@ -347,6 +347,8 @@
   "dao.details": "التفاصيل",
   "dao.proposal_id": "معرّف الاقتراح",
   "dao.voting_time": "مدة التصويت",
+  "dao.closes_in": "يُغلق بعد نحو {time}، عند الكتلة {block}",
+  "dao.closes_soon": "يُغلق خلال أقل من ساعة، عند الكتلة {block}",
   "dao.proposed_at": "اقتُرح عند",
   "dao.voting_closes": "يُغلق التصويت عند",
   "dao.paid_at": "دُفع عند",

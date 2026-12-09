@@ -347,6 +347,8 @@
   "dao.details": "Detalles",
   "dao.proposal_id": "ID de la propuesta",
   "dao.voting_time": "Tiempo de votación",
+  "dao.closes_in": "Cierra en unas {time}, en el bloque {block}",
+  "dao.closes_soon": "Cierra en menos de una hora, en el bloque {block}",
   "dao.proposed_at": "Propuesta en",
   "dao.voting_closes": "La votación cierra en",
   "dao.paid_at": "Pagada en",
