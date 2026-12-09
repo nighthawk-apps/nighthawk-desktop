@@ -7,10 +7,10 @@ use crate::wallets;
 use blackhawk::{
     DarkfiWalletHandle, DarkfiWalletNativeError, DarkircEventCallback, DarkircTransport,
     DrkBootstrapConfig, ReorgEvent, ReorgEventCallback, clear_dm_contacts,
-    darkirc_connection_phase, darkirc_status, generate_darkfi_mnemonic, generate_dm_keypair,
-    is_arti_running, is_nym_running, redact_sync_error, register_dm_contact_ex, send_chat_message,
-    set_network_storage_dir, start_arti_proxy, start_darkirc, stop_arti_proxy, stop_darkirc,
-    stop_nym_proxy,
+    darkirc_connection_phase, darkirc_status, dm_retry_delay_secs, generate_darkfi_mnemonic,
+    generate_dm_keypair, is_arti_running, is_nym_running, redact_sync_error,
+    register_dm_contact_ex, resend_chat_message, send_chat_message, set_network_storage_dir,
+    start_arti_proxy, start_darkirc, stop_arti_proxy, stop_darkirc, stop_nym_proxy,
     transport_manager::{self, TransportKind},
     unregister_dm_contact, validate_darkfi_mnemonic,
 };
@@ -214,6 +214,21 @@ impl DarkircEventCallback for TauriChatCb {
             },
         );
     }
+
+    fn on_delivered(&self, channel: String, message_id: String) {
+        if let Ok(pass) = secure_store::load_wallet_pass()
+            && let Err(e) = crate::dm_outbox::remove(&pass, &message_id)
+        {
+            tracing::warn!("dm outbox: drop acknowledged message: {e}");
+        }
+        let _ = self.app.emit(
+            "chat://delivered",
+            DeliveredDto {
+                channel,
+                message_id,
+            },
+        );
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -224,6 +239,13 @@ pub struct ReorgDto {
     pub blocks_invalidated: u32,
     pub txs_affected: u32,
     pub summary_message: String,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeliveredDto {
+    pub channel: String,
+    pub message_id: String,
 }
 
 pub(super) struct TauriReorgCb {

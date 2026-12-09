@@ -358,6 +358,7 @@ pub async fn chat_start(app: AppHandle, state: State<'_, AppState>) -> Result<()
             }
         }
         sync_dm_contacts_if_unlocked();
+        spawn_resend_task(app.clone());
         let cb: Option<Box<dyn DarkircEventCallback>> = Some(Box::new(TauriChatCb { app }));
         let (transport, socks_port) = darkirc_transport_for_prefs(&prefs);
         start_darkirc(path, transport, socks_port, cb).map_err(ffi_err)
@@ -443,12 +444,14 @@ pub fn set_chat_nick(state: State<'_, AppState>, nickname: String) -> Result<(),
     Ok(())
 }
 
+/// Send a chat line. Returns blackhawk's delivery id for a DM to a Nighthawk
+/// contact (kept in the DM outbox until `chat://delivered`), otherwise `""`.
 #[tauri::command]
 pub async fn chat_send(
     state: State<'_, AppState>,
     channel: String,
     message: String,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let nick = state.prefs.lock().chat_nick.clone();
     let body = message.trim();
     if body.starts_with('/') {
@@ -462,7 +465,7 @@ pub async fn chat_send(
                     let mut prefs = state.prefs.lock();
                     prefs.chat_nick = sanitized;
                     save_prefs(&prefs).map_err(map_err)?;
-                    return Ok(());
+                    return Ok(String::new());
                 }
                 return Err("Invalid nickname. Usage: /nick <name> (1–24 alphanumeric/underscore characters)".into());
             }
@@ -470,7 +473,7 @@ pub async fn chat_send(
                 if !arg.is_empty() {
                     let action_msg = format!("* {} {}", nick, arg);
                     return tauri::async_runtime::spawn_blocking(move || {
-                        send_chat_message(channel, nick, action_msg).map_err(ffi_err)
+                        send_and_keep(channel, nick, action_msg)
                     })
                     .await
                     .map_err(|e| format!("Chat send interrupted: {e}"))?;
@@ -485,7 +488,7 @@ pub async fn chat_send(
                     let target = target.to_string();
                     let text = text.to_string();
                     return tauri::async_runtime::spawn_blocking(move || {
-                        send_chat_message(target, nick, text).map_err(ffi_err)
+                        send_and_keep(target, nick, text)
                     })
                     .await
                     .map_err(|e| format!("Chat send interrupted: {e}"))?;
@@ -493,7 +496,7 @@ pub async fn chat_send(
                 return Err("Usage: /msg <target> <message>".into());
             }
             "/clear" | "/join" | "/part" | "/leave" | "/help" => {
-                return Ok(());
+                return Ok(String::new());
             }
             _ => {
                 return Err(format!(
@@ -505,9 +508,109 @@ pub async fn chat_send(
     }
 
     let body = body.to_string();
-    tauri::async_runtime::spawn_blocking(move || {
-        send_chat_message(channel, nick, body).map_err(ffi_err)
-    })
-    .await
-    .map_err(|e| format!("Chat send interrupted: {e}"))?
+    tauri::async_runtime::spawn_blocking(move || send_and_keep(channel, nick, body))
+        .await
+        .map_err(|e| format!("Chat send interrupted: {e}"))?
+}
+
+/// Send, and keep a DM the contact will acknowledge in the sealed DM outbox.
+fn send_and_keep(channel: String, nick: String, text: String) -> Result<String, String> {
+    let delivery_id = send_chat_message(channel.clone(), nick, text.clone()).map_err(ffi_err)?;
+    if !delivery_id.is_empty() {
+        let pass = secure_store::load_wallet_pass().map_err(map_err)?;
+        let first = dm_retry_delay_secs(0).unwrap_or(30);
+        crate::dm_outbox::add(
+            &pass,
+            crate::dm_outbox::PendingDm {
+                delivery_id: delivery_id.clone(),
+                channel,
+                text,
+                attempts: 0,
+                next_attempt_ms: now_ms().saturating_add(first.saturating_mul(1000)),
+                failed: false,
+            },
+        )
+        .map_err(map_err)?;
+    }
+    Ok(delivery_id)
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// How often unacknowledged DMs are checked for a due resend.
+const RESEND_TICK: Duration = Duration::from_secs(30);
+
+static RESEND_TASK_STARTED: AtomicBool = AtomicBool::new(false);
+
+/// Resend unacknowledged DMs on blackhawk's schedule for as long as the app runs.
+fn spawn_resend_task(app: AppHandle) {
+    if RESEND_TASK_STARTED.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(RESEND_TICK);
+            if darkirc_status() == "running" {
+                resend_due(&app);
+            }
+        }
+    });
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DeliveryFailedDto {
+    channel: String,
+    message_id: String,
+}
+
+fn resend_due(app: &AppHandle) {
+    let Ok(pass) = secure_store::load_wallet_pass() else {
+        return;
+    };
+    let Ok(items) = crate::dm_outbox::load(&pass) else {
+        return;
+    };
+    let nick = app
+        .try_state::<AppState>()
+        .map(|s| s.prefs.lock().chat_nick.clone())
+        .unwrap_or_default();
+    let now = now_ms();
+    for item in items
+        .into_iter()
+        .filter(|i| !i.failed && i.next_attempt_ms <= now)
+    {
+        let sent = resend_chat_message(
+            item.channel.clone(),
+            nick.clone(),
+            item.text.clone(),
+            item.delivery_id.clone(),
+        );
+        if sent.is_err() {
+            return; // Daemon refused; try again on the next tick.
+        }
+        let attempt = item.attempts + 1;
+        let next = dm_retry_delay_secs(attempt);
+        let _ = crate::dm_outbox::update(&pass, &item.delivery_id, |p| {
+            p.attempts = attempt;
+            match next {
+                Some(secs) => p.next_attempt_ms = now.saturating_add(secs.saturating_mul(1000)),
+                None => p.failed = true,
+            }
+        });
+        if next.is_none() {
+            let _ = app.emit(
+                "chat://delivery_failed",
+                DeliveryFailedDto {
+                    channel: item.channel,
+                    message_id: item.delivery_id,
+                },
+            );
+        }
+    }
 }

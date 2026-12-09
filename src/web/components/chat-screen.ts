@@ -44,6 +44,10 @@ import {
 } from "../lib/payment-uri";
 
 const CHANNELS: string[] = [...DEFAULT_PUBLIC_CHANNELS];
+/** Event-id prefix blackhawk gives every copy of an acknowledged DM. */
+const ACKED_EVENT_PREFIX = "nhmsg:";
+const DELIVERED_IDS_KEY = "nh.chat.deliveredIds";
+const MAX_DELIVERED_IDS = 2000;
 
 /** Canonical thread key: lowercased `#channel` for public rooms, exact-case nick for DMs. */
 function chanKey(channel: string): string {
@@ -91,6 +95,13 @@ export class ChatScreen extends LitElement {
   @state() private ingestedEvents = 0;
   private unlisten?: UnlistenFn;
   private unlistenCall?: UnlistenFn;
+  private unlistenDelivered?: UnlistenFn;
+  private unlistenDeliveryFailed?: UnlistenFn;
+  /** Delivery ids contacts acknowledged; ids are random, so they may persist. */
+  @state() private deliveredIds = new Set<string>(
+    JSON.parse(localStorage.getItem(DELIVERED_IDS_KEY) ?? "[]") as string[],
+  );
+  @state() private undeliveredIds = new Set<string>();
   private toastTimer?: number;
   private touchTimer?: number;
   private statusPoll?: number;
@@ -161,6 +172,19 @@ export class ChatScreen extends LitElement {
       default:
         return "busy";
     }
+  }
+
+  /** Delivered / not delivered for DMs a Nighthawk contact acknowledges. */
+  private deliveryMark(eventId: string) {
+    if (!eventId.startsWith(ACKED_EVENT_PREFIX)) return null;
+    const id = eventId.slice(ACKED_EVENT_PREFIX.length);
+    if (this.deliveredIds.has(id)) {
+      return html`<span class="delivery ok">${t("chat.delivered")}</span>`;
+    }
+    if (this.undeliveredIds.has(id)) {
+      return html`<span class="delivery bad">${t("chat.not_delivered")}</span>`;
+    }
+    return html`<span class="delivery">${t("chat.awaiting_delivery")}</span>`;
   }
 
   private chatReady(): boolean {
@@ -525,6 +549,22 @@ export class ChatScreen extends LitElement {
       font-size: 13px;
       line-height: 18px;
     }
+    .m .delivery {
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: end;
+      font-family: var(--font-family-mono);
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--color-text-muted);
+      white-space: nowrap;
+    }
+    .m .delivery.ok {
+      color: var(--color-status-ok);
+    }
+    .m .delivery.bad {
+      color: var(--color-dangerous);
+    }
     .m .time {
       grid-column: 3;
       grid-row: 1;
@@ -702,6 +742,15 @@ export class ChatScreen extends LitElement {
     this.unlisten = await api.onChatMessage(async (m) => {
       await this.ingestMessage(m);
     });
+    this.unlistenDelivered = await api.onChatDelivered(({ messageId }) => {
+      const next = new Set(this.deliveredIds).add(messageId);
+      const kept = [...next].slice(-MAX_DELIVERED_IDS);
+      localStorage.setItem(DELIVERED_IDS_KEY, JSON.stringify(kept));
+      this.deliveredIds = new Set(kept);
+    });
+    this.unlistenDeliveryFailed = await api.onChatDeliveryFailed(({ messageId }) => {
+      this.undeliveredIds = new Set(this.undeliveredIds).add(messageId);
+    });
     this.unlistenCall = await api.onChatCallUnsupported(({ channel, nick }) => {
       this.showToast(t("chat.call_unsupported", { name: nick || channel }));
     });
@@ -839,6 +888,8 @@ export class ChatScreen extends LitElement {
     window.removeEventListener(CHAT_RECEIPT_EVENT, this.onChatReceipt);
     this.unlisten?.();
     this.unlistenCall?.();
+    this.unlistenDelivered?.();
+    this.unlistenDeliveryFailed?.();
     this.stopStatusPoll();
     if (this.reconnectTimer) window.clearTimeout(this.reconnectTimer);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
@@ -1590,6 +1641,7 @@ export class ChatScreen extends LitElement {
                 </span>
                 <span class="content">${this.renderChatBody(m.message)}</span>
                 <span class="time">${this.chatClock(m.timestamp)}</span>
+                ${own ? this.deliveryMark(m.eventId) : null}
                 ${hasFud(m.message)
                   ? html`<button
                       class="fud-hint"

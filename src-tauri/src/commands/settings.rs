@@ -281,6 +281,7 @@ pub async fn wipe_wallet(state: State<'_, AppState>) -> Result<(), String> {
     let _ = std::fs::remove_file(dir.join("vault.meta.json"));
     let _ = std::fs::remove_file(dir.join("vault.key"));
     crate::dm_store::clear();
+    crate::dm_outbox::clear();
     address_book::delete_key_for_root(&dir);
     secure_store::wipe_secrets().map_err(map_err)?;
     Ok(())

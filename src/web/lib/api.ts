@@ -363,13 +363,24 @@ export const api = {
   chatStop: () => invokeCmd<void>("chat_stop"),
   chatSessionIsDirect: () => invokeCmd<boolean>("chat_session_is_direct"),
   chatStatus: () => invokeCmd<string>("chat_status"),
+  /** Returns the delivery id of a DM to a Nighthawk contact, otherwise "". */
   chatSend: (channel: string, message: string) =>
-    invokeCmd<void>("chat_send", { channel, message }),
+    invokeCmd<string>("chat_send", { channel, message }),
   getChatNick: () => invokeCmd<string>("get_chat_nick"),
   setChatNick: (nickname: string) =>
     invokeCmd<void>("set_chat_nick", { nickname }),
   onChatMessage: (cb: (m: ChatMessage) => void): Promise<UnlistenFn> =>
     listen<ChatMessage>("chat://message", (e) => cb(e.payload)),
+  /** A contact acknowledged the DM `chatSend` returned this id for. */
+  onChatDelivered: (cb: (d: { channel: string; messageId: string }) => void): Promise<UnlistenFn> =>
+    listen<{ channel: string; messageId: string }>("chat://delivered", (e) => cb(e.payload)),
+  /** A DM went unacknowledged for a week; it is no longer resent. */
+  onChatDeliveryFailed: (
+    cb: (d: { channel: string; messageId: string }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ channel: string; messageId: string }>("chat://delivery_failed", (e) =>
+      cb(e.payload),
+    ),
   /** A mobile contact started a call; desktop cannot answer it. */
   onChatCallUnsupported: (
     cb: (n: { channel: string; nick: string }) => void,

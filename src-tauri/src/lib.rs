@@ -1,5 +1,6 @@
 mod address_book;
 mod commands;
+mod dm_outbox;
 mod dm_store;
 mod paths;
 mod prefs;
