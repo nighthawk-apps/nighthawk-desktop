@@ -11,26 +11,22 @@ use blackhawk::{DarkircTransport, transport_manager::TransportKind};
 #[test]
 fn transport_selection_prefers_nym_then_tor_then_direct() {
     let mut prefs = Prefs::default();
-    // Nym is the default, the same as Android and iOS.
-    assert!(prefs.use_nym);
-    assert!(!prefs.use_tor);
-    assert_eq!(transport_kind_for_prefs(&prefs), TransportKind::Nym);
-    assert_eq!(
-        darkirc_transport_for_prefs(&prefs),
-        (DarkircTransport::Nym, prefs.nym_socks_port)
-    );
-
-    // Nym wins when both are set.
-    prefs.use_tor = true;
-    assert_eq!(transport_kind_for_prefs(&prefs), TransportKind::Nym);
-
-    prefs.use_nym = false;
+    assert!(prefs.use_tor);
+    assert!(!prefs.use_nym);
     assert_eq!(transport_kind_for_prefs(&prefs), TransportKind::Tor);
     assert_eq!(
         darkirc_transport_for_prefs(&prefs),
         (DarkircTransport::Tor, prefs.tor_socks_port)
     );
 
+    prefs.use_nym = true;
+    assert_eq!(transport_kind_for_prefs(&prefs), TransportKind::Nym);
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Nym, prefs.nym_socks_port)
+    );
+
+    prefs.use_nym = false;
     prefs.use_tor = false;
     assert_eq!(transport_kind_for_prefs(&prefs), TransportKind::Direct);
     assert_eq!(

@@ -5,8 +5,8 @@ Detailed privacy architecture, product notes, workspace layout, mining sidecar, 
 ## Privacy architecture
 
 - **Shielded-only ZK base layer (DarkFi Halo2):** Every transfer, custom token mint/send, and DAO governance action is shielded inside Halo2 zero-knowledge proofs against the global Merkle tree. Unlike Zcash, there are no transparent `t-addr` pools, no multi-pool value splits, and no TEX-style forced deshielding; unlike Monero (pre-FCMP++), anonymity sets are not limited to finite decoy ring signatures; unlike Namada/Penumbra/Pirate Chain, full-stack privacy spans wallet, DAO governance, and encrypted P2P chat.
-- **Network privacy on by default:** Defaults to the embedded **Nym mixnet** (`use_nym = true`) with **Arti (Tor)** switching, fail-closed leaf TLS pinning, private/link-local stratum host rejection (loopback allowed for local `darkfid`), and a persistent **Settings → Advanced → Disable Direct Connections** lock.
-- **Private light-client sync:** Padded trial decryption runs by default; opt-in **UnifOMR v2 (Param2, ePrint 2026/910) + streaming Batch PIR** (`FetchPirBatchStream`) uses power-of-2 padded windows, decoy clue directories with ≥250 ms timing padding, and fail-closed full-window fallback.
+- **Network privacy on by default:** Defaults to embedded **Arti (Tor)** (`use_tor = true`) with **Nym mixnet** switching, fail-closed leaf TLS pinning, private/link-local stratum host rejection (loopback allowed for local `darkfid`), and a persistent **Settings → Advanced → Disable Direct Connections** lock.
+- **Private light-client sync:** Padded trial decryption runs by default; opt-in **UnifOMR v2 (Param2, ePrint 2026/910)** uses power-of-2 padded windows, a recipient-signed clue-key directory looked up by bucket, and fixed-shape message PIR (`FetchPirMessages`): one Round-2 request of the same size whether or not anything matched.
 - **Encrypted P2P chat & vault hardening:** DarkIRC runs in-process with `ChaChaBox` DMs upgraded automatically for Nighthawk contacts via a wallet-level **Double Ratchet (`NHDR1:`)**; DM contacts register in-memory via `register_dm_contact` / `clear_dm_contacts` (no plaintext SQLite DM keys).
 
 ## Product & security notes
@@ -83,4 +83,4 @@ Desktop invokes only outbound client paths in `blackhawk` (gRPC lightwallet sync
 ## Known issues
 
 1. Experimental UnifOMR is **off** by default (padded trial decryption). Clue-less payments from `drk` or Moonshine sync via trial decrypt; enabling UnifOMR requires both wallets registered on the same lightwalletd.
-2. git.dark.fi does not publish the Nighthawk DarkFi pin — use the `blackhawk` submodule pin (`ad255f5f8`, `nighthawk24/darkfi` `nighthawk-testnet`) and the mirrors listed above.
+2. git.dark.fi does not publish the Nighthawk DarkFi pin — use the `blackhawk` submodule pin (`8d2a24c48`, `nighthawk24/darkfi` `nighthawk-testnet`) and the mirrors listed above.
