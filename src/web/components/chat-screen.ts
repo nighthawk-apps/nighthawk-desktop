@@ -1608,6 +1608,7 @@ export class ChatScreen extends LitElement {
                   .scannedHeight=${this.ingestedEvents * 8}
                   .unifomr=${false}
                   .statusMessage=${ChatScreen.phaseLabel(this.status)}
+                  .showRates=${false}
                 ></flow-sync-wave>
                 <p class="status">${ChatScreen.phaseLabel(this.status)}</p>`
             : null}

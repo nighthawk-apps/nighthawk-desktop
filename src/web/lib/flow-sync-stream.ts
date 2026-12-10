@@ -15,7 +15,7 @@ export const FLOW_ROWS = ["network", "decrypt", "tree", "omr"] as const;
 export type FlowRowName = (typeof FLOW_ROWS)[number];
 export const FLOW_DOTS = 8;
 /** Seconds of history each row is normalized against. */
-export const FLOW_WINDOW = 30;
+export const FLOW_WINDOW = 60;
 /** Samples a peak stays tinted. */
 export const PEAK_HOLD = 3;
 export const ESTIMATED_COMPACT_BLOCK_BYTES = 768;
@@ -106,6 +106,29 @@ export class FlowStreamSampler {
 
   snapshot(flight: number | null = null): FlowGrid {
     return gridFromHistory(this.history, flight);
+  }
+
+  /** Raw rates (bytes, outputs and hashes per second) averaged over the last [PEAK_HOLD] seconds. */
+  recentRates(): Readonly<Record<FlowRowName, number>> {
+    const recent = this.history.slice(-PEAK_HOLD);
+    const avg = { ...ZERO };
+    for (const r of recent) for (const k of FLOW_ROWS) avg[k] += r[k] / recent.length;
+    return avg;
+  }
+
+  /**
+   * One `[network, work]` pair per second of history, oldest first, each scaled
+   * 0..1 against its own peak over the window. Work is decryption, Merkle
+   * hashing and UnifOMR combined.
+   */
+  columns(): Array<[number, number]> {
+    const work = this.history.map((r) => r.decrypt + r.tree + r.omr);
+    const netPeak = Math.max(...this.history.map((r) => r.network), 1e-9);
+    const workPeak = Math.max(...work, 1e-9);
+    return this.history.map((r, i) => [
+      Math.min(1, r.network / netPeak),
+      Math.min(1, work[i] / workPeak),
+    ]);
   }
 
   private nextFlight(): FlowGrid {
