@@ -1,40 +1,51 @@
-import { LitElement, html, css, type PropertyValues } from "lit";
+import { LitElement, html, css, unsafeCSS, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import {
   FLOW_DOTS,
-  FLOW_ROWS,
+  FLOW_WINDOW,
   FlowStreamSampler,
   type FlowGrid,
-  type FlowRowName,
 } from "../lib/flow-sync-stream";
 
-/** Alpha of an empty dot's outline, a held-peak dot and the startup scan. */
-const EMPTY_ALPHA = 0.28;
-const PEAK_ALPHA = 0.38;
-const SCAN_ALPHA = 0.6;
-/** Seconds for a displayed level to cover ~63% of the way to its target. */
-const EASE_SECONDS = 0.25;
-/** Period of the leading dot's breath. */
-const BREATH_SECONDS = 1.6;
+/** Timeline look, after the `flow` terminal monitor. */
+const SIDE_PADDING = 12;
+const HEADER_H = 16;
+const FOOTER_H = 14;
+const DOT_ROWS = 4;
+/** Column pitch range; the window spreads across the full width within it. */
+const MIN_PITCH = 5;
+const MAX_PITCH = 12;
+const MIDLINE_GAP = 8;
+const EMPTY_ALPHA = 0.22;
+const OLD_ALPHA = 0.78;
+const SCAN_ALPHA = 0.55;
+const SCAN_TAIL = 4;
+const SCAN_COLUMNS_PER_SECOND = 14;
+const LABEL_ALPHA = 0.6;
 
-/** Row color variables, one per sync stage, with fallbacks for unthemed hosts. */
-const ROW_COLORS: Record<FlowRowName, [string, string]> = {
-  network: ["--color-flow-network", "#5ce1ff"],
-  decrypt: ["--color-flow-decrypt", "#c94bb8"],
-  tree: ["--color-flow-tree", "#39d98a"],
-  omr: ["--color-flow-omr", "#ffd37a"],
-};
+/** Series colors with fallbacks for unthemed hosts: network above, work below. */
+const UP_COLOR: [string, string] = ["--color-flow-network", "#5ce1ff"];
+const DOWN_COLOR: [string, string] = ["--color-flow-decrypt", "#c94bb8"];
+
+/** `2 KB/s`-style rate. */
+export function formatRate(bytesPerSecond: number): string {
+  if (bytesPerSecond >= 1024 * 1024) return `${(bytesPerSecond / (1024 * 1024)).toFixed(1)} MB/s`;
+  if (bytesPerSecond >= 1024) return `${Math.round(bytesPerSecond / 1024)} KB/s`;
+  return `${Math.round(bytesPerSecond)} B/s`;
+}
 
 /**
- * Sync flow grid in the active Nighthawk theme: four rows (network, decrypt,
- * tree, UnifOMR) of eight dots, each row in its theme color. A dot is empty (a
- * light outline), tinted (the row's held peak) or filled (its current rate).
- * Levels ease between the once-a-second samples, the next dot fades in as a
- * row climbs, and the leading filled dot breathes.
+ * Sync activity as a scrolling timeline in the active Nighthawk theme, styled
+ * after the `flow` network monitor: one dot column per second, oldest (-60s) on
+ * the left and now on the right. Network download grows up from a dashed
+ * midline; sync work (trial decryption, Merkle hashing and UnifOMR) grows down
+ * from it. Each half is scaled to its own peak over the window. Columns glide
+ * left between samples and the newest column is brightest.
  *
- * With `startupFlight` (default) a tinted scan sweeps the rows from the first
+ * With `startupFlight` (default) a tinted scan sweeps the midline from the first
  * frame until `scannedHeight` actually moves (see `FlowStreamSampler`); it is
- * never filled, so it cannot be mistaken for work.
+ * never filled, so it cannot be mistaken for work. `showRates` draws the header
+ * rates; chat turns it off because its progress is not bytes.
  */
 @customElement("flow-sync-wave")
 export class FlowSyncWave extends LitElement {
@@ -48,19 +59,14 @@ export class FlowSyncWave extends LitElement {
    * re-anchors the sampler at the real height so one mounted strip carries flight across the hand-off.
    */
   @property({ type: Boolean }) heightKnown = true;
+  @property({ type: Boolean }) showRates = true;
   @property({ type: String }) ariaLabel =
-    "Sync activity: four rows for network, decryption, Merkle tree and UnifOMR work. Filled dots show the current rate, tinted dots the recent peak.";
+    "Sync activity over the last minute: network download above the line, decryption and Merkle work below it, newest on the right.";
 
   private sampler = new FlowStreamSampler();
   private grid: FlowGrid = this.sampler.snapshot();
-  /** Eased levels and peaks actually drawn, per row. */
-  private shown: Record<FlowRowName, { level: number; peak: number }> = {
-    network: { level: 0, peak: 0 },
-    decrypt: { level: 0, peak: 0 },
-    tree: { level: 0, peak: 0 },
-    omr: { level: 0, peak: 0 },
-  };
-  private lastFrameMs = 0;
+  /** `performance.now()` of the last sample, for the glide between samples. */
+  private sampleMs = 0;
   private timer: number | null = null;
   private raf = 0;
   private lastStep = -1;
@@ -72,11 +78,13 @@ export class FlowSyncWave extends LitElement {
       display: block;
       width: 100%;
       margin: 8px 0 4px;
+      box-sizing: border-box;
+      padding: 0 ${unsafeCSS(SIDE_PADDING)}px;
     }
     canvas {
       display: block;
       width: 100%;
-      height: 64px;
+      height: 92px;
     }
   `;
 
@@ -198,11 +206,12 @@ export class FlowSyncWave extends LitElement {
   }
 
   private sample(): void {
+    this.sampleMs = performance.now();
     this.grid = this.sampler.ingest(
       this.scannedHeight,
       this.unifomr,
       this.statusMessage,
-      performance.now(),
+      this.sampleMs,
       this.startupFlight,
     );
     this.draw();
@@ -237,6 +246,7 @@ export class FlowSyncWave extends LitElement {
       const step = Math.floor(now / 1000);
       if (step !== this.lastStep) {
         this.lastStep = step;
+        this.sampleMs = now;
         this.grid = this.sampler.ingest(
           this.scannedHeight,
           this.unifomr,
@@ -246,66 +256,115 @@ export class FlowSyncWave extends LitElement {
         );
       }
     }
-    const dt = this.lastFrameMs ? Math.min(0.25, (now - this.lastFrameMs) / 1000) : 1;
-    this.lastFrameMs = now;
-    const ease = reduceMotion ? 1 : 1 - Math.exp(-dt / EASE_SECONDS);
 
-    // Grid geometry: eight columns, four rows, centred, dots up to 18px apart.
-    const rows = FLOW_ROWS.length;
-    const pitchY = h / rows;
-    const pitchX = Math.min(18, w / FLOW_DOTS, pitchY * 1.35);
-    const x0 = (w - pitchX * FLOW_DOTS) / 2 + pitchX / 2;
-    const radius = Math.max(1.5, Math.min(pitchX, pitchY) * 0.3);
     const cs = getComputedStyle(this);
-    const flight = this.grid.flight;
+    const up = this.colorFrom(cs, ...UP_COLOR);
+    const down = this.colorFrom(cs, ...DOWN_COLOR);
+    const mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
-    FLOW_ROWS.forEach((name, row) => {
-      const [variable, fallback] = ROW_COLORS[name];
-      const color = this.colorFrom(cs, variable, fallback);
-      const target = this.grid.rows[name];
-      const shown = this.shown[name];
-      shown.level += (target.level - shown.level) * ease;
-      shown.peak += (Math.max(target.peak, target.level) - shown.peak) * ease;
-      const filled = shown.level * FLOW_DOTS;
-      const full = Math.floor(filled + 1e-6);
-      const growing = filled - full;
-      const peakDots = Math.round(shown.peak * FLOW_DOTS);
-      const cy = pitchY * (row + 0.5);
-      for (let dot = 0; dot < FLOW_DOTS; dot++) {
-        const cx = x0 + dot * pitchX;
-        let r = radius;
-        let mode: "filled" | "tinted" | "empty" = "empty";
-        let alpha = EMPTY_ALPHA;
-        if (flight !== null) {
-          // Startup scan: a tinted head and a fainter tail, offset per row.
-          const head = (flight + row * 2) % FLOW_DOTS;
-          const tail = (head + FLOW_DOTS - 1) % FLOW_DOTS;
-          if (dot === head) [mode, alpha] = ["tinted", SCAN_ALPHA];
-          else if (dot === tail) [mode, alpha] = ["tinted", SCAN_ALPHA / 2];
-        } else if (dot < full) {
-          mode = "filled";
-          alpha = 1;
-          if (dot === full - 1 && !reduceMotion) {
-            r *= 1 + 0.12 * Math.sin((now / 1000 / BREATH_SECONDS + row / 4) * Math.PI * 2);
+    // Header rates: network left, sync work right.
+    const top = this.showRates ? HEADER_H : 0;
+    if (this.showRates) {
+      const latest = this.sampler.recentRates();
+      ctx.font = `600 11px ${mono}`;
+      ctx.textBaseline = "middle";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = up;
+      ctx.textAlign = "left";
+      ctx.fillText(`↓ ${formatRate(latest.network)}`, 0, HEADER_H / 2);
+      ctx.fillStyle = down;
+      ctx.textAlign = "right";
+      ctx.fillText(`⚙ ${Math.round(latest.decrypt)} notes/s`, w, HEADER_H / 2);
+    }
+
+    // Graph between the header and the -60s / now labels.
+    const gh = h - top - FOOTER_H;
+    const midY = top + gh / 2;
+    const rowPitch = (gh - MIDLINE_GAP) / (2 * DOT_ROWS);
+    const all = this.sampler.columns();
+    const pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, w / all.length));
+    const radius = Math.min(pitch, rowPitch) * 0.32;
+    const count = Math.min(all.length, Math.max(1, Math.floor(w / pitch)));
+    const shown = all.slice(all.length - count);
+    const seconds = now / 1000;
+    // Glide left between once-a-second samples.
+    const since = reduceMotion || !this.sampleMs ? 0 : Math.min(1, Math.max(0, (now - this.sampleMs) / 1000));
+    const rightX = w - pitch / 2;
+    const flight = this.grid.flight;
+    const scanHead =
+      flight === null
+        ? null
+        : reduceMotion
+          ? Math.floor((flight * count) / FLOW_DOTS)
+          : Math.floor(seconds * SCAN_COLUMNS_PER_SECOND) % count;
+
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = up;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(w, midY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    shown.forEach(([net, work], i) => {
+      const age = shown.length - 1 - i;
+      const x = rightX - (age + since) * pitch;
+      if (x < -pitch / 2) return;
+      const newest = age === 0;
+      const upDots = Math.ceil(net * DOT_ROWS - 1e-4);
+      const downDots = Math.ceil(work * DOT_ROWS - 1e-4);
+      let scanned = 0;
+      if (scanHead !== null) {
+        const behind = (scanHead - (count - 1 - age) + count) % count;
+        if (behind < SCAN_TAIL) scanned = SCAN_ALPHA * (1 - behind / SCAN_TAIL);
+      }
+      for (let r = 0; r < DOT_ROWS; r++) {
+        const dy = MIDLINE_GAP / 2 + rowPitch * (r + 0.5);
+        const halves: Array<[string, boolean, number]> = [
+          [up, r < upDots && flight === null, midY - dy],
+          [down, r < downDots && flight === null, midY + dy],
+        ];
+        for (const [color, filled, y] of halves) {
+          ctx.beginPath();
+          ctx.arc(x, y, filled && newest ? radius * 1.15 : radius, 0, Math.PI * 2);
+          if (filled) {
+            ctx.globalAlpha = newest ? 1 : OLD_ALPHA;
+            ctx.fillStyle = color;
+            ctx.fill();
+          } else if (r === 0 && scanned > 0) {
+            ctx.globalAlpha = scanned;
+            ctx.fillStyle = color;
+            ctx.fill();
+          } else {
+            ctx.globalAlpha = EMPTY_ALPHA;
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = color;
+            ctx.stroke();
           }
-        } else if (dot === full && growing > 0.05) {
-          [mode, alpha] = ["tinted", PEAK_ALPHA + (1 - PEAK_ALPHA) * growing * 0.6];
-        } else if (dot < peakDots) {
-          [mode, alpha] = ["tinted", PEAK_ALPHA];
-        }
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.globalAlpha = alpha;
-        if (mode === "empty") {
-          ctx.lineWidth = 1;
-          ctx.strokeStyle = color;
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = color;
-          ctx.fill();
         }
       }
     });
+
+    // "now" cursor just right of the newest column.
+    ctx.globalAlpha = reduceMotion ? 1 : 0.55 + 0.45 * Math.sin((seconds / 1.2) * Math.PI * 2);
+    ctx.strokeStyle = up;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(w - 1, midY - gh * 0.3);
+    ctx.lineTo(w - 1, midY + gh * 0.3);
+    ctx.stroke();
+
+    // Time axis.
+    ctx.globalAlpha = LABEL_ALPHA;
+    ctx.font = `10px ${mono}`;
+    ctx.fillStyle = up;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillText(`-${FLOW_WINDOW}s`, 0, h - FOOTER_H / 2);
+    ctx.textAlign = "right";
+    ctx.fillText("now", w, h - FOOTER_H / 2);
     ctx.globalAlpha = 1;
   }
 

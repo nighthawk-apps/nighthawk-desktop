@@ -1,4 +1,11 @@
-import { FLOW_ROWS, FlowStreamSampler, flowOmrWeight, gridFromHistory } from "./flow-sync-stream.ts";
+import {
+  FLOW_ROWS,
+  FLOW_WINDOW,
+  FlowStreamSampler,
+  PEAK_HOLD,
+  flowOmrWeight,
+  gridFromHistory,
+} from "./flow-sync-stream.ts";
 
 const fail = (msg: string): never => {
   throw new Error(msg);
@@ -65,5 +72,18 @@ for (const row of FLOW_ROWS) {
 }
 const zero = gridFromHistory([{ network: 0, decrypt: 0, tree: 0, omr: 0 }], null);
 if (zero.rows.network.level !== 0) fail("zero history should stay empty");
+
+// Timeline columns: each half scaled to its own window peak; header rates average PEAK_HOLD seconds.
+const timeline = new FlowStreamSampler();
+timeline.ingest(0, false, "", 0);
+timeline.ingest(10, false, "trial", 1000);
+timeline.ingest(15, false, "trial", 2000);
+const cols = timeline.columns();
+if (cols.length !== FLOW_WINDOW) fail(`expected ${FLOW_WINDOW} columns, got ${cols.length}`);
+if (Math.abs(cols[FLOW_WINDOW - 2][0] - 1) > 1e-3) fail("burst should be the network peak");
+if (Math.abs(cols[FLOW_WINDOW - 1][0] - 0.5) > 1e-3) fail("half the burst should be half height");
+if (!cols.every(([n, w]) => n >= 0 && n <= 1 && w >= 0 && w <= 1)) fail("columns outside 0..1");
+const rate = timeline.recentRates().network;
+if (Math.abs(rate - (15 * 768) / PEAK_HOLD) > 1) fail(`header rate should average: ${rate}`);
 
 console.log("flow-sync-stream.test.ts ok");
