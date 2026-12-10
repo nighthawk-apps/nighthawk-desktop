@@ -10,11 +10,12 @@ pub struct Prefs {
     pub lightwallet_url: String,
     pub darkfid_rpc_url: Option<String>,
     pub stratum_url: String,
-    /// Route wallet sync + chat through the embedded arti Tor client.
-    /// Default ON (privacy-first production default); localhost endpoints
-    /// always connect directly.
+    /// Route wallet sync and chat through the embedded Arti Tor client.
+    /// Default off: Nym is the default. Localhost endpoints always connect directly.
     pub use_tor: bool,
     pub tor_socks_port: u16,
+    /// Route wallet sync and chat through the embedded Nym mixnet client.
+    /// Default on, the same as Android and iOS. Takes precedence over `use_tor`.
     #[serde(default)]
     pub use_nym: bool,
     #[serde(default = "default_nym_socks_port")]
@@ -64,10 +65,10 @@ impl Default for Prefs {
             lightwallet_url: network.default_lwd().to_string(),
             darkfid_rpc_url: None,
             stratum_url: network.default_stratum().to_string(),
-            // Privacy-first: Tor on by default. Loopback LWD still connects directly.
-            use_tor: true,
+            // Privacy-first: Nym by default. Loopback LWD still connects directly.
+            use_tor: false,
             tor_socks_port: 9150,
-            use_nym: false,
+            use_nym: true,
             nym_socks_port: default_nym_socks_port(),
             mine_threads: 12,
             chat_nick: "nighthawk".to_string(),
