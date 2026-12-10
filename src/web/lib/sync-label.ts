@@ -1,4 +1,5 @@
 import type { LightSyncState } from "./api";
+import { t } from "../i18n/index.ts";
 
 export function isLightSyncLive(snap: LightSyncState): boolean {
   return ["Synced", "Syncing", "Scanning"].includes(snap.status);
@@ -9,11 +10,11 @@ export function formatLightSyncMethod(snap: LightSyncState): string {
   const base = /unifomr|omr/i.test(m)
     ? "UnifOMR"
     : /trial/i.test(m)
-      ? "Trial decrypt"
+      ? t("sync.method_trial")
       : m;
-  if (snap.status === "Connecting") return `${base} · connecting`;
-  if (snap.status === "Degraded") return `${base} · fallback`;
-  if (!isLightSyncLive(snap)) return `${base} · not connected`;
+  if (snap.status === "Connecting") return `${base} · ${t("sync.connecting")}`;
+  if (snap.status === "Degraded") return `${base} · ${t("sync.fallback")}`;
+  if (!isLightSyncLive(snap)) return `${base} · ${t("sync.not_connected")}`;
   return base;
 }
 

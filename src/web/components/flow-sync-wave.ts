@@ -1,5 +1,6 @@
 import { LitElement, html, css, unsafeCSS, type PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { t } from "../i18n";
 import {
   FLOW_DOTS,
   FLOW_WINDOW,
@@ -60,8 +61,7 @@ export class FlowSyncWave extends LitElement {
    */
   @property({ type: Boolean }) heightKnown = true;
   @property({ type: Boolean }) showRates = true;
-  @property({ type: String }) ariaLabel =
-    "Sync activity over the last minute: network download above the line, decryption and Merkle work below it, newest on the right.";
+  @property({ type: String }) ariaLabel = t("flow.description");
 
   private sampler = new FlowStreamSampler();
   private grid: FlowGrid = this.sampler.snapshot();
@@ -274,7 +274,7 @@ export class FlowSyncWave extends LitElement {
       ctx.fillText(`↓ ${formatRate(latest.network)}`, 0, HEADER_H / 2);
       ctx.fillStyle = down;
       ctx.textAlign = "right";
-      ctx.fillText(`⚙ ${Math.round(latest.decrypt)} notes/s`, w, HEADER_H / 2);
+      ctx.fillText(t("flow.notes_rate", { rate: Math.round(latest.decrypt) }), w, HEADER_H / 2);
     }
 
     // Graph between the header and the -60s / now labels.

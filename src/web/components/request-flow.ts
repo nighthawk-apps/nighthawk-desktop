@@ -134,7 +134,7 @@ export class RequestFlow extends LitElement {
         })}
       </label>
       <textarea rows="2" .value=${this.memo} @input=${this.onMemo}></textarea>
-      ${this.qr ? html`<img alt="Payment request" src=${this.qr} />` : null}
+      ${this.qr ? html`<img alt=${t("request.qr_alt")} src=${this.qr} />` : null}
       <p class="invoice">${this.invoice()}</p>
       <button @click=${this.copy}>
         ${this.copied ? t("common.copied") : t("request.copy_invoice")}
