@@ -79,6 +79,14 @@ export class SettingsScreen extends LitElement {
       margin: 0 0 12px;
       font-size: var(--font-size-lg);
     }
+    h4 {
+      margin: 16px 0 4px;
+      font-size: var(--font-size-md);
+      color: var(--color-text-header);
+    }
+    h4:first-of-type {
+      margin-top: 0;
+    }
     label {
       display: block;
       margin-top: 10px;
@@ -405,7 +413,7 @@ export class SettingsScreen extends LitElement {
     return html`
       <h2 class="screen-title">${this.screenTitle === "Settings" ? t("nav.settings") : this.screenTitle}</h2>
       <div class="card">
-        <h3>${t("settings.appearance")}</h3>
+        <h3>${t("settings.display")}</h3>
         <label>${t("settings.language")}</label>
         <select
           .value=${this.locale}
@@ -435,6 +443,17 @@ export class SettingsScreen extends LitElement {
           <option value="light">${t("settings.theme_light")}</option>
           <option value="paper">${t("settings.theme_paper")}</option>
         </select>
+      </div>
+      <div class="card">
+        <h3>${t("nav.chat")}</h3>
+        <label>${t("chat.nick")}</label>
+        <input
+          .value=${p.chatNick}
+          @input=${(e: Event) => {
+            p.chatNick = (e.target as HTMLInputElement).value;
+            this.requestUpdate();
+          }}
+        />
         <label class="row">
           <input
             type="checkbox"
@@ -444,159 +463,37 @@ export class SettingsScreen extends LitElement {
           />
           ${t("settings.fud_offers")}
         </label>
-      </div>
-      <div class="card">
-        <h3>${t("settings.advanced")}</h3>
-        <label class="row">
-          <input
-            type="checkbox"
-            .checked=${soundsEnabled()}
-            @change=${(e: Event) => {
-              setSoundsEnabled((e.target as HTMLInputElement).checked);
-              this.requestUpdate();
-            }}
-          />
-          ${t("settings.sounds")}
-        </label>
-        <p class="hint">${t("settings.sounds_detail")}</p>
-      </div>
-      <div class="card">
-        <h3>${t("network.label")}</h3>
-        <select
-          .value=${p.network}
-          @change=${(e: Event) =>
-            this.switchNetwork((e.target as HTMLSelectElement).value as Network)}
-        >
-          <option value="testnet">${t("network.testnet")}</option>
-          <option value="mainnet">${t("network.mainnet")}</option>
-        </select>
-        <label>${t("settings.lwd_url")}</label>
-        <select
-          .value=${lwdPresetId(p.lightwalletUrl)}
-          @change=${(e: Event) => this.applyLwdPreset((e.target as HTMLSelectElement).value)}
-        >
-          <option value="tls-testnet">testnet.lightwalletd.com (TLS)</option>
-          <option value="local">127.0.0.1:9067</option>
-          <option value="custom">${t("settings.lwd_custom")}</option>
-        </select>
-        <input
-          .value=${p.lightwalletUrl}
-          @input=${(e: Event) => {
-            p.lightwalletUrl = (e.target as HTMLInputElement).value;
-            this.requestUpdate();
-          }}
-        />
-        <label>${t("settings.lwd_tls_pin")}</label>
-        <input
-          placeholder=${t("settings.tls_pin_placeholder")}
-          .value=${p.lightwalletTlsPinSha256 ?? ""}
-          @input=${(e: Event) => {
-            const v = (e.target as HTMLInputElement).value.trim();
-            p.lightwalletTlsPinSha256 = v || null;
-            this.requestUpdate();
-          }}
-        />
-        <label>${t("settings.stratum_url")}</label>
-        <input
-          .value=${p.stratumUrl}
-          @input=${(e: Event) => {
-            p.stratumUrl = (e.target as HTMLInputElement).value;
-            this.requestUpdate();
-          }}
-        />
-        <label>${t("chat.nick")}</label>
-        <input
-          .value=${p.chatNick}
-          @input=${(e: Event) => {
-            p.chatNick = (e.target as HTMLInputElement).value;
-            this.requestUpdate();
-          }}
-        />
-        <label>${t("settings.privacy_transport")}</label>
-        <select
-          .value=${p.useNym ? "nym" : p.useTor ? "tor" : p.disableDirectConnection ? "tor" : "direct"}
-          @change=${(e: Event) => {
-            const mode = (e.target as HTMLSelectElement).value;
-            if (mode === "direct" && p.disableDirectConnection) {
-              (e.target as HTMLSelectElement).value = p.useNym ? "nym" : "tor";
-              return;
-            }
-            p.useNym = mode === "nym";
-            p.useTor = mode === "tor";
-            this.requestUpdate();
-          }}
-        >
-          <option value="tor">${t("settings.transport_tor")}</option>
-          <option value="nym">${t("settings.transport_nym")}</option>
-          <option value="direct" ?disabled=${Boolean(p.disableDirectConnection)}>${t("settings.transport_direct")}</option>
-        </select>
-        <label>${t("settings.tor_socks_port")}</label>
-        <input
-          type="number"
-          .value=${String(p.torSocksPort)}
-          @input=${(e: Event) => {
-            p.torSocksPort = Number((e.target as HTMLInputElement).value) || 9150;
-            this.requestUpdate();
-          }}
-        />
-        <label>${t("settings.nym_socks_port")}</label>
-        <input
-          type="number"
-          .value=${String(p.nymSocksPort ?? 1080)}
-          @input=${(e: Event) => {
-            p.nymSocksPort = Number((e.target as HTMLInputElement).value) || 1080;
-            this.requestUpdate();
-          }}
-        />
-        <label>
-          <input
-            type="checkbox"
-            .checked=${p.strictOmrOnly}
-            @change=${(e: Event) => {
-              p.strictOmrOnly = (e.target as HTMLInputElement).checked;
-              this.requestUpdate();
-            }}
-          />
-          ${t("settings.experimental_omr")}
-        </label>
-        <p class="msg">${t("settings.experimental_omr_hint")}</p>
-        <label>
-          <input
-            type="checkbox"
-            .checked=${Boolean(p.disableDirectConnection)}
-            @change=${(e: Event) => {
-              const el = e.target as HTMLInputElement;
-              if (el.checked && !p.disableDirectConnection) {
-                if (!window.confirm(t("settings.confirm_disable_direct"))) {
-                  el.checked = false;
-                  return;
-                }
-                if (!p.useTor && !p.useNym) {
-                  p.useTor = true;
-                }
-              }
-              p.disableDirectConnection = el.checked;
-              this.requestUpdate();
-            }}
-          />
-          ${t("settings.disable_direct")}
-        </label>
-        <p class="msg">${t("settings.disable_direct_hint")}</p>
         <div class="row">
           <button @click=${this.save}>${t("common.save")}</button>
-          <button class="secondary" @click=${this.toggleArti}>
-            ${this.artiRunning ? t("settings.stop_arti") : t("settings.start_arti")}
-          </button>
-          <span class="msg">
-            ${t("settings.arti_status", {
-              state: this.artiRunning
-                ? t("settings.arti_running")
-                : t("settings.arti_stopped"),
-            })}
-          </span>
         </div>
       </div>
-
+      <div class="card">
+        <h3>${t("settings.security_heading")}</h3>
+        <p>${t("settings.security_notice")}</p>
+      </div>
+      <div class="card">
+        <h3>${t("settings.backup_heading")}</h3>
+        <div class="row">
+          <button @click=${this.doBackup}>${t("settings.show_seed_backup")}</button>
+        </div>
+        ${this.backup.length
+          ? html`
+              <div style="margin-top: 12px">
+                <p class="words">${this.backup.join(" ")}</p>
+                <div class="row">
+                  <button class="secondary" @click=${this.copyBackupSeed}>
+                    ${this.backupCopied
+                      ? t("settings.seed_copied_btn")
+                      : t("settings.copy_seed_phrase")}
+                  </button>
+                  <button class="secondary" @click=${this.clearBackupDisplay}>
+                    ${t("settings.hide_seed")}
+                  </button>
+                </div>
+              </div>
+            `
+          : null}
+      </div>
       <div class="card">
         <h3>${t("settings.wallets_heading")}</h3>
         ${this.wallets
@@ -679,31 +576,154 @@ export class SettingsScreen extends LitElement {
       </div>
 
       <div class="card">
-        <h3>${t("settings.security_heading")}</h3>
-        <p>${t("settings.security_notice")}</p>
+        <h3>${t("network.label")}</h3>
+        <h4>${t("settings.server_heading")}</h4>
+        <select
+          .value=${p.network}
+          @change=${(e: Event) =>
+            this.switchNetwork((e.target as HTMLSelectElement).value as Network)}
+        >
+          <option value="testnet">${t("network.testnet")}</option>
+          <option value="mainnet">${t("network.mainnet")}</option>
+        </select>
+        <label>${t("settings.lwd_url")}</label>
+        <select
+          .value=${lwdPresetId(p.lightwalletUrl)}
+          @change=${(e: Event) => this.applyLwdPreset((e.target as HTMLSelectElement).value)}
+        >
+          <option value="tls-testnet">testnet.lightwalletd.com (TLS)</option>
+          <option value="local">127.0.0.1:9067</option>
+          <option value="custom">${t("settings.lwd_custom")}</option>
+        </select>
+        <input
+          .value=${p.lightwalletUrl}
+          @input=${(e: Event) => {
+            p.lightwalletUrl = (e.target as HTMLInputElement).value;
+            this.requestUpdate();
+          }}
+        />
+        <label>${t("settings.lwd_tls_pin")}</label>
+        <input
+          placeholder=${t("settings.tls_pin_placeholder")}
+          .value=${p.lightwalletTlsPinSha256 ?? ""}
+          @input=${(e: Event) => {
+            const v = (e.target as HTMLInputElement).value.trim();
+            p.lightwalletTlsPinSha256 = v || null;
+            this.requestUpdate();
+          }}
+        />
+        <label>${t("settings.stratum_url")}</label>
+        <input
+          .value=${p.stratumUrl}
+          @input=${(e: Event) => {
+            p.stratumUrl = (e.target as HTMLInputElement).value;
+            this.requestUpdate();
+          }}
+        />
+        <h4>${t("settings.privacy_transport")}</h4>
+        <select
+          .value=${p.useNym ? "nym" : p.useTor ? "tor" : p.disableDirectConnection ? "tor" : "direct"}
+          @change=${(e: Event) => {
+            const mode = (e.target as HTMLSelectElement).value;
+            if (mode === "direct" && p.disableDirectConnection) {
+              (e.target as HTMLSelectElement).value = p.useNym ? "nym" : "tor";
+              return;
+            }
+            p.useNym = mode === "nym";
+            p.useTor = mode === "tor";
+            this.requestUpdate();
+          }}
+        >
+          <option value="nym">${t("settings.transport_nym")}</option>
+          <option value="tor">${t("settings.transport_tor")}</option>
+          <option value="direct" ?disabled=${Boolean(p.disableDirectConnection)}>${t("settings.transport_direct")}</option>
+        </select>
+        <label>${t("settings.tor_socks_port")}</label>
+        <input
+          type="number"
+          .value=${String(p.torSocksPort)}
+          @input=${(e: Event) => {
+            p.torSocksPort = Number((e.target as HTMLInputElement).value) || 9150;
+            this.requestUpdate();
+          }}
+        />
+        <label>${t("settings.nym_socks_port")}</label>
+        <input
+          type="number"
+          .value=${String(p.nymSocksPort ?? 1080)}
+          @input=${(e: Event) => {
+            p.nymSocksPort = Number((e.target as HTMLInputElement).value) || 1080;
+            this.requestUpdate();
+          }}
+        />
         <div class="row">
-          <button @click=${this.doBackup}>${t("settings.show_seed_backup")}</button>
+          <button @click=${this.save}>${t("common.save")}</button>
+          <button class="secondary" @click=${this.toggleArti}>
+            ${this.artiRunning ? t("settings.stop_arti") : t("settings.start_arti")}
+          </button>
+          <span class="msg">
+            ${t("settings.arti_status", {
+              state: this.artiRunning
+                ? t("settings.arti_running")
+                : t("settings.arti_stopped"),
+            })}
+          </span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>${t("settings.advanced")}</h3>
+        <label class="row">
+          <input
+            type="checkbox"
+            .checked=${soundsEnabled()}
+            @change=${(e: Event) => {
+              setSoundsEnabled((e.target as HTMLInputElement).checked);
+              this.requestUpdate();
+            }}
+          />
+          ${t("settings.sounds")}
+        </label>
+        <p class="hint">${t("settings.sounds_detail")}</p>
+        <label>
+          <input
+            type="checkbox"
+            .checked=${p.strictOmrOnly}
+            @change=${(e: Event) => {
+              p.strictOmrOnly = (e.target as HTMLInputElement).checked;
+              this.requestUpdate();
+            }}
+          />
+          ${t("settings.experimental_omr")}
+        </label>
+        <p class="msg">${t("settings.experimental_omr_hint")}</p>
+        <label>
+          <input
+            type="checkbox"
+            .checked=${Boolean(p.disableDirectConnection)}
+            @change=${(e: Event) => {
+              const el = e.target as HTMLInputElement;
+              if (el.checked && !p.disableDirectConnection) {
+                if (!window.confirm(t("settings.confirm_disable_direct"))) {
+                  el.checked = false;
+                  return;
+                }
+                if (!p.useTor && !p.useNym) {
+                  p.useNym = true;
+                }
+              }
+              p.disableDirectConnection = el.checked;
+              this.requestUpdate();
+            }}
+          />
+          ${t("settings.disable_direct")}
+        </label>
+        <p class="msg">${t("settings.disable_direct_hint")}</p>
+        <div class="row">
+          <button @click=${this.save}>${t("common.save")}</button>
           <button class="danger" @click=${this.wipe}>
             ${t("settings.wipe_wallet")}
           </button>
         </div>
-        ${this.backup.length
-          ? html`
-              <div style="margin-top: 12px">
-                <p class="words">${this.backup.join(" ")}</p>
-                <div class="row">
-                  <button class="secondary" @click=${this.copyBackupSeed}>
-                    ${this.backupCopied
-                      ? t("settings.seed_copied_btn")
-                      : t("settings.copy_seed_phrase")}
-                  </button>
-                  <button class="secondary" @click=${this.clearBackupDisplay}>
-                    ${t("settings.hide_seed")}
-                  </button>
-                </div>
-              </div>
-            `
-          : null}
       </div>
       <div class="card">
         <h3>${t("nav.about")}</h3>
