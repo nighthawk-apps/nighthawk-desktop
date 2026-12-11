@@ -14,8 +14,14 @@
 export const FLOW_ROWS = ["network", "decrypt", "tree", "omr"] as const;
 export type FlowRowName = (typeof FLOW_ROWS)[number];
 export const FLOW_DOTS = 8;
-/** Seconds of history each row is normalized against. */
+/** Columns of history each row is normalized against. */
 export const FLOW_WINDOW = 60;
+/** Milliseconds per column: the wave samples this often and keeps flowing while work moves. */
+export const FLOW_COLUMN_MS = 100;
+/** How long the last measured rate keeps the wave flowing after an update; then it pauses. */
+export const FLOW_ACTIVE_HOLD_MS = 1500;
+/** Seconds the window spans, for the left-hand label. */
+export const FLOW_WINDOW_SECONDS = Math.round((FLOW_WINDOW * FLOW_COLUMN_MS) / 1000);
 /** Samples a peak stays tinted. */
 export const PEAK_HOLD = 3;
 export const ESTIMATED_COMPACT_BLOCK_BYTES = 768;
@@ -78,6 +84,11 @@ export class FlowStreamSampler {
   private pendingDecrypts = 0;
   private sawProgress = false;
   private flightStep = 0;
+  private lastColumnMs: number | null = null;
+  private lastActiveMs: number | null = null;
+  private heldNetwork = 0;
+  /** Counts columns added; unchanged after an idle sample, so the view knows to hold still. */
+  advances = 0;
 
   reset(): void {
     this.history = Array.from({ length: FLOW_WINDOW }, () => ({ ...ZERO }));
@@ -87,6 +98,9 @@ export class FlowStreamSampler {
     this.pendingDecrypts = 0;
     this.sawProgress = false;
     this.flightStep = 0;
+    this.lastColumnMs = null;
+    this.lastActiveMs = null;
+    this.heldNetwork = 0;
   }
 
   /**
@@ -137,7 +151,7 @@ export class FlowStreamSampler {
     return this.snapshot(position);
   }
 
-  /** Called about once a second with the wallet's scanned height. */
+  /** Called every [FLOW_COLUMN_MS] with the wallet's scanned height. */
   ingest(
     scannedHeight: number,
     unifomr: boolean,
@@ -147,19 +161,37 @@ export class FlowStreamSampler {
   ): FlowGrid {
     const previousHeight = this.lastHeight;
     const previousMs = this.lastMs;
-    this.lastHeight = scannedHeight;
-    this.lastMs = nowMs;
     if (previousHeight === null || previousMs === null) {
+      this.lastHeight = scannedHeight;
+      this.lastMs = nowMs;
       return startupFlight ? this.nextFlight() : this.snapshot();
     }
-    const dt = Math.max(0.05, (nowMs - previousMs) / 1000);
     const blocks = Math.max(0, scannedHeight - previousHeight);
     if (blocks > 0) this.sawProgress = true;
-    if (startupFlight && !this.sawProgress) return this.nextFlight();
-
-    // Work rows drain a backlog, so they trail the download and settle after it.
-    this.pendingHashes += blocks * PEDERSEN_HASHES_PER_BLOCK;
-    this.pendingDecrypts += blocks * OUTPUTS_PER_BLOCK;
+    if (startupFlight && !this.sawProgress) {
+      this.lastHeight = scannedHeight;
+      this.lastMs = nowMs;
+      return this.nextFlight();
+    }
+    // Height moved: measure the rate over the time since the last move. Within
+    // FLOW_ACTIVE_HOLD_MS of that, keep flowing at the measured rate (sample and hold, as the
+    // sync reports in bursts); after it, drain any work backlog, then pause.
+    const holding = this.lastActiveMs !== null && nowMs - this.lastActiveMs <= FLOW_ACTIVE_HOLD_MS;
+    const draining = this.pendingHashes >= 1 || this.pendingDecrypts >= 1;
+    if (blocks === 0 && !holding && !draining) return this.snapshot();
+    if (blocks > 0) {
+      this.heldNetwork =
+        (blocks * ESTIMATED_COMPACT_BLOCK_BYTES) / Math.max(0.05, (nowMs - previousMs) / 1000);
+      this.lastHeight = scannedHeight;
+      this.lastMs = nowMs;
+      this.lastActiveMs = nowMs;
+      // Work rows drain a backlog, so they trail the download and settle after it.
+      this.pendingHashes += blocks * PEDERSEN_HASHES_PER_BLOCK;
+      this.pendingDecrypts += blocks * OUTPUTS_PER_BLOCK;
+    }
+    const network = blocks > 0 || holding ? this.heldNetwork : 0;
+    const dt = Math.max(0.05, (nowMs - (this.lastColumnMs ?? previousMs)) / 1000);
+    this.lastColumnMs = nowMs;
     const drainFrac = Math.min(0.45, dt / 0.9);
     const hashes = this.pendingHashes * drainFrac;
     const decrypts = this.pendingDecrypts * Math.min(0.6, dt / 0.7);
@@ -169,12 +201,13 @@ export class FlowStreamSampler {
 
     this.history.shift();
     this.history.push({
-      network: (blocks * ESTIMATED_COMPACT_BLOCK_BYTES) / dt,
+      network,
       // UnifOMR only trial-decrypts the heights its clues match.
       decrypt: (decrypts / dt) * (1 - omrWeight * 0.6),
       tree: hashes / dt,
       omr: (hashes / dt) * omrWeight,
     });
+    this.advances += 1;
     return this.snapshot();
   }
 }

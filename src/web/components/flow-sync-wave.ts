@@ -3,7 +3,8 @@ import { customElement, property } from "lit/decorators.js";
 import { t } from "../i18n";
 import {
   FLOW_DOTS,
-  FLOW_WINDOW,
+  FLOW_COLUMN_MS,
+  FLOW_WINDOW_SECONDS,
   FlowStreamSampler,
   type FlowGrid,
 } from "../lib/flow-sync-stream";
@@ -206,14 +207,16 @@ export class FlowSyncWave extends LitElement {
   }
 
   private sample(): void {
-    this.sampleMs = performance.now();
+    const now = performance.now();
+    const before = this.sampler.advances;
     this.grid = this.sampler.ingest(
       this.scannedHeight,
       this.unifomr,
       this.statusMessage,
-      this.sampleMs,
+      now,
       this.startupFlight,
     );
+    if (this.sampler.advances !== before) this.sampleMs = now;
     this.draw();
   }
 
@@ -243,10 +246,10 @@ export class FlowSyncWave extends LitElement {
 
     const reduceMotion = this.prefersReducedMotion();
     if (this.active && !reduceMotion) {
-      const step = Math.floor(now / 1000);
+      const step = Math.floor(now / FLOW_COLUMN_MS);
       if (step !== this.lastStep) {
         this.lastStep = step;
-        this.sampleMs = now;
+        const before = this.sampler.advances;
         this.grid = this.sampler.ingest(
           this.scannedHeight,
           this.unifomr,
@@ -254,6 +257,8 @@ export class FlowSyncWave extends LitElement {
           now,
           this.startupFlight,
         );
+        // Glide only when a column was added; an idle sample leaves the timeline still.
+        if (this.sampler.advances !== before) this.sampleMs = now;
       }
     }
 
@@ -287,8 +292,9 @@ export class FlowSyncWave extends LitElement {
     const count = Math.min(all.length, Math.max(1, Math.floor(w / pitch)));
     const shown = all.slice(all.length - count);
     const seconds = now / 1000;
-    // Glide left between once-a-second samples.
-    const since = reduceMotion || !this.sampleMs ? 0 : Math.min(1, Math.max(0, (now - this.sampleMs) / 1000));
+    // Glide one column left after each active sample, then hold until the next one.
+    const since =
+      reduceMotion || !this.sampleMs ? 0 : Math.min(1, Math.max(0, (now - this.sampleMs) / FLOW_COLUMN_MS));
     const rightX = w - pitch / 2;
     const flight = this.grid.flight;
     const scanHead =
@@ -362,7 +368,7 @@ export class FlowSyncWave extends LitElement {
     ctx.fillStyle = up;
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText(`-${FLOW_WINDOW}s`, 0, h - FOOTER_H / 2);
+    ctx.fillText(`-${FLOW_WINDOW_SECONDS}s`, 0, h - FOOTER_H / 2);
     ctx.textAlign = "right";
     ctx.fillText("now", w, h - FOOTER_H / 2);
     ctx.globalAlpha = 1;

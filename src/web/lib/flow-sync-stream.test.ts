@@ -1,5 +1,6 @@
 import {
   FLOW_ROWS,
+  FLOW_COLUMN_MS,
   FLOW_WINDOW,
   FlowStreamSampler,
   PEAK_HOLD,
@@ -21,14 +22,18 @@ if (!(burst.rows.tree.level > 0)) fail("tree row empty on a burst");
 if (burst.rows.omr.level !== 0) fail("trial sync painted UnifOMR work");
 if (burst.flight !== null) fail("no startup scan without startupFlight");
 
-const after = sampler.ingest(10, false, "trial", 2000);
+// Inside the hold the wave keeps flowing at the measured rate.
+const held = sampler.ingest(10, false, "trial", 2000);
+if (!(held.rows.network.level > 0.9)) fail(`network should hold during the hold: ${held.rows.network.level}`);
+
+const after = sampler.ingest(10, false, "trial", 3000);
 if (!(after.rows.network.level < 0.05)) fail(`network should fall quiet: ${after.rows.network.level}`);
 if (!(after.rows.network.peak > 0.9)) fail("the network peak should stay tinted after the burst");
 if (!(after.rows.tree.level > 0)) fail("hashing should keep draining after the download");
 
 // Peaks are held for a few samples, then released.
-for (let t = 3000; t <= 6000; t += 1000) sampler.ingest(10, false, "trial", t);
-const settled = sampler.ingest(10, false, "trial", 7000);
+for (let t = 4000; t <= 7000; t += 1000) sampler.ingest(10, false, "trial", t);
+const settled = sampler.ingest(10, false, "trial", 8000);
 if (settled.rows.network.peak !== 0) fail(`peak should release after the hold: ${settled.rows.network.peak}`);
 
 // UnifOMR sync lights the omr row.
@@ -85,5 +90,35 @@ if (Math.abs(cols[FLOW_WINDOW - 1][0] - 0.5) > 1e-3) fail("half the burst should
 if (!cols.every(([n, w]) => n >= 0 && n <= 1 && w >= 0 && w <= 1)) fail("columns outside 0..1");
 const rate = timeline.recentRates().network;
 if (Math.abs(rate - (15 * 768) / PEAK_HOLD) > 1) fail(`header rate should average: ${rate}`);
+
+// Flows every column during the hold, drains, then pauses; the next rate spans the quiet time.
+const flowing = new FlowStreamSampler();
+flowing.ingest(0, false, "", 0);
+flowing.ingest(4, false, "", 1000);
+let now = 1000;
+for (let i = 0; i < 5; i++) {
+  now += FLOW_COLUMN_MS;
+  const before = flowing.advances;
+  flowing.ingest(4, false, "", now);
+  if (flowing.advances !== before + 1) fail("every column in the hold should flow");
+}
+if (Math.abs(flowing.recentRates().network - 4 * 768) > 1) fail("hold should carry the measured rate");
+for (;;) {
+  now += FLOW_COLUMN_MS;
+  const before = flowing.advances;
+  flowing.ingest(4, false, "", now);
+  if (flowing.advances === before) break;
+}
+const paused = flowing.advances;
+for (let i = 0; i < 10; i++) {
+  now += FLOW_COLUMN_MS;
+  flowing.ingest(4, false, "", now);
+}
+if (flowing.advances !== paused) fail("idle samples should add no columns");
+now += FLOW_COLUMN_MS;
+flowing.ingest(8, false, "", now);
+if (flowing.advances !== paused + 1) fail("activity should resume the flow");
+const expectedRate = (4 * 768) / ((now - 1000) / 1000) / PEAK_HOLD;
+if (Math.abs(flowing.recentRates().network - expectedRate) > 1) fail("rate should span the quiet stretch");
 
 console.log("flow-sync-stream.test.ts ok");
