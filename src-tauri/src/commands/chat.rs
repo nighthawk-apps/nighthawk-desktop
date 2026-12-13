@@ -28,28 +28,23 @@ pub struct DmKeypairDto {
 #[tauri::command]
 pub fn dm_generate_keypair() -> Result<DmKeypairDto, String> {
     let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
-    let k = generate_dm_keypair();
-    let stored = crate::dm_store::DmKeypairStored {
-        secret_b58: k.secret_b58,
-        public_b58: k.public_b58.clone(),
-    };
-    crate::dm_store::save(&wallet_pass, &stored).map_err(map_err)?;
+    // Next DM epoch of the sealed nhid root. The new secret is what the
+    // ratchet uses for our ML-KEM key, and what the contact card publishes.
+    let identity = crate::dm_store::rotate_dm_epoch(&wallet_pass).map_err(map_err)?;
     clear_dm_contacts();
     sync_dm_contacts_to_ffi(&wallet_pass)?;
     Ok(DmKeypairDto {
-        public_b58: k.public_b58,
+        public_b58: identity.public_b58,
     })
 }
 
 #[tauri::command]
 pub fn dm_load_keypair() -> Result<Option<DmKeypairDto>, String> {
     let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
-    let keys = crate::dm_store::load(&wallet_pass).map_err(map_err)?;
-    if keys.is_some() {
-        sync_dm_contacts_to_ffi(&wallet_pass)?;
-    }
-    Ok(keys.map(|k| DmKeypairDto {
-        public_b58: k.public_b58,
+    let identity = crate::dm_store::ensure_identity(&wallet_pass).map_err(map_err)?;
+    sync_dm_contacts_to_ffi(&wallet_pass)?;
+    Ok(Some(DmKeypairDto {
+        public_b58: identity.public_b58,
     }))
 }
 
@@ -95,15 +90,66 @@ pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedCon
     })
 }
 
-/// Check a pasted contact card before saving it. `Ok(None)` for input that is not
-/// a signed card (raw key or legacy `nighthawk://contact?`).
+/// Check a pasted contact card before saving it. `Ok(None)` for a raw DarkIRC key.
 #[tauri::command]
 pub fn dm_contact_card_verify(raw: String) -> Result<Option<VerifiedContactCard>, String> {
     verify_signed_contact_card(&raw).transpose()
 }
 
-/// Label, peer DM key and, for a signed card, its ML-KEM-768 key. Legacy URIs and raw
-/// keys have none: they are stock DarkIRC contacts with plain saltbox DMs.
+/// Unsigned `nighthawk://contact?` links are rejected. Ask for a signed card or a raw key.
+pub(super) const UNSIGNED_CONTACT_URI_ERROR: &str = "Unsigned nighthawk://contact? links are not accepted. Paste a signed nighthawk://card? or a raw DarkIRC base58 public key.";
+
+/// Our signed PQ contact card (`nighthawk://card?...`), from the sealed nhid root.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MyContactCardDto {
+    pub uri: String,
+    pub json: String,
+    pub public_b58: String,
+    pub pq_public_b64: String,
+    pub nhid: String,
+}
+
+#[tauri::command]
+pub fn dm_my_contact_card(nick: Option<String>) -> Result<MyContactCardDto, String> {
+    let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
+    let identity = crate::dm_store::ensure_identity(&wallet_pass).map_err(map_err)?;
+    sync_dm_contacts_to_ffi(&wallet_pass)?;
+    let timestamp_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let nick = nick.and_then(|n| {
+        let trimmed = n.trim().to_string();
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed)
+        }
+    });
+    let card = blackhawk::format_contact_card(
+        identity.root.to_vec(),
+        crate::dm_store::DM_PERSONA_INDEX,
+        identity.epoch,
+        nick,
+        Vec::new(),
+        timestamp_unix,
+    )
+    .map_err(ffi_err)?;
+    if card.dm_public_b58 != identity.public_b58 {
+        return Err("Contact card does not match this wallet's DM key".into());
+    }
+    Ok(MyContactCardDto {
+        uri: card.uri,
+        json: card.json,
+        public_b58: card.dm_public_b58,
+        pq_public_b64: card.pq_public_b64,
+        nhid: card.nhid,
+    })
+}
+
+/// Label, peer DM key and, for a signed card, its ML-KEM-768 key.
+/// Raw 32-byte base58 keys stay plain DarkIRC contacts. `nighthawk://contact?` is refused.
 pub(super) fn parse_contact_card_input(
     label: &str,
     public_b58_or_card: &str,
@@ -118,36 +164,8 @@ pub(super) fn parse_contact_card_input(
         };
         return Ok((final_label, card.public_b58, card.pq_public_b64));
     }
-    if let Ok(parsed) = url::Url::parse(raw)
-        && parsed.scheme().eq_ignore_ascii_case("nighthawk")
-    {
-        let mut pk = None;
-        let mut card_name = None;
-        for (k, v) in parsed.query_pairs() {
-            match k.to_ascii_lowercase().as_str() {
-                "k" | "key" | "pk" | "dm" | "pubkey" => {
-                    let t = v.trim();
-                    if !t.is_empty() {
-                        pk = Some(t.to_string());
-                    }
-                }
-                "name" | "nick" | "label" | "n" => {
-                    let t = v.trim();
-                    if !t.is_empty() {
-                        card_name = Some(t.to_string());
-                    }
-                }
-                _ => {}
-            }
-        }
-        if let Some(key_b58) = pk {
-            let final_label = if label.trim().is_empty() {
-                card_name.unwrap_or_default()
-            } else {
-                label.trim().to_string()
-            };
-            return Ok((final_label, key_b58, None));
-        }
+    if raw.to_ascii_lowercase().starts_with("nighthawk://") {
+        return Err(UNSIGNED_CONTACT_URI_ERROR.into());
     }
     Ok((label.to_string(), raw.to_string(), None))
 }
@@ -158,17 +176,7 @@ pub fn dm_contacts_upsert(
     public_b58: String,
 ) -> Result<Vec<crate::dm_store::DmContactStored>, String> {
     let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
-    if crate::dm_store::load(&wallet_pass)
-        .map_err(map_err)?
-        .is_none()
-    {
-        let k = generate_dm_keypair();
-        let stored = crate::dm_store::DmKeypairStored {
-            secret_b58: k.secret_b58,
-            public_b58: k.public_b58,
-        };
-        crate::dm_store::save(&wallet_pass, &stored).map_err(map_err)?;
-    }
+    let _identity = crate::dm_store::ensure_identity(&wallet_pass).map_err(map_err)?;
     let (clean_label, clean_pk, pq_public_b64) = parse_contact_card_input(&label, &public_b58)?;
     let previous_label = crate::dm_store::load_contacts(&wallet_pass)
         .ok()
@@ -184,17 +192,13 @@ pub fn dm_contacts_upsert(
         pq_public_b64.as_deref(),
     )
     .map_err(map_err)?;
-    if let Some(keys) = crate::dm_store::load(&wallet_pass).map_err(map_err)?
-        && let Ok(my_secret) = bs58_decode(&keys.secret_b58)
-        && let Some(updated) = contacts.iter().find(|c| c.public_b58 == clean_pk)
+    if let Some(updated) = contacts.iter().find(|c| c.public_b58 == clean_pk)
+        && let Some(old_label) = previous_label
+        && old_label != updated.label
     {
-        if let Some(old_label) = previous_label
-            && old_label != updated.label
-        {
-            unregister_dm_contact(old_label);
-        }
-        register_single_dm_contact_in_ffi(&my_secret, updated);
+        unregister_dm_contact(old_label);
     }
+    sync_dm_contacts_to_ffi(&wallet_pass)?;
     Ok(contacts)
 }
 
@@ -570,19 +574,15 @@ fn resend_due(app: &AppHandle) {
         .map(|s| s.prefs.lock().chat_nick.clone())
         .unwrap_or_default();
     let now = now_ms();
-    for item in items
-        .into_iter()
-        .filter(|i| !i.failed && i.next_attempt_ms <= now)
-    {
-        let sent = resend_chat_message(
+    // One unreachable contact must not stall every other pending DM.
+    crate::dm_outbox::resend_each_due(&items, now, |item| {
+        resend_chat_message(
             item.channel.clone(),
             nick.clone(),
             item.text.clone(),
             item.delivery_id.clone(),
-        );
-        if sent.is_err() {
-            return; // Daemon refused; try again on the next tick.
-        }
+        )
+        .map_err(ffi_err)?;
         let attempt = item.attempts + 1;
         let next = dm_retry_delay_secs(attempt);
         let _ = crate::dm_outbox::update(&pass, &item.delivery_id, |p| {
@@ -596,10 +596,11 @@ fn resend_due(app: &AppHandle) {
             let _ = app.emit(
                 "chat://delivery_failed",
                 DeliveryFailedDto {
-                    channel: item.channel,
-                    message_id: item.delivery_id,
+                    channel: item.channel.clone(),
+                    message_id: item.delivery_id.clone(),
                 },
             );
         }
-    }
+        Ok::<(), String>(())
+    });
 }

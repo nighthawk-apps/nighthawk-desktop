@@ -23,11 +23,14 @@ if (contacts.find((c) => c.publicB58 === "AbcDef")?.unread !== 0) {
   throw new Error("clearDmUnread must reset unread count to 0");
 }
 
-const iosCard = parseNighthawkContactInput(
-  "nighthawk://contact?nick=Alice&dm=PkAliceIos111&dr=1",
-);
-if (iosCard.publicB58 !== "PkAliceIos111" || iosCard.label !== "Alice" || !iosCard.ratchetCapable) {
-  throw new Error(`failed to parse iOS contact card: ${JSON.stringify(iosCard)}`);
+let unsignedRejected = false;
+try {
+  parseNighthawkContactInput("nighthawk://contact?nick=Alice&dm=PkAliceIos111&dr=1");
+} catch (e) {
+  unsignedRejected = e instanceof Error && e.message.includes("nighthawk://card?");
+}
+if (!unsignedRejected) {
+  throw new Error("unsigned nighthawk://contact? must be rejected");
 }
 
 // Signed Scheme B cards are passed through whole for Rust to verify; their
@@ -41,9 +44,7 @@ if (!isSignedContactCard(signed) || !isSignedContactCard('{"id":"nhid1x"}') || i
   throw new Error("isSignedContactCard misclassified input");
 }
 
-const androidCard = parseNighthawkContactInput(
-  "nighthawk://contact?k=PkBobAnd111&name=Bob&dr=1",
-);
-if (androidCard.publicB58 !== "PkBobAnd111" || androidCard.label !== "Bob" || !androidCard.ratchetCapable) {
-  throw new Error(`failed to parse Android contact card: ${JSON.stringify(androidCard)}`);
+const rawKey = parseNighthawkContactInput("PkRawDarkIrc111");
+if (rawKey.publicB58 !== "PkRawDarkIrc111" || rawKey.ratchetCapable || rawKey.label) {
+  throw new Error(`raw DarkIRC key must pass through: ${JSON.stringify(rawKey)}`);
 }

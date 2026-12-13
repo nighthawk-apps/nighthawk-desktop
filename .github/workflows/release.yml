@@ -22,7 +22,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: f04f068f0ec01fb0888f89dd150c9b0cd58a0d74
+          ref: 69d59b1c788df54a3b09f922910183c5aa8c8eb1
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -106,7 +106,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: f04f068f0ec01fb0888f89dd150c9b0cd58a0d74
+          ref: 69d59b1c788df54a3b09f922910183c5aa8c8eb1
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -141,15 +141,17 @@ jobs:
           chmod +x src-tauri/binaries/xmrig-universal-apple-darwin
           lipo -info src-tauri/binaries/xmrig-universal-apple-darwin
           shasum -a 256 src-tauri/binaries/xmrig-universal-apple-darwin
+      # Tauri signs the app and every nested Mach-O, including the xmrig sidecar,
+      # with Entitlements.plist. Notarization credentials stay off this step:
+      # the staple would cover the sidecar's app entitlements, and the re-sign
+      # below would invalidate it. APPLE_CERTIFICATE is still imported here so
+      # the identity is in the keychain for the re-sign.
       - name: Build macOS Apple Silicon (.dmg)
         env:
           CI: "true"
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: pnpm tauri build --target aarch64-apple-darwin --bundles dmg
       - name: Build macOS Universal (.dmg)
         env:
@@ -157,10 +159,69 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: pnpm tauri build --target universal-apple-darwin --bundles dmg
+      # Tauri's bundler re-signs sidecars with the app entitlements, so allow-jit
+      # cannot be limited to xmrig at bundle time. After both bundles exist:
+      # sign xmrig with Entitlements-xmrig.plist, re-seal the .app without
+      # --deep (that flag would stamp the sidecar with the app entitlements
+      # again), rebuild the dmg, then notarize. Unsigned local and CI builds
+      # leave APPLE_SIGNING_IDENTITY empty and skip this step.
+      - name: Re-sign xmrig, re-seal the app, notarize
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: pnpm tauri build --target universal-apple-darwin --bundles dmg
+        run: |
+          set -euo pipefail
+          if [ -z "${APPLE_SIGNING_IDENTITY}" ]; then
+            echo "APPLE_SIGNING_IDENTITY unset; leaving the bundles unsigned."
+            exit 0
+          fi
+          sign_target() {
+            local target="$1"
+            local bundle="src-tauri/target/${target}/release/bundle"
+            local app
+            app="$(find "${bundle}/macos" -maxdepth 1 -name '*.app' -print -quit)"
+            test -n "$app"
+            local xmrig
+            xmrig="$(find "$app/Contents/MacOS" -maxdepth 1 -name 'xmrig*' -type f -print -quit)"
+            test -n "$xmrig"
+            local main
+            main="$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
+            codesign --force --sign "$APPLE_SIGNING_IDENTITY" --options runtime --timestamp \
+              --entitlements src-tauri/Entitlements-xmrig.plist "$xmrig"
+            # No --deep: nested signatures, including the xmrig one just written, stay put.
+            codesign --force --sign "$APPLE_SIGNING_IDENTITY" --options runtime --timestamp \
+              --entitlements src-tauri/Entitlements.plist "$app"
+            codesign --verify --strict --verbose=2 "$app"
+            codesign -d --entitlements :- "$xmrig" | grep -q 'com.apple.security.cs.allow-jit'
+            if codesign -d --entitlements :- "$app/Contents/MacOS/$main" | grep -q 'com.apple.security.cs.allow-jit'; then
+              echo "main binary must not have allow-jit" >&2
+              exit 1
+            fi
+            local dmg_dir="${bundle}/dmg"
+            local old name stage
+            old="$(find "$dmg_dir" -maxdepth 1 -name '*.dmg' -print -quit)"
+            test -n "$old"
+            name="$(basename "$old")"
+            rm -f "$old"
+            stage="$(mktemp -d)"
+            cp -R "$app" "$stage/"
+            ln -s /Applications "$stage/Applications"
+            hdiutil create -volname "Nighthawk" -srcfolder "$stage" -ov -format UDZO "$dmg_dir/$name"
+            rm -rf "$stage"
+            if [ -n "${APPLE_ID}" ] && [ -n "${APPLE_PASSWORD}" ] && [ -n "${APPLE_TEAM_ID}" ]; then
+              xcrun notarytool submit "$dmg_dir/$name" \
+                --apple-id "$APPLE_ID" \
+                --password "$APPLE_PASSWORD" \
+                --team-id "$APPLE_TEAM_ID" \
+                --wait
+              xcrun stapler staple "$dmg_dir/$name"
+            fi
+          }
+          sign_target aarch64-apple-darwin
+          sign_target universal-apple-darwin
       - name: Collect macOS artifacts
         run: |
           VERSION="$(node -p "require('./package.json').version")"
@@ -189,7 +250,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: f04f068f0ec01fb0888f89dd150c9b0cd58a0d74
+          ref: 69d59b1c788df54a3b09f922910183c5aa8c8eb1
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it

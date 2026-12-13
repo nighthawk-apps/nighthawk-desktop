@@ -8,9 +8,9 @@ use blackhawk::{
     DarkfiWalletHandle, DarkfiWalletNativeError, DarkircEventCallback, DarkircTransport,
     DrkBootstrapConfig, ReorgEvent, ReorgEventCallback, clear_dm_contacts,
     darkirc_connection_phase, darkirc_status, dm_retry_delay_secs, generate_darkfi_mnemonic,
-    generate_dm_keypair, is_arti_running, is_nym_running, redact_sync_error, register_dm_contact,
-    resend_chat_message, send_chat_message, set_network_storage_dir, start_arti_proxy,
-    start_darkirc, stop_arti_proxy, stop_darkirc, stop_nym_proxy,
+    is_arti_running, is_nym_running, redact_sync_error, register_dm_contact, resend_chat_message,
+    send_chat_message, set_network_storage_dir, start_arti_proxy, start_darkirc, stop_arti_proxy,
+    stop_darkirc, stop_nym_proxy,
     transport_manager::{self, TransportKind},
     unregister_dm_contact, validate_darkfi_mnemonic,
 };
@@ -216,10 +216,19 @@ impl DarkircEventCallback for TauriChatCb {
     }
 
     fn on_delivered(&self, channel: String, message_id: String) {
-        if let Ok(pass) = secure_store::load_wallet_pass()
-            && let Err(e) = crate::dm_outbox::remove(&pass, &message_id)
-        {
-            tracing::warn!("dm outbox: drop acknowledged message: {e}");
+        // Record the id before the outbox write. `send_and_keep` can still be
+        // inside `dm_outbox::add` when this daemon callback runs; add refuses
+        // an id that was already acknowledged.
+        match secure_store::load_wallet_pass() {
+            Ok(pass) => {
+                if let Err(e) = crate::dm_outbox::remove(&pass, &message_id) {
+                    tracing::warn!("dm outbox: drop acknowledged message: {e}");
+                }
+            }
+            Err(e) => {
+                crate::dm_outbox::remember_delivered(&message_id);
+                tracing::warn!("dm outbox: wallet locked during delivery ack: {e}");
+            }
         }
         let _ = self.app.emit(
             "chat://delivered",
@@ -415,23 +424,38 @@ pub(super) fn register_single_dm_contact_in_ffi(
     my_secret: &[u8],
     contact: &crate::dm_store::DmContactStored,
 ) {
+    // A stored ML-KEM key that does not decode is a hard failure: registering
+    // the contact without it would silently downgrade a Nighthawk peer to saltbox.
+    let their_pq = match contact.pq_public_key() {
+        Ok(key) => key,
+        Err(e) => {
+            tracing::warn!("DM contact {} not registered: {e}", contact.label);
+            return;
+        }
+    };
     if let Ok(their_public) = bs58_decode(&contact.public_b58)
         && their_public.len() == 32
         && let Err(e) = register_dm_contact(
             contact.label.clone(),
             my_secret.to_vec(),
             their_public,
-            contact.pq_public_key(),
+            their_pq,
         )
     {
         tracing::warn!("DM contact {} registration skipped: {e}", contact.label);
     }
 }
 
+/// Register saved contacts under the nhid-derived DM secret.
+///
+/// blackhawk has no separate PQ-identity setter. `register_dm_contact` takes
+/// this secret, and the Double Ratchet derives our ML-KEM-768 key from it
+/// (`DmKem::from_dm_secret`) — the same key a signed `nighthawk://card?` publishes.
 pub(super) fn sync_dm_contacts_to_ffi(wallet_pass: &str) -> Result<(), String> {
-    let Some(keys) = crate::dm_store::load(wallet_pass).map_err(map_err)? else {
-        return Ok(());
-    };
+    crate::dm_store::ensure_identity(wallet_pass).map_err(map_err)?;
+    let keys = crate::dm_store::load(wallet_pass)
+        .map_err(map_err)?
+        .ok_or_else(|| "DM identity missing after setup".to_string())?;
     let my_secret = Zeroizing::new(bs58_decode(&keys.secret_b58)?);
     let contacts = crate::dm_store::load_contacts(wallet_pass).map_err(map_err)?;
     for contact in &contacts {

@@ -9,7 +9,6 @@ import { playNighthawkSound } from "../lib/sounds";
 import {
   bumpDmUnread,
   clearDmUnread,
-  formatNighthawkContactCard,
   isSignedContactCard,
   parseNighthawkContactInput,
   type DmContact,
@@ -109,9 +108,11 @@ export class ChatScreen extends LitElement {
   private reconnectTimer?: number;
   private wasConnected = false;
   private reconnectAttempts = 0;
-  /** Milliseconds spent in `waiting_for_peers` before a direct DAG retry. */
+  /** Milliseconds spent in `waiting_for_peers` before offering clearnet. */
   private peerWaitMs = 0;
-  private directFallbackUsed = false;
+  /** User may click through to clearnet. Never set by a timer alone. */
+  @state() private offerClearnet = false;
+  @state() private contactCardUri = "";
   /** Chat runs on clearnet for this session although saved prefs pick Nym/Tor. */
   @state() private sessionDirect = false;
   private directFallbackRunning = false;
@@ -256,13 +257,17 @@ export class ChatScreen extends LitElement {
           this.wasConnected = true;
           this.reconnectAttempts = 0;
           this.peerWaitMs = 0;
-          if (this.error === t("chat.nym_dag_direct")) this.error = "";
-          // Keep a lasting notice instead: the transient warning above clears on connect.
-          this.sessionDirect = await api.chatSessionIsDirect().catch(() => this.directFallbackUsed);
+          this.offerClearnet = false;
+          this.sessionDirect = await api.chatSessionIsDirect().catch(() => false);
           void this.flushOutbox();
         } else if (next === "waiting_for_peers") {
           this.peerWaitMs += 500;
-          if (this.peerWaitMs >= 25_000) void this.fallbackToDirect();
+          if (this.peerWaitMs >= 25_000 && !this.offerClearnet && !this.sessionDirect) {
+            const prefs = await api.getPrefs().catch(() => null);
+            if (prefs?.useNym && !prefs.disableDirectConnection) {
+              this.offerClearnet = true;
+            }
+          }
         } else {
           this.peerWaitMs = 0;
         }
@@ -730,8 +735,10 @@ export class ChatScreen extends LitElement {
     }
     try {
       this.dmKeys = await api.dmLoadKeypair();
+      await this.refreshContactCard();
     } catch {
       this.dmKeys = null;
+      this.contactCardUri = "";
     }
     try {
       this.dmContacts = await api.dmContactsList();
@@ -1074,6 +1081,7 @@ export class ChatScreen extends LitElement {
     }
     try {
       this.dmKeys = await api.dmGenerateKeypair();
+      await this.refreshContactCard();
       this.error = "";
       this.showToast(this.dmKeys ? t("chat.dm_keys_ready") : "");
     } catch (e: unknown) {
@@ -1105,23 +1113,48 @@ export class ChatScreen extends LitElement {
     }
   }
 
-  /**
-   * Nym's SOCKS proxy can be up while mixnet DNS never reaches the darkirc
-   * seeds. Retry this session on direct. Saved preferences stay Nym.
-   */
-  private async fallbackToDirect() {
-    if (this.directFallbackUsed || this.directFallbackRunning) return;
-    const prefs = await api.getPrefs().catch(() => null);
-    if (!prefs?.useNym || prefs.disableDirectConnection) {
-      this.peerWaitMs = 0;
+  private async refreshContactCard() {
+    if (!this.dmKeys) {
+      this.contactCardUri = "";
       return;
     }
-    this.directFallbackUsed = true;
+    try {
+      const card = await api.dmMyContactCard(this.nick || null);
+      this.contactCardUri = card.uri;
+      if (card.publicB58 && this.dmKeys.publicB58 !== card.publicB58) {
+        this.dmKeys = { publicB58: card.publicB58 };
+      }
+    } catch {
+      this.contactCardUri = "";
+    }
+  }
+
+  private copyContactCard() {
+    if (!this.contactCardUri) return;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(this.contactCardUri);
+    }
+    this.showToast(t("chat.contact_card_copied"));
+  }
+
+  /**
+   * Nym's SOCKS proxy can be up while mixnet DNS never reaches the darkirc
+   * seeds. Clearnet is only for an explicit "Continue without Nym" click.
+   * Saved preferences stay Nym.
+   */
+  private async continueWithoutNym() {
+    if (this.directFallbackRunning || this.sessionDirect) return;
+    const prefs = await api.getPrefs().catch(() => null);
+    if (!prefs?.useNym || prefs.disableDirectConnection) {
+      this.offerClearnet = false;
+      return;
+    }
     this.directFallbackRunning = true;
-    this.error = t("chat.nym_dag_direct");
     try {
       await api.chatRetryDirect();
+      this.offerClearnet = false;
       this.peerWaitMs = 0;
+      this.sessionDirect = true;
       this.noteChatStatus(await api.chatStatus());
       this.startStatusPoll();
     } catch (e: unknown) {
@@ -1134,7 +1167,7 @@ export class ChatScreen extends LitElement {
   private async start() {
     this.error = "";
     this.peerWaitMs = 0;
-    this.directFallbackUsed = false;
+    this.offerClearnet = false;
     this.sessionDirect = false;
     // Stop any live/failed session (phase may be `connected` or a DAG-sync
     // name, not `running`), then drain like iOS `restartForChat`.
@@ -1163,7 +1196,13 @@ export class ChatScreen extends LitElement {
   }
 
   private async saveContact() {
-    let parsed = parseNighthawkContactInput(this.peerPublic);
+    let parsed;
+    try {
+      parsed = parseNighthawkContactInput(this.peerPublic);
+    } catch (e: unknown) {
+      this.error = e instanceof Error ? e.message : formatInvokeError(e);
+      return;
+    }
     if (isSignedContactCard(this.peerPublic)) {
       try {
         const card = await api.dmContactCardVerify(this.peerPublic);
@@ -1233,6 +1272,8 @@ export class ChatScreen extends LitElement {
   private async stop() {
     this.wasConnected = false;
     this.reconnectAttempts = 0;
+    this.offerClearnet = false;
+    this.sessionDirect = false;
     if (this.reconnectTimer) {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = undefined;
@@ -1271,6 +1312,7 @@ export class ChatScreen extends LitElement {
           try {
             await api.setChatNick(arg);
             this.nick = await api.getChatNick();
+            await this.refreshContactCard();
             this.pushSystem(`Your nickname is now: ${this.nick}`);
           } catch (e: unknown) {
             const msg = formatInvokeError(e);
@@ -1538,7 +1580,13 @@ export class ChatScreen extends LitElement {
               ${this.dmKeys
                 ? html`<p>
                     ${t("chat.your_public_key")}<br /><code>${this.dmKeys.publicB58}</code>
-                    <br /><code style="font-size:0.85em">${formatNighthawkContactCard(this.dmKeys.publicB58, this.nick)}</code>
+                    ${this.contactCardUri
+                      ? html`<br />${t("chat.your_contact_card")}<br />
+                          <code style="font-size:0.85em;word-break:break-all">${this.contactCardUri}</code>
+                          <br /><button type="button" @click=${() => this.copyContactCard()}>
+                            ${t("chat.copy_contact_card")}
+                          </button>`
+                      : null}
                   </p>`
                 : null}
               <input
@@ -1701,6 +1749,18 @@ export class ChatScreen extends LitElement {
       </div>
       ${this.sessionDirect
         ? html`<p class="err" role="status">${t("chat.direct_session_notice")}</p>`
+        : null}
+      ${this.offerClearnet && !this.sessionDirect
+        ? html`<p class="err" role="status">
+            ${t("chat.nym_dag_direct")}
+            <button
+              type="button"
+              ?disabled=${this.directFallbackRunning}
+              @click=${() => this.continueWithoutNym()}
+            >
+              ${t("chat.continue_without_nym")}
+            </button>
+          </p>`
         : null}
       ${this.error ? html`<p class="err">${this.error}</p>` : null}
       ${this.showRequestModal

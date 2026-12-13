@@ -263,18 +263,14 @@ fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
 }
 
 #[test]
-fn legacy_contacts_are_plain_and_keep_their_keys() {
-    let (lbl, pk, pq) =
-        parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1").unwrap();
-    assert_eq!(lbl, "Alice");
-    assert_eq!(pk, "PkTest123");
-    // `dr=1` alone does not enable the ratchet: only a signed card's ML-KEM key does.
-    assert_eq!(pq, None);
-
-    let (lbl_ios, pk_ios, _) =
-        parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1").unwrap();
-    assert_eq!(lbl_ios, "Alice");
-    assert_eq!(pk_ios, "PkIos123");
+fn unsigned_contact_uris_are_rejected_and_raw_darkirc_keys_remain() {
+    let android = parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1");
+    assert!(android.is_err(), "{android:?}");
+    let ios = parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1");
+    assert!(ios.is_err(), "{ios:?}");
+    let err = android.unwrap_err();
+    assert!(err.contains("nighthawk://card?"), "{err}");
+    assert!(err.contains("base58"), "{err}");
 
     let (lbl2, pk2, pq2) = parse_contact_card_input("Bob", "PkRawLegacy").unwrap();
     assert_eq!(lbl2, "Bob");

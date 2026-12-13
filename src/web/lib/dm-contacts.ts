@@ -20,7 +20,10 @@ export interface ParsedContactInput {
   ratchetCapable: boolean;
 }
 
-/** Parse either a raw base58 DM public key or a `nighthawk://contact?k=...&name=...&dr=1` URI. */
+const UNSIGNED_CONTACT_URI_ERROR =
+  "Unsigned nighthawk://contact? links are not accepted. Paste a signed nighthawk://card? or a raw DarkIRC base58 public key.";
+
+/** Parse a raw base58 DarkIRC key. Signed cards pass through for Rust to verify. */
 export function parseNighthawkContactInput(rawInput: string): ParsedContactInput {
   const trimmed = rawInput.trim();
   // Signed cards (`nighthawk://card?...` or JSON) are verified in Rust
@@ -29,32 +32,7 @@ export function parseNighthawkContactInput(rawInput: string): ParsedContactInput
     return { publicB58: trimmed, ratchetCapable: false };
   }
   if (/^nighthawk:\/\//i.test(trimmed)) {
-    try {
-      const normalized = trimmed.replace(/^nighthawk:\/\//i, "https://");
-      const url = new URL(normalized);
-      const key =
-        url.searchParams.get("k") ??
-        url.searchParams.get("key") ??
-        url.searchParams.get("pk") ??
-        url.searchParams.get("dm") ??
-        url.searchParams.get("pubkey") ??
-        "";
-      const name =
-        url.searchParams.get("name") ??
-        url.searchParams.get("nick") ??
-        url.searchParams.get("label") ??
-        undefined;
-      const drRaw = url.searchParams.get("dr");
-      if (key.trim()) {
-        return {
-          publicB58: key.trim(),
-          label: name?.trim() || undefined,
-          ratchetCapable: drRaw === "1" || drRaw?.toLowerCase() === "true",
-        };
-      }
-    } catch {
-      /* fall through to raw key */
-    }
+    throw new Error(UNSIGNED_CONTACT_URI_ERROR);
   }
   return { publicB58: trimmed, ratchetCapable: false };
 }
@@ -63,15 +41,6 @@ export function parseNighthawkContactInput(rawInput: string): ParsedContactInput
 export function isSignedContactCard(rawInput: string): boolean {
   const trimmed = rawInput.trim();
   return /^nighthawk:\/\/card/i.test(trimmed) || trimmed.startsWith("{");
-}
-
-/** Format a Nighthawk DM contact URI advertising Double Ratchet support (`&dr=1`). */
-export function formatNighthawkContactCard(publicB58: string, nick?: string): string {
-  const params = new URLSearchParams({ k: publicB58.trim(), dr: "1" });
-  if (nick && nick.trim()) {
-    params.set("name", nick.trim());
-  }
-  return `nighthawk://contact?${params.toString()}`;
 }
 
 export function upsertDmContact(

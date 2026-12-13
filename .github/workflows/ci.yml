@@ -50,6 +50,12 @@ jobs:
       - name: Install protoc
         run: brew install protobuf
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
-      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --no-deps -- -D warnings
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --no-deps -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+      - name: cargo-deny advisories
+        run: |
+          if ! command -v cargo-deny >/dev/null 2>&1; then
+            brew install cargo-deny
+          fi
+          cargo deny --manifest-path src-tauri/Cargo.toml --locked check advisories
 

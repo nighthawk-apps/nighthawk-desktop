@@ -2,10 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <!-- The bundled xmrig compiles RandomX programs into MAP_JIT memory. Under the
-       hardened runtime it crashes at start (SIGTRAP) without this entitlement.
-       Tauri signs the app and its sidecars with the same entitlements. -->
-  <key>com.apple.security.cs.allow-jit</key>
-  <true/>
+  <!-- The main app does not get allow-jit. RandomX JIT lives only in the xmrig
+       sidecar, signed with Entitlements-xmrig.plist after Tauri bundles the app.
+       Tauri applies this file to the app and, by default, to nested Mach-Os;
+       release.yml re-signs xmrig alone and re-seals the app. -->
 </dict>
 </plist>

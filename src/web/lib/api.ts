@@ -321,6 +321,15 @@ export const api = {
 
   dmGenerateKeypair: () => invokeCmd<DmKeypair>("dm_generate_keypair"),
   dmLoadKeypair: () => invokeCmd<DmKeypair | null>("dm_load_keypair"),
+  /** Signed `nighthawk://card?` for this wallet's nhid-derived DM key. */
+  dmMyContactCard: (nick?: string | null) =>
+    invokeCmd<{
+      uri: string;
+      json: string;
+      publicB58: string;
+      pqPublicB64: string;
+      nhid: string;
+    }>("dm_my_contact_card", { nick: nick ?? null }),
   dmContactsList: () => invokeCmd<DmContactRecord[]>("dm_contacts_list"),
   /** Verify a signed contact card's signature; `null` for a raw key or legacy URI. */
   dmContactCardVerify: (raw: string) =>

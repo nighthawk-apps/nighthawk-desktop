@@ -7700,6 +7700,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "blackhawk",
+ "blackhawk-pq",
  "blake3",
  "bs58",
  "dirs 6.0.0",

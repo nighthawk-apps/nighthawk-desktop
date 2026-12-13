@@ -14,13 +14,18 @@ use parking_lot::Mutex;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::VecDeque;
 use std::fs;
 use std::path::PathBuf;
 
-/// Oldest entries are dropped past this many.
+/// Oldest live entries are dropped past this many. Failed tombstones are dropped first.
 const MAX_PENDING: usize = 500;
 
+/// Delivery ids acknowledged before `add` finishes. A fast ACK must not be written back.
+const RECENT_DELIVERED_CAP: usize = 256;
+
 static OUTBOX_LOCK: Mutex<()> = Mutex::new(());
+static RECENT_DELIVERED: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -82,11 +87,72 @@ fn load_unlocked(wallet_pass: &str) -> Result<Vec<PendingDm>> {
     serde_json::from_slice(&plain).context("parse dm outbox")
 }
 
+/// Keep live pending DMs. Failed tombstones are the ones removed when the file is over cap.
+fn evict_to_cap(items: &mut Vec<PendingDm>) {
+    while items.len() > MAX_PENDING {
+        if let Some(idx) = items.iter().position(|item| item.failed) {
+            items.remove(idx);
+        } else {
+            let overflow = items.len() - MAX_PENDING;
+            items.drain(0..overflow);
+            break;
+        }
+    }
+}
+
 fn save_unlocked(wallet_pass: &str, items: &[PendingDm]) -> Result<()> {
-    let start = items.len().saturating_sub(MAX_PENDING);
-    let plain = serde_json::to_vec(&items[start..])?;
+    let mut kept = items.to_vec();
+    evict_to_cap(&mut kept);
+    let plain = serde_json::to_vec(&kept)?;
     let sealed = seal(&derive_key(wallet_pass), &plain)?;
     crate::paths::write_atomic(&path(), &sealed, true).context("write dm_outbox.sealed")
+}
+
+/// Caller holds [`OUTBOX_LOCK`].
+fn remember_delivered_locked(delivery_id: &str) {
+    if delivery_id.is_empty() {
+        return;
+    }
+    let mut recent = RECENT_DELIVERED.lock();
+    if recent.iter().any(|id| id == delivery_id) {
+        return;
+    }
+    if recent.len() >= RECENT_DELIVERED_CAP {
+        recent.pop_front();
+    }
+    recent.push_back(delivery_id.to_string());
+}
+
+fn was_delivered_locked(delivery_id: &str) -> bool {
+    RECENT_DELIVERED.lock().iter().any(|id| id == delivery_id)
+}
+
+/// Remember a delivery id even when the sealed outbox cannot be opened.
+pub fn remember_delivered(delivery_id: &str) {
+    let _guard = OUTBOX_LOCK.lock();
+    remember_delivered_locked(delivery_id);
+}
+
+/// Send each due DM. A failure for one contact does not stop the rest.
+pub fn resend_each_due<'a, I, E>(
+    items: I,
+    now_ms: u64,
+    mut send: impl FnMut(&PendingDm) -> Result<(), E>,
+) -> usize
+where
+    I: IntoIterator<Item = &'a PendingDm>,
+{
+    let mut sent = 0;
+    for item in items {
+        if item.failed || item.next_attempt_ms > now_ms {
+            continue;
+        }
+        if send(item).is_err() {
+            continue;
+        }
+        sent += 1;
+    }
+    sent
 }
 
 /// Run `f` on the stored list and save the result.
@@ -105,18 +171,27 @@ pub fn load(wallet_pass: &str) -> Result<Vec<PendingDm>> {
 
 pub fn add(wallet_pass: &str, item: PendingDm) -> Result<()> {
     modify(wallet_pass, |items| {
+        if was_delivered_locked(&item.delivery_id) {
+            return;
+        }
         items.retain(|i| i.delivery_id != item.delivery_id);
         items.push(item);
     })
 }
 
 /// Drop the DM the contact acknowledged; true if it was pending.
+/// The id is remembered under the same lock as the delete, so a later `add` cannot put it back.
 pub fn remove(wallet_pass: &str, delivery_id: &str) -> Result<bool> {
-    modify(wallet_pass, |items| {
-        let before = items.len();
-        items.retain(|i| i.delivery_id != delivery_id);
-        items.len() != before
-    })
+    let _guard = OUTBOX_LOCK.lock();
+    remember_delivered_locked(delivery_id);
+    let mut items = load_unlocked(wallet_pass)?;
+    let before = items.len();
+    items.retain(|i| i.delivery_id != delivery_id);
+    let removed = items.len() != before;
+    if removed {
+        save_unlocked(wallet_pass, &items)?;
+    }
+    Ok(removed)
 }
 
 pub fn update(wallet_pass: &str, delivery_id: &str, f: impl FnOnce(&mut PendingDm)) -> Result<()> {
@@ -130,4 +205,117 @@ pub fn update(wallet_pass: &str, delivery_id: &str, f: impl FnOnce(&mut PendingD
 pub fn clear() {
     let _guard = OUTBOX_LOCK.lock();
     let _ = fs::remove_file(path());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TempOutbox {
+        dir: PathBuf,
+    }
+
+    impl TempOutbox {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!("nh_outbox_{}", rand::random::<u64>()));
+            let _ = fs::create_dir_all(&dir);
+            crate::paths::set_wallet_data_root(Some(dir.clone()));
+            Self { dir }
+        }
+    }
+
+    impl Drop for TempOutbox {
+        fn drop(&mut self) {
+            crate::paths::set_wallet_data_root(None);
+            let _ = fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn pending(id: &str, failed: bool, next_attempt_ms: u64) -> PendingDm {
+        PendingDm {
+            delivery_id: id.to_string(),
+            channel: "alice".into(),
+            text: format!("secret-body-{id}"),
+            attempts: 0,
+            next_attempt_ms,
+            failed,
+        }
+    }
+
+    #[test]
+    fn encryption_roundtrip_add_update_remove_and_no_plaintext() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let _tmp = TempOutbox::new();
+        let pass = "outbox-pass";
+        let id = format!("round-{}", rand::random::<u64>());
+        add(pass, pending(&id, false, 5)).unwrap();
+        update(pass, &id, |item| {
+            item.attempts = 2;
+            item.next_attempt_ms = 50;
+        })
+        .unwrap();
+        let loaded = load(pass).unwrap();
+        let item = loaded.iter().find(|i| i.delivery_id == id).unwrap();
+        assert_eq!(item.attempts, 2);
+        assert_eq!(item.next_attempt_ms, 50);
+        assert_eq!(item.text, format!("secret-body-{id}"));
+
+        let raw = fs::read(path()).unwrap();
+        let raw_lossy = String::from_utf8_lossy(&raw);
+        assert!(!raw_lossy.contains("secret-body-"));
+        assert!(!raw_lossy.contains(&id));
+
+        assert!(remove(pass, &id).unwrap());
+        assert!(load(pass).unwrap().iter().all(|i| i.delivery_id != id));
+    }
+
+    #[test]
+    fn fast_ack_is_not_inserted_again() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let _tmp = TempOutbox::new();
+        let pass = "outbox-pass";
+        let id = format!("ack-{}", rand::random::<u64>());
+        assert!(!remove(pass, &id).unwrap());
+        add(pass, pending(&id, false, 0)).unwrap();
+        assert!(load(pass).unwrap().iter().all(|i| i.delivery_id != id));
+    }
+
+    #[test]
+    fn failed_tombstones_do_not_evict_live_pending() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let _tmp = TempOutbox::new();
+        let pass = "outbox-pass";
+        let live = MAX_PENDING - 10;
+        for i in 0..live {
+            add(pass, pending(&format!("live-{i}"), false, 0)).unwrap();
+        }
+        for i in 0..30 {
+            add(pass, pending(&format!("fail-{i}"), true, 0)).unwrap();
+        }
+        let items = load(pass).unwrap();
+        assert_eq!(items.len(), MAX_PENDING);
+        assert_eq!(items.iter().filter(|i| !i.failed).count(), live);
+        assert!(items.iter().any(|i| i.delivery_id == "live-0"));
+    }
+
+    #[test]
+    fn resend_due_continues_past_a_failing_peer() {
+        let items = vec![
+            pending("down", false, 0),
+            pending("up", false, 0),
+            pending("later", false, 50),
+            pending("gave-up", true, 0),
+        ];
+        let mut seen = Vec::new();
+        let sent = resend_each_due(&items, 10, |item| {
+            seen.push(item.delivery_id.clone());
+            if item.delivery_id == "down" {
+                Err("unreachable")
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(sent, 1);
+        assert_eq!(seen, vec!["down".to_string(), "up".to_string()]);
+    }
 }

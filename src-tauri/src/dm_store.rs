@@ -10,11 +10,19 @@ use aes_gcm::{
 use anyhow::{Context, Result, anyhow};
 use parking_lot::Mutex;
 use rand::RngCore;
+use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
+use zeroize::{Zeroize, Zeroizing};
+
+/// Persona index shared with Android and iOS contact cards.
+pub const DM_PERSONA_INDEX: u32 = 0;
+
+/// ML-KEM-768 encapsulation key size (`blackhawk_pq::dm::PUBLIC_KEY_LEN`).
+pub const ML_KEM_768_PUBLIC_KEY_LEN: usize = blackhawk_pq::dm::PUBLIC_KEY_LEN;
 
 pub const MAX_DM_CONTACTS: usize = 200;
 
@@ -45,13 +53,43 @@ pub struct DmContactStored {
 
 impl DmContactStored {
     /// The ML-KEM key as the bytes `register_dm_contact` expects.
-    pub fn pq_public_key(&self) -> Option<Vec<u8>> {
-        use base64::Engine;
-        let b64 = self.pq_public_b64.as_deref()?;
-        base64::engine::general_purpose::URL_SAFE_NO_PAD
-            .decode(b64.trim())
-            .ok()
+    /// `Err` when a key is present but not a valid ML-KEM-768 encapsulation key.
+    pub fn pq_public_key(&self) -> std::result::Result<Option<Vec<u8>>, String> {
+        let Some(b64) = self.pq_public_b64.as_deref() else {
+            return Ok(None);
+        };
+        decode_pq_public_b64(b64)
+            .map(Some)
+            .map_err(|e| e.to_string())
     }
+}
+
+/// Base64url (no pad) ML-KEM-768 key. Wrong encoding or length is an error.
+fn decode_pq_public_b64(b64: &str) -> Result<Vec<u8>> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(b64.trim())
+        .map_err(|_| anyhow!("ML-KEM-768 public key is not valid base64url"))?;
+    if bytes.len() != ML_KEM_768_PUBLIC_KEY_LEN {
+        return Err(anyhow!(
+            "ML-KEM-768 public key must be {ML_KEM_768_PUBLIC_KEY_LEN} bytes, got {}",
+            bytes.len()
+        ));
+    }
+    if !blackhawk_pq::dm::is_valid_public_key(&bytes) {
+        return Err(anyhow!(
+            "ML-KEM-768 public key is not a valid encapsulation key"
+        ));
+    }
+    Ok(bytes)
+}
+
+fn normalize_pq_public_b64(pq: Option<&str>) -> Result<Option<String>> {
+    let Some(raw) = pq.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    decode_pq_public_b64(raw)?;
+    Ok(Some(raw.to_string()))
 }
 
 fn path() -> PathBuf {
@@ -115,8 +153,7 @@ fn open_seal(key: &[u8; 32], blob: &[u8]) -> Result<Vec<u8>> {
         .map_err(|_| anyhow!("Failed to decrypt DM keys (wrong wallet session?)"))
 }
 
-pub fn save(wallet_pass: &str, keys: &DmKeypairStored) -> Result<()> {
-    let _guard = DM_STORE_LOCK.lock();
+fn save_keypair_unlocked(wallet_pass: &str, keys: &DmKeypairStored) -> Result<()> {
     let plain = serde_json::to_vec(keys)?;
     let key = derive_key(wallet_pass);
     let sealed = seal(&key, &plain)?;
@@ -124,8 +161,7 @@ pub fn save(wallet_pass: &str, keys: &DmKeypairStored) -> Result<()> {
     Ok(())
 }
 
-pub fn load(wallet_pass: &str) -> Result<Option<DmKeypairStored>> {
-    let _guard = DM_STORE_LOCK.lock();
+fn load_keypair_unlocked(wallet_pass: &str) -> Result<Option<DmKeypairStored>> {
     let p = path();
     if !p.exists() {
         return Ok(None);
@@ -135,6 +171,207 @@ pub fn load(wallet_pass: &str) -> Result<Option<DmKeypairStored>> {
     let plain = open_seal(&key, &blob)?;
     let keys: DmKeypairStored = serde_json::from_slice(&plain).context("parse dm keys")?;
     Ok(Some(keys))
+}
+
+pub fn load(wallet_pass: &str) -> Result<Option<DmKeypairStored>> {
+    let _guard = DM_STORE_LOCK.lock();
+    load_keypair_unlocked(wallet_pass)
+}
+
+fn nhid_path() -> PathBuf {
+    crate::paths::wallet_data_root().join("nhid.sealed")
+}
+
+fn derive_nhid_key(wallet_pass: &str) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"nighthawk-desktop-nhid-v1");
+    h.update(wallet_pass.as_bytes());
+    h.finalize().into()
+}
+
+#[derive(Serialize, Deserialize)]
+struct NhidStored {
+    root: Vec<u8>,
+    epoch: u64,
+    wallet_backed: bool,
+}
+
+struct ResolvedNhid {
+    root: Zeroizing<[u8; 32]>,
+    epoch: u64,
+    wallet_backed: bool,
+}
+
+/// DM public key plus the nhid root that produced it. The root is zeroized on drop.
+pub struct DmIdentity {
+    pub public_b58: String,
+    pub root: Zeroizing<Vec<u8>>,
+    pub epoch: u64,
+}
+
+fn load_nhid_unlocked(wallet_pass: &str) -> Result<Option<NhidStored>> {
+    let p = nhid_path();
+    if !p.exists() {
+        return Ok(None);
+    }
+    let blob = fs::read(&p).context("read nhid.sealed")?;
+    let key = derive_nhid_key(wallet_pass);
+    let mut plain = open_seal(&key, &blob)?;
+    let stored: std::result::Result<NhidStored, _> = serde_json::from_slice(&plain);
+    plain.zeroize();
+    stored.context("parse nhid").map(Some)
+}
+
+fn save_nhid_unlocked(wallet_pass: &str, resolved: &ResolvedNhid) -> Result<()> {
+    let mut stored = NhidStored {
+        root: resolved.root.to_vec(),
+        epoch: resolved.epoch,
+        wallet_backed: resolved.wallet_backed,
+    };
+    let mut plain = serde_json::to_vec(&stored)?;
+    stored.root.zeroize();
+    let key = derive_nhid_key(wallet_pass);
+    let sealed = seal(&key, &plain)?;
+    plain.zeroize();
+    crate::paths::write_atomic(&nhid_path(), &sealed, true).context("write nhid.sealed")?;
+    Ok(())
+}
+
+/// Wallet mnemonic wins when it is 22 words. Otherwise keep a sealed root, or mint one.
+fn resolve_nhid_root(
+    mnemonic: Option<Vec<String>>,
+    sealed: Option<&NhidStored>,
+) -> Result<ResolvedNhid> {
+    if let Some(mut words) = mnemonic {
+        if words.len() == 22 {
+            let mut derived = blackhawk::nhid_root_from_wallet_mnemonic(words)
+                .map_err(|e| anyhow!("nhid root: {e}"))?;
+            if derived.len() != 32 {
+                derived.zeroize();
+                return Err(anyhow!("nhid root must be 32 bytes"));
+            }
+            let mut root = Zeroizing::new([0u8; 32]);
+            root.copy_from_slice(&derived);
+            derived.zeroize();
+            let epoch = sealed
+                .filter(|s| s.wallet_backed && s.root.as_slice() == &root[..])
+                .map(|s| s.epoch)
+                .unwrap_or(0);
+            return Ok(ResolvedNhid {
+                root,
+                epoch,
+                wallet_backed: true,
+            });
+        }
+        for word in &mut words {
+            word.zeroize();
+        }
+    }
+    if let Some(s) = sealed
+        && s.root.len() == 32
+    {
+        let mut root = Zeroizing::new([0u8; 32]);
+        root.copy_from_slice(&s.root);
+        return Ok(ResolvedNhid {
+            root,
+            epoch: s.epoch,
+            wallet_backed: s.wallet_backed,
+        });
+    }
+    let mut root = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(&mut root[..]);
+    Ok(ResolvedNhid {
+        root,
+        epoch: 0,
+        wallet_backed: false,
+    })
+}
+
+fn install_identity_unlocked(wallet_pass: &str, resolved: &ResolvedNhid) -> Result<DmIdentity> {
+    let sealed = load_nhid_unlocked(wallet_pass)?;
+    let nhid_changed = sealed
+        .as_ref()
+        .map(|s| {
+            s.root.as_slice() != &resolved.root[..]
+                || s.epoch != resolved.epoch
+                || s.wallet_backed != resolved.wallet_backed
+        })
+        .unwrap_or(true);
+    if nhid_changed {
+        save_nhid_unlocked(wallet_pass, resolved)?;
+    }
+    if let Some(mut sealed) = sealed {
+        sealed.root.zeroize();
+    }
+    let derived =
+        blackhawk::derive_nh_identity(resolved.root.to_vec(), DM_PERSONA_INDEX, resolved.epoch)
+            .map_err(|e| anyhow!("nhid identity: {e}"))?;
+    let keys = DmKeypairStored {
+        secret_b58: derived.dm_secret_b58,
+        public_b58: derived.dm_public_b58.clone(),
+    };
+    let existing = load_keypair_unlocked(wallet_pass)?;
+    let keys_match = existing
+        .as_ref()
+        .is_some_and(|k| k.public_b58 == keys.public_b58 && k.secret_b58 == keys.secret_b58);
+    if !keys_match {
+        save_keypair_unlocked(wallet_pass, &keys)?;
+    }
+    Ok(DmIdentity {
+        public_b58: derived.dm_public_b58,
+        root: Zeroizing::new(resolved.root.to_vec()),
+        epoch: resolved.epoch,
+    })
+}
+
+fn ensure_identity_locked(wallet_pass: &str, mnemonic: Option<Vec<String>>) -> Result<DmIdentity> {
+    let mut sealed = load_nhid_unlocked(wallet_pass)?;
+    let resolved = resolve_nhid_root(mnemonic, sealed.as_ref())?;
+    if let Some(stored) = sealed.as_mut() {
+        stored.root.zeroize();
+    }
+    install_identity_unlocked(wallet_pass, &resolved)
+}
+
+/// Wallet-derived nhid when the session has a 22-word phrase, otherwise the sealed root.
+pub fn ensure_identity(wallet_pass: &str) -> Result<DmIdentity> {
+    let mnemonic = crate::secure_store::load_mnemonic().ok();
+    let _guard = DM_STORE_LOCK.lock();
+    ensure_identity_locked(wallet_pass, mnemonic)
+}
+
+/// Same as [`ensure_identity`] with an explicit phrase. Tests use this so they
+/// do not touch the process-wide wallet session.
+#[cfg(test)]
+pub fn ensure_identity_with_mnemonic(
+    wallet_pass: &str,
+    mnemonic: Option<Vec<String>>,
+) -> Result<DmIdentity> {
+    let _guard = DM_STORE_LOCK.lock();
+    ensure_identity_locked(wallet_pass, mnemonic)
+}
+
+/// Advance the DM epoch. The new secret is the PQ seed the ratchet and the contact card share.
+pub fn rotate_dm_epoch(wallet_pass: &str) -> Result<DmIdentity> {
+    let mnemonic = crate::secure_store::load_mnemonic().ok();
+    rotate_dm_epoch_with_mnemonic(wallet_pass, mnemonic)
+}
+
+pub fn rotate_dm_epoch_with_mnemonic(
+    wallet_pass: &str,
+    mnemonic: Option<Vec<String>>,
+) -> Result<DmIdentity> {
+    let _guard = DM_STORE_LOCK.lock();
+    let mut sealed = load_nhid_unlocked(wallet_pass)?;
+    let mut resolved = resolve_nhid_root(mnemonic, sealed.as_ref())?;
+    if let Some(stored) = sealed.as_mut() {
+        stored.root.zeroize();
+    }
+    resolved.epoch = resolved
+        .epoch
+        .checked_add(1)
+        .ok_or_else(|| anyhow!("DM epoch exhausted"))?;
+    install_identity_unlocked(wallet_pass, &resolved)
 }
 
 fn save_contacts_unlocked(wallet_pass: &str, contacts: &[DmContactStored]) -> Result<()> {
@@ -205,13 +442,13 @@ pub fn upsert_contact(
             "A DM contact named '{clean_label}' already exists — choose a unique label"
         ));
     }
+    let pq_normalized = normalize_pq_public_b64(pq_public_b64)?;
     let now = now_millis();
     if let Some(existing) = contacts.iter_mut().find(|c| c.public_b58 == pk) {
         existing.label = clean_label;
         existing.last_seen_at = now;
-        if let Some(pq) = pq_public_b64 {
-            existing.pq_public_b64 = Some(pq.to_string());
-        }
+        // A write that is not a verified card drops any previously stored PQ key.
+        existing.pq_public_b64 = pq_normalized;
     } else {
         contacts.insert(
             0,
@@ -221,7 +458,7 @@ pub fn upsert_contact(
                 public_b58: pk.to_string(),
                 last_seen_at: now,
                 unread: 0,
-                pq_public_b64: pq_public_b64.map(str::to_string),
+                pq_public_b64: pq_normalized,
             },
         );
         contacts.truncate(MAX_DM_CONTACTS);
@@ -298,18 +535,38 @@ mod tests {
         let pk1 = bs58::encode([0x11u8; 32]).into_string();
         let pk2 = bs58::encode([0x22u8; 32]).into_string();
         let pass = "test-wallet-pass";
+        let pq = blackhawk::derive_nh_identity(vec![4u8; 32], 0, 0)
+            .unwrap()
+            .pq_public_b64;
+        assert_eq!(
+            decode_pq_public_b64(&pq).unwrap().len(),
+            ML_KEM_768_PUBLIC_KEY_LEN
+        );
 
         let list = upsert_contact(pass, "AliceSecretLabel", &pk1, None).unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].label, "AliceSecretLabel");
         assert_eq!(list[0].public_b58, pk1);
 
-        let list = upsert_contact(pass, "Bob", &pk2, Some("pq-key")).unwrap();
+        let list = upsert_contact(pass, "Bob", &pk2, Some(&pq)).unwrap();
         assert_eq!(list.len(), 2);
-        assert_eq!(list[0].pq_public_b64.as_deref(), Some("pq-key"));
+        assert_eq!(list[0].pq_public_b64.as_deref(), Some(pq.as_str()));
+        let stored = list[0].pq_public_key().unwrap().unwrap();
+        assert_eq!(stored.len(), ML_KEM_768_PUBLIC_KEY_LEN);
+
+        assert!(upsert_contact(pass, "Bob", &pk2, Some("pq-key")).is_err());
+        let cleared = upsert_contact(pass, "Bob", &pk2, None).unwrap();
+        assert_eq!(
+            cleared
+                .iter()
+                .find(|c| c.public_b58 == pk2)
+                .unwrap()
+                .pq_public_b64,
+            None
+        );
 
         let loaded = load_contacts(pass).unwrap();
-        assert_eq!(loaded, list);
+        assert_eq!(loaded, cleared);
 
         let bumped = bump_unread(pass, &pk1).unwrap();
         assert_eq!(
@@ -335,5 +592,96 @@ mod tests {
         assert!(!contacts_path().exists());
         crate::paths::set_wallet_data_root(None);
         let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn wallet_nhid_signs_the_dm_key_the_ratchet_uses() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let tmp_dir = std::env::temp_dir().join(format!("nh_id_test_{}", rand::random::<u64>()));
+        let _ = fs::create_dir_all(&tmp_dir);
+        crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+        let pass = "identity-pass";
+        let words: Vec<String> = (0..22).map(|i| format!("word{i:02}")).collect();
+
+        let id = ensure_identity_with_mnemonic(pass, Some(words.clone())).unwrap();
+        let card = blackhawk::format_contact_card(
+            id.root.to_vec(),
+            DM_PERSONA_INDEX,
+            id.epoch,
+            Some("Ada".into()),
+            Vec::new(),
+            1_700_000_000,
+        )
+        .unwrap();
+        assert!(card.uri.starts_with("nighthawk://card?"));
+        assert!(!card.uri.contains("nighthawk://contact?"));
+        assert_eq!(card.dm_public_b58, id.public_b58);
+        let parsed = blackhawk::parse_contact_card(card.uri).unwrap();
+        assert!(parsed.signature_verified);
+        assert_eq!(
+            parsed.pq_public_b64.as_deref(),
+            Some(card.pq_public_b64.as_str())
+        );
+        let derived =
+            blackhawk::derive_nh_identity(id.root.to_vec(), DM_PERSONA_INDEX, id.epoch).unwrap();
+        assert_eq!(derived.dm_public_b58, id.public_b58);
+        assert_eq!(derived.pq_public_b64, card.pq_public_b64);
+        // The sealed DM secret is that derived secret, which blackhawk turns into the PQ key.
+        let stored = load(pass).unwrap().unwrap();
+        assert_eq!(stored.secret_b58, derived.dm_secret_b58);
+        assert_eq!(stored.public_b58, derived.dm_public_b58);
+
+        let again = ensure_identity_with_mnemonic(pass, Some(words.clone())).unwrap();
+        assert_eq!(again.public_b58, id.public_b58);
+        assert_eq!(again.epoch, id.epoch);
+
+        let rotated = rotate_dm_epoch_with_mnemonic(pass, Some(words)).unwrap();
+        assert_eq!(rotated.epoch, id.epoch + 1);
+        assert_ne!(rotated.public_b58, id.public_b58);
+        let rotated_card = blackhawk::format_contact_card(
+            rotated.root.to_vec(),
+            DM_PERSONA_INDEX,
+            rotated.epoch,
+            None,
+            Vec::new(),
+            1_700_000_001,
+        )
+        .unwrap();
+        assert_eq!(rotated_card.dm_public_b58, rotated.public_b58);
+
+        clear();
+        let _ = fs::remove_file(nhid_path());
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn different_mnemonic_resets_epoch_and_unbacked_root_is_kept() {
+        let words_a: Vec<String> = (0..22).map(|i| format!("alpha{i:02}")).collect();
+        let words_b: Vec<String> = (0..22).map(|i| format!("bravo{i:02}")).collect();
+        let first = resolve_nhid_root(Some(words_a.clone()), None).unwrap();
+        assert!(first.wallet_backed);
+        assert_eq!(first.epoch, 0);
+        let sealed = NhidStored {
+            root: first.root.to_vec(),
+            epoch: 4,
+            wallet_backed: true,
+        };
+        let kept = resolve_nhid_root(Some(words_a), Some(&sealed)).unwrap();
+        assert_eq!(kept.epoch, 4);
+        assert_eq!(kept.root.as_slice(), first.root.as_slice());
+        let reset = resolve_nhid_root(Some(words_b), Some(&sealed)).unwrap();
+        assert_eq!(reset.epoch, 0);
+        assert_ne!(reset.root.as_slice(), first.root.as_slice());
+
+        let unbacked = NhidStored {
+            root: vec![9u8; 32],
+            epoch: 2,
+            wallet_backed: false,
+        };
+        let reused = resolve_nhid_root(None, Some(&unbacked)).unwrap();
+        assert_eq!(reused.root.as_slice(), &[9u8; 32]);
+        assert_eq!(reused.epoch, 2);
+        assert!(!reused.wallet_backed);
     }
 }
