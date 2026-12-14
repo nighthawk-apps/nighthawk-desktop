@@ -443,5 +443,12 @@
   "sync.not_connected": "nepřipojeno",
   "flow.description": "Aktivita synchronizace za poslední minutu: stahování ze sítě nad čárou, dešifrování a práce Merkle pod ní, nejnovější vpravo.",
   "flow.notes_rate": "⚙ {rate} notů/s",
-  "request.qr_alt": "Žádost o platbu"
+  "request.qr_alt": "Žádost o platbu",
+  "wallet.section.summary": "Přehled",
+  "wallet.section.transactions": "Transakce",
+  "wallet.section.tokens": "Tokeny",
+  "wallet.section.more": "Další",
+  "wallet.discreet_hide": "Skrýt zůstatek",
+  "wallet.discreet_show": "Zobrazit zůstatek",
+  "settings.theme_pro": "Pro — indigové plochy, azurový akcent"
 }

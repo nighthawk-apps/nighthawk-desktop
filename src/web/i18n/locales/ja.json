@@ -443,5 +443,12 @@
   "sync.not_connected": "未接続",
   "flow.description": "直近1分間の同期の様子: 線の上がネットワークのダウンロード、下が復号と Merkle の処理、右が最新です。",
   "flow.notes_rate": "⚙ {rate} ノート/秒",
-  "request.qr_alt": "支払い請求"
+  "request.qr_alt": "支払い請求",
+  "wallet.section.summary": "概要",
+  "wallet.section.transactions": "取引",
+  "wallet.section.tokens": "トークン",
+  "wallet.section.more": "その他",
+  "wallet.discreet_hide": "残高を隠す",
+  "wallet.discreet_show": "残高を表示",
+  "settings.theme_pro": "Pro — 藍の画面、シアンのアクセント"
 }

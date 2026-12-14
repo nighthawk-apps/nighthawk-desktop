@@ -1,5 +1,5 @@
 import { LitElement, html, css } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import QRCode from "qrcode";
 import {
   api,
@@ -46,6 +46,9 @@ export class WalletScreen extends LitElement {
   @state() private mintAmount = "";
   @state() private mintRecipient = "";
   @state() private localeTick = 0;
+  /** Which wallet sub-page this instance draws. Transfer tabs live in the shell. */
+  @property({ reflect: true }) view: "summary" | "transactions" | "tokens" | "more" = "summary";
+  @property({ type: Boolean }) discreet = false;
   private unlistenReorg?: UnlistenFn;
   private onLocale = () => {
     this.localeTick++;
@@ -70,6 +73,9 @@ export class WalletScreen extends LitElement {
       display: block;
       padding: 20px;
     }
+    :host([view="more"]) {
+      padding: 12px 20px 0;
+    }
     .balance {
       font-family: var(--font-family-display);
       font-size: var(--font-size-3xl);
@@ -77,6 +83,11 @@ export class WalletScreen extends LitElement {
       letter-spacing: 0.01em;
       color: var(--color-text-header);
       font-weight: 600;
+    }
+    .balance.discreet,
+    .discreet {
+      filter: blur(10px);
+      user-select: none;
     }
     .sub {
       color: var(--color-text-muted);
@@ -117,6 +128,7 @@ export class WalletScreen extends LitElement {
     }
     .addr {
       word-break: break-all;
+      font-family: var(--font-family-mono);
       font-size: var(--font-size-sm);
       color: var(--color-accent-muted);
     }
@@ -396,6 +408,18 @@ export class WalletScreen extends LitElement {
     );
   }
 
+  private reorgBanner() {
+    if (!this.reorgMsg) return null;
+    return html`<p class="warn">
+      ${t("wallet.reorg_prefix")} ${this.reorgMsg}
+      ${this.reorgHeight !== null
+        ? html`<button @click=${this.recoverReorg}>
+            ${t("wallet.recover_to_height", { height: this.reorgHeight })}
+          </button>`
+        : null}
+    </p>`;
+  }
+
   private async recoverReorg() {
     if (this.reorgHeight === null) return;
     this.error = "";
@@ -499,7 +523,10 @@ export class WalletScreen extends LitElement {
         ></flow-sync-wave>`
       : null;
     return html`
-      <div class="balance">${drk} DRK</div>
+      ${this.reorgBanner()}
+      ${this.view === "summary"
+        ? html`
+      <div class="balance ${this.discreet ? "discreet" : ""}">${drk} DRK</div>
       ${snap || !this.error
         ? html`<div class=${snap ? "sync-card" : "sync-pending"}>
             ${snap
@@ -533,29 +560,19 @@ export class WalletScreen extends LitElement {
                   <div class="sub">${this.sync || t("wallet.connecting")}</div>`}
           </div>`
         : html`<div class="sub">${this.sync || t("wallet.syncing")}</div>`}
-      ${this.reorgMsg
-        ? html`<p class="warn">
-            ${t("wallet.reorg_prefix")} ${this.reorgMsg}
-            ${this.reorgHeight !== null
-              ? html`<button @click=${this.recoverReorg}>
-                  ${t("wallet.recover_to_height", { height: this.reorgHeight })}
-                </button>`
-              : null}
-          </p>`
-        : null}
       <div class="actions">
-        <button class="outline" @click=${() => this.openTransfer("request")}>
-          ${t("nav.request")}
-        </button>
-        <button class="outline" @click=${() => this.openTransfer("receive")}>
-          ${t("nav.receive")}
-        </button>
         <button
           class="outline"
           ?disabled=${!(snap ? spendReady(snap) : false)}
           @click=${() => this.openTransfer("send")}
         >
           ${t("nav.send")}
+        </button>
+        <button class="outline" @click=${() => this.openTransfer("receive")}>
+          ${t("nav.receive")}
+        </button>
+        <button class="outline" @click=${() => this.openTransfer("request")}>
+          ${t("nav.request")}
         </button>
       </div>
       <div class="card">
@@ -568,6 +585,10 @@ export class WalletScreen extends LitElement {
           </button>
         </div>
       </div>
+            `
+        : null}
+      ${this.view === "tokens"
+        ? html`
       <div class="card">
         <div class="token-header">
           <h3>${t("wallet.tokens_and_minting")}</h3>
@@ -612,7 +633,9 @@ export class WalletScreen extends LitElement {
                 (tok) => html`
                   <div class="token">
                     <span>${tok.displayLabel || `${tok.tokenId.slice(0, 16)}…`}</span>
-                    <span>${formatDrkAtomic(parseAtomicDecimal(tok.balanceAtomic) ?? 0n)}</span>
+                    <span class=${this.discreet ? "discreet" : ""}
+                      >${formatDrkAtomic(parseAtomicDecimal(tok.balanceAtomic) ?? 0n)}</span
+                    >
                   </div>
                 `,
               )}
@@ -693,6 +716,10 @@ export class WalletScreen extends LitElement {
           : null}
         ${this.tokenMessage ? html`<p class="ok">${this.tokenMessage}</p>` : null}
       </div>
+            `
+        : null}
+      ${this.view === "transactions"
+        ? html`
       <h3>${t("wallet.recent_activity")}</h3>
       ${this.txs.length === 0
         ? html`<p class="sub">${t("wallet.no_transactions")}</p>`
@@ -711,6 +738,8 @@ export class WalletScreen extends LitElement {
               </div>
             `;
           })}
+            `
+        : null}
       ${this.error ? html`<p class="err">${this.error}</p>` : null}
     `;
   }

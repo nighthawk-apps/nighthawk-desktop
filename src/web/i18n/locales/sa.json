@@ -443,5 +443,12 @@
   "sync.not_connected": "न संबद्धम्",
   "flow.description": "गतनिमेषस्य समन्वय-क्रिया: रेखायाः उपरि जाल-अवनयनम्, अधः विकूटनं Merkle-कार्यं च, दक्षिणतः नूतनतमम्।",
   "flow.notes_rate": "⚙ {rate} नोट्/से",
-  "request.qr_alt": "भुगतानयाचना"
+  "request.qr_alt": "भुगतानयाचना",
+  "wallet.section.summary": "सारांशः",
+  "wallet.section.transactions": "व्यवहाराः",
+  "wallet.section.tokens": "टोकनानि",
+  "wallet.section.more": "अधिकम्",
+  "wallet.discreet_hide": "शेषं गोपय",
+  "wallet.discreet_show": "शेषं दर्शय",
+  "settings.theme_pro": "Pro — नीलपृष्ठाः, सियानोच्चारणम्"
 }

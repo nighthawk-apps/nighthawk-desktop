@@ -443,5 +443,12 @@
   "sync.not_connected": "연결 안 됨",
   "flow.description": "최근 1분간의 동기화 활동: 선 위는 네트워크 다운로드, 아래는 복호화와 Merkle 작업, 오른쪽이 최신입니다.",
   "flow.notes_rate": "⚙ {rate} 노트/초",
-  "request.qr_alt": "결제 요청"
+  "request.qr_alt": "결제 요청",
+  "wallet.section.summary": "요약",
+  "wallet.section.transactions": "거래",
+  "wallet.section.tokens": "토큰",
+  "wallet.section.more": "더보기",
+  "wallet.discreet_hide": "잔액 숨기기",
+  "wallet.discreet_show": "잔액 표시",
+  "settings.theme_pro": "Pro — 남색 표면, 시안 강조"
 }

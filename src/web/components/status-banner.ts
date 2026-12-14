@@ -29,6 +29,7 @@ export class StatusBanner extends LitElement {
       padding: 6px 14px;
       background: var(--color-ink-panel);
       border-bottom: 1px solid var(--color-steel-border-muted);
+      font-family: "Source Sans 3", var(--font-family-display), system-ui, sans-serif;
       font-size: var(--font-size-xs);
       color: var(--color-text-muted);
     }

@@ -443,5 +443,12 @@
   "sync.not_connected": "neconectat",
   "flow.description": "Activitatea de sincronizare din ultimul minut: descărcarea din rețea deasupra liniei, decriptarea și prelucrarea Merkle dedesubt, cele mai noi la dreapta.",
   "flow.notes_rate": "⚙ {rate} note/s",
-  "request.qr_alt": "Solicitare de plată"
+  "request.qr_alt": "Solicitare de plată",
+  "wallet.section.summary": "Rezumat",
+  "wallet.section.transactions": "Tranzacții",
+  "wallet.section.tokens": "Jetoane",
+  "wallet.section.more": "Mai mult",
+  "wallet.discreet_hide": "Ascunde soldul",
+  "wallet.discreet_show": "Arată soldul",
+  "settings.theme_pro": "Pro — suprafețe indigo, accent cyan"
 }

@@ -443,5 +443,12 @@
   "sync.not_connected": "جڑا نہیں",
   "flow.description": "پچھلے منٹ کی سنک سرگرمی: لکیر کے اوپر نیٹ ورک ڈاؤن لوڈ، نیچے ڈیکرپشن اور Merkle کا کام، سب سے نیا دائیں طرف۔",
   "flow.notes_rate": "⚙ {rate} نوٹس/س",
-  "request.qr_alt": "ادائیگی کی درخواست"
+  "request.qr_alt": "ادائیگی کی درخواست",
+  "wallet.section.summary": "خلاصہ",
+  "wallet.section.transactions": "لین دین",
+  "wallet.section.tokens": "ٹوکن",
+  "wallet.section.more": "مزید",
+  "wallet.discreet_hide": "بیلنس چھپائیں",
+  "wallet.discreet_show": "بیلنس دکھائیں",
+  "settings.theme_pro": "Pro — نیلی سطحیں، سیان زور"
 }

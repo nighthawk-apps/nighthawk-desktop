@@ -443,5 +443,12 @@
   "sync.not_connected": "ಸಂಪರ್ಕವಾಗಿಲ್ಲ",
   "flow.description": "ಕಳೆದ ನಿಮಿಷದ ಸಿಂಕ್ ಚಟುವಟಿಕೆ: ರೇಖೆಯ ಮೇಲೆ ನೆಟ್‌ವರ್ಕ್ ಡೌನ್‌ಲೋಡ್, ಅದರ ಕೆಳಗೆ ಡೀಕ್ರಿಪ್ಶನ್ ಮತ್ತು Merkle ಕೆಲಸ, ಹೊಸದು ಬಲಭಾಗದಲ್ಲಿ.",
   "flow.notes_rate": "⚙ {rate} ನೋಟ್/ಸೆ",
-  "request.qr_alt": "ಪಾವತಿ ವಿನಂತಿ"
+  "request.qr_alt": "ಪಾವತಿ ವಿನಂತಿ",
+  "wallet.section.summary": "ಸಾರಾಂಶ",
+  "wallet.section.transactions": "ವಹಿವಾಟುಗಳು",
+  "wallet.section.tokens": "ಟೋಕನ್‌ಗಳು",
+  "wallet.section.more": "ಇನ್ನಷ್ಟು",
+  "wallet.discreet_hide": "ಬಾಕಿ ಮರೆಮಾಡಿ",
+  "wallet.discreet_show": "ಬಾಕಿ ತೋರಿಸಿ",
+  "settings.theme_pro": "Pro — ನೀಲಿ ಮೇಲ್ಮೈಗಳು, ಸಯಾನ್ ಒತ್ತು"
 }

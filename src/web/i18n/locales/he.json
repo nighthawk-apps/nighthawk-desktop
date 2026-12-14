@@ -443,5 +443,12 @@
   "sync.not_connected": "לא מחובר",
   "flow.description": "פעילות הסנכרון בדקה האחרונה: הורדה מהרשת מעל הקו, פענוח ועבודת Merkle מתחתיו, והחדש ביותר מימין.",
   "flow.notes_rate": "⚙ {rate} פתקים/שנ'",
-  "request.qr_alt": "בקשת תשלום"
+  "request.qr_alt": "בקשת תשלום",
+  "wallet.section.summary": "סיכום",
+  "wallet.section.transactions": "עסקאות",
+  "wallet.section.tokens": "אסימונים",
+  "wallet.section.more": "עוד",
+  "wallet.discreet_hide": "הסתר יתרה",
+  "wallet.discreet_show": "הצג יתרה",
+  "settings.theme_pro": "Pro — משטחי אינדיגו, הדגשת ציאן"
 }

@@ -1,6 +1,6 @@
 import { normalizeTheme } from "./theme.ts";
 
-for (const name of ["stealth", "light", "paper", "midnight", "cyberpunk"] as const) {
+for (const name of ["stealth", "light", "paper", "midnight", "cyberpunk", "pro"] as const) {
   if (normalizeTheme(name) !== name) {
     throw new Error(`theme ${name} was not kept`);
   }

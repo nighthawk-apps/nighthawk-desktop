@@ -443,5 +443,12 @@
   "sync.not_connected": "ئۇلانمىغان",
   "flow.description": "ئۆتكەن بىر مىنۇتتىكى ماسقەدەم پائالىيىتى: سىزىقنىڭ ئۈستىدە تور چۈشۈرۈش، ئاستىدا يېشىش ۋە Merkle خىزمىتى، ئەڭ يېڭىسى ئوڭدا.",
   "flow.notes_rate": "⚙ {rate} خاتىرە/س",
-  "request.qr_alt": "تۆلەم تەلىپى"
+  "request.qr_alt": "تۆلەم تەلىپى",
+  "wallet.section.summary": "قىسقىچە",
+  "wallet.section.transactions": "سودىلار",
+  "wallet.section.tokens": "توكېن",
+  "wallet.section.more": "تېخىمۇ كۆپ",
+  "wallet.discreet_hide": "قالدۇقنى يوشۇر",
+  "wallet.discreet_show": "قالدۇقنى كۆرسەت",
+  "settings.theme_pro": "Pro — يېشىل كۆك يۈز، سىيان ئۇرغۇ"
 }

@@ -378,6 +378,12 @@ export class DaoScreen extends LitElement {
                 ? imported.map((d) => this.renderDaoCard(d))
                 : html`
                     <div class="card">
+                      <svg class="empty-mark" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="6" r="2"></circle>
+                        <circle cx="6.5" cy="17" r="2"></circle>
+                        <circle cx="17.5" cy="17" r="2"></circle>
+                        <path d="M12 8v2.5M10.4 12.2 7.8 15M13.6 12.2l2.6 2.8"></path>
+                      </svg>
                       <h4>${t("dao.empty_title")}</h4>
                       <p class="muted">${t("dao.empty_body")}</p>
                     </div>
@@ -818,6 +824,16 @@ export class DaoScreen extends LitElement {
       flex-direction: column;
       gap: 10px;
       margin: 12px 0;
+    }
+    .empty-mark {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 8px;
+      stroke: var(--color-accent);
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
     .card {
       display: block;

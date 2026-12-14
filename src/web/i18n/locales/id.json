@@ -443,5 +443,12 @@
   "sync.not_connected": "tidak terhubung",
   "flow.description": "Aktivitas sinkronisasi selama menit terakhir: unduhan jaringan di atas garis, dekripsi dan kerja Merkle di bawahnya, yang terbaru di sebelah kanan.",
   "flow.notes_rate": "⚙ {rate} catatan/dtk",
-  "request.qr_alt": "Permintaan pembayaran"
+  "request.qr_alt": "Permintaan pembayaran",
+  "wallet.section.summary": "Ringkasan",
+  "wallet.section.transactions": "Transaksi",
+  "wallet.section.tokens": "Token",
+  "wallet.section.more": "Lainnya",
+  "wallet.discreet_hide": "Sembunyikan saldo",
+  "wallet.discreet_show": "Tampilkan saldo",
+  "settings.theme_pro": "Pro — permukaan nila, aksen sian"
 }

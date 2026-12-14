@@ -443,5 +443,12 @@
   "sync.not_connected": "未連線",
   "flow.description": "近一分鐘的同步活動：橫線上方為網路下載，下方為解密與 Merkle 作業，右側為最新。",
   "flow.notes_rate": "⚙ {rate} notes/秒",
-  "request.qr_alt": "付款請求"
+  "request.qr_alt": "付款請求",
+  "wallet.section.summary": "概覽",
+  "wallet.section.transactions": "交易",
+  "wallet.section.tokens": "代幣",
+  "wallet.section.more": "更多",
+  "wallet.discreet_hide": "隱藏餘額",
+  "wallet.discreet_show": "顯示餘額",
+  "settings.theme_pro": "Pro — 靛藍色表面，青色強調"
 }

@@ -443,5 +443,12 @@
   "sync.not_connected": "ei yhteydessä",
   "flow.description": "Synkronointiaktiivisuus viimeisen minuutin ajalta: verkon lataus viivan yläpuolella, salauksen purku ja Merkle-työ sen alapuolella, uusin oikealla.",
   "flow.notes_rate": "⚙ {rate} noottia/s",
-  "request.qr_alt": "Maksupyyntö"
+  "request.qr_alt": "Maksupyyntö",
+  "wallet.section.summary": "Yhteenveto",
+  "wallet.section.transactions": "Tapahtumat",
+  "wallet.section.tokens": "Tokenit",
+  "wallet.section.more": "Lisää",
+  "wallet.discreet_hide": "Piilota saldo",
+  "wallet.discreet_show": "Näytä saldo",
+  "settings.theme_pro": "Pro — indigopinnat, syaaniaksentti"
 }

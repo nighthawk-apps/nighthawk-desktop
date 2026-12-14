@@ -443,5 +443,12 @@
   "sync.not_connected": "ไม่ได้เชื่อมต่อ",
   "flow.description": "กิจกรรมการซิงค์ในนาทีล่าสุด: การดาวน์โหลดเครือข่ายอยู่เหนือเส้น งานถอดรหัสและ Merkle อยู่ใต้เส้น ใหม่สุดอยู่ทางขวา",
   "flow.notes_rate": "⚙ {rate} โน้ต/วิ",
-  "request.qr_alt": "คำขอชำระเงิน"
+  "request.qr_alt": "คำขอชำระเงิน",
+  "wallet.section.summary": "สรุป",
+  "wallet.section.transactions": "รายการ",
+  "wallet.section.tokens": "โทเคน",
+  "wallet.section.more": "เพิ่มเติม",
+  "wallet.discreet_hide": "ซ่อนยอดคงเหลือ",
+  "wallet.discreet_show": "แสดงยอดคงเหลือ",
+  "settings.theme_pro": "Pro — พื้นผิวคราม เน้นสีฟ้าอมเขียว"
 }

@@ -443,5 +443,12 @@
   "sync.not_connected": "कनेक्ट नहीं",
   "flow.description": "पिछले एक मिनट की सिंक गतिविधि: रेखा के ऊपर नेटवर्क डाउनलोड, नीचे डिक्रिप्शन और Merkle का काम, सबसे नया दाईं ओर।",
   "flow.notes_rate": "⚙ {rate} नोट/से",
-  "request.qr_alt": "भुगतान अनुरोध"
+  "request.qr_alt": "भुगतान अनुरोध",
+  "wallet.section.summary": "सारांश",
+  "wallet.section.transactions": "लेनदेन",
+  "wallet.section.tokens": "टोकन",
+  "wallet.section.more": "अधिक",
+  "wallet.discreet_hide": "शेष छिपाएँ",
+  "wallet.discreet_show": "शेष दिखाएँ",
+  "settings.theme_pro": "Pro — नील सतहें, सियान उच्चारण"
 }

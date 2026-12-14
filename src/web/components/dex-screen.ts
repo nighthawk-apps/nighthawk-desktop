@@ -46,14 +46,59 @@ export class DexScreen extends LitElement {
       max-width: 36rem;
       line-height: 1.45;
     }
+    .empty {
+      max-width: 28rem;
+      margin: 48px auto;
+      text-align: center;
+    }
+    .mark {
+      width: 56px;
+      height: 56px;
+      stroke: var(--color-accent);
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    button {
+      margin-top: 16px;
+      border: none;
+      border-radius: var(--border-radius-md);
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font-family: inherit;
+      font-weight: 600;
+      padding: 12px 16px;
+      cursor: pointer;
+    }
   `;
 
   render() {
     void this.localeTick;
     return html`
-      <h2 class="screen-title">${t("nav.dex")}</h2>
-      <p class="subtitle">${t("common.coming_soon")}</p>
-      <p class="body">${t("dex.description")}</p>
+      <div class="empty">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 7h10"></path>
+          <path d="M13 4l4 3-4 3"></path>
+          <path d="M17 17H7"></path>
+          <path d="M11 14l-4 3 4 3"></path>
+        </svg>
+        <h2 class="screen-title">${t("nav.dex")}</h2>
+        <p class="subtitle">${t("common.coming_soon")}</p>
+        <p class="body">${t("dex.description")}</p>
+        <button
+          @click=${() =>
+            this.dispatchEvent(
+              new CustomEvent("tab-change", {
+                detail: "wallet",
+                bubbles: true,
+                composed: true,
+              }),
+            )}
+        >
+          ${t("nav.wallet")}
+        </button>
+      </div>
     `;
   }
 }

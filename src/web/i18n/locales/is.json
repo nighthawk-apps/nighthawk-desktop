@@ -443,5 +443,12 @@
   "sync.not_connected": "ekki tengt",
   "flow.description": "Virkni samstillingar síðustu mínútu: niðurhal af neti ofan línunnar, afkóðun og Merkle-vinna neðan hennar, nýjast til hægri.",
   "flow.notes_rate": "⚙ {rate} nótur/s",
-  "request.qr_alt": "Greiðslubeiðni"
+  "request.qr_alt": "Greiðslubeiðni",
+  "wallet.section.summary": "Yfirlit",
+  "wallet.section.transactions": "Færslur",
+  "wallet.section.tokens": "Tákn",
+  "wallet.section.more": "Meira",
+  "wallet.discreet_hide": "Fela inneign",
+  "wallet.discreet_show": "Sýna inneign",
+  "settings.theme_pro": "Pro — indigó fletir, blágræn áhersla"
 }

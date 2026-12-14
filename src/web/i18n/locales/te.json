@@ -443,5 +443,12 @@
   "sync.not_connected": "కనెక్ట్ కాలేదు",
   "flow.description": "గత నిమిషంలో సింక్ కార్యకలాపం: రేఖకు పైన నెట్‌వర్క్ డౌన్‌లోడ్, దాని కింద డిక్రిప్షన్ మరియు Merkle పని, కుడివైపు సరికొత్తది.",
   "flow.notes_rate": "⚙ {rate} నోట్స్/సె",
-  "request.qr_alt": "చెల్లింపు అభ్యర్థన"
+  "request.qr_alt": "చెల్లింపు అభ్యర్థన",
+  "wallet.section.summary": "సారాంశం",
+  "wallet.section.transactions": "లావాదేవీలు",
+  "wallet.section.tokens": "టోకెన్లు",
+  "wallet.section.more": "మరిన్ని",
+  "wallet.discreet_hide": "నిల్వ దాచు",
+  "wallet.discreet_show": "నిల్వ చూపు",
+  "settings.theme_pro": "Pro — నీలి ఉపరితలాలు, సయాన్ నొక్కు"
 }

@@ -39,6 +39,8 @@ function lwdPresetId(url: string): string {
 export class SettingsScreen extends LitElement {
   /** When opened from chat chrome, show "Chat Settings" as the screen title. */
   @property({ type: String }) screenTitle = "Settings";
+  /** Rail Settings is the app. Wallet → More is backup and profiles. */
+  @property() scope: "app" | "wallet" = "app";
   @state() private prefs: Prefs | null = null;
   @state() private backup: string[] = [];
   @state() private backupCopied = false;
@@ -58,6 +60,9 @@ export class SettingsScreen extends LitElement {
     :host {
       display: block;
       padding: 20px;
+    }
+    [hidden] {
+      display: none !important;
     }
     .card {
       background: var(--color-charcoal-raised);
@@ -407,11 +412,22 @@ export class SettingsScreen extends LitElement {
     }
   }
 
+  private openWalletMore() {
+    this.dispatchEvent(
+      new CustomEvent("open-wallet-more", { bubbles: true, composed: true }),
+    );
+  }
+
   render() {
     const p = this.prefs;
     if (!p) return html`<p>${t("common.loading")}</p>`;
     return html`
-      <h2 class="screen-title">${this.screenTitle === "Settings" ? t("nav.settings") : this.screenTitle}</h2>
+      <h2 class="screen-title">${this.scope === "wallet"
+        ? t("wallet.section.more")
+        : this.screenTitle === "Settings"
+          ? t("nav.settings")
+          : this.screenTitle}</h2>
+      <div ?hidden=${this.scope !== "app"}>
       <div class="card">
         <h3>${t("settings.display")}</h3>
         <label>${t("settings.language")}</label>
@@ -440,6 +456,7 @@ export class SettingsScreen extends LitElement {
           <option value="cyberpunk">${t("settings.theme_cyberpunk")}</option>
           <option value="stealth">${t("settings.theme_stealth")}</option>
           <option value="midnight">${t("settings.theme_midnight")}</option>
+          <option value="pro">${t("settings.theme_pro")}</option>
           <option value="light">${t("settings.theme_light")}</option>
           <option value="paper">${t("settings.theme_paper")}</option>
         </select>
@@ -471,6 +488,18 @@ export class SettingsScreen extends LitElement {
         <h3>${t("settings.security_heading")}</h3>
         <p>${t("settings.security_notice")}</p>
       </div>
+        <div class="card">
+          <h3>${t("settings.wallets_heading")}</h3>
+          <div class="row">
+            <button @click=${this.openWalletMore}>${t("settings.show_seed_backup")}</button>
+            <button class="secondary" @click=${this.openWalletMore}>
+              ${t("settings.wallets_heading")}
+            </button>
+          </div>
+        </div>
+      </div>
+      ${this.scope === "wallet"
+        ? html`
       <div class="card">
         <h3>${t("settings.backup_heading")}</h3>
         <div class="row">
@@ -574,7 +603,9 @@ export class SettingsScreen extends LitElement {
           </button>
         </div>
       </div>
-
+        `
+        : null}
+      <div ?hidden=${this.scope !== "app"}>
       <div class="card">
         <h3>${t("network.label")}</h3>
         <h4>${t("settings.server_heading")}</h4>
@@ -729,6 +760,7 @@ export class SettingsScreen extends LitElement {
         <h3>${t("nav.about")}</h3>
         ${this.appVersion ? html`<p class="status">${this.appVersion}</p>` : null}
         <p style="white-space: pre-line">${t("settings.about_line")}</p>
+      </div>
       </div>
       ${this.message ? html`<p class="msg">${this.message}</p>` : null}
       ${this.error ? html`<p class="err">${this.error}</p>` : null}

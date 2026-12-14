@@ -2,18 +2,37 @@ import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { api, formatInvokeError } from "../lib/api";
 import { formatLightSyncBanner } from "../lib/sync-label";
+import {
+  DEFAULT_SHELL,
+  SHELL_STORAGE_KEY,
+  bindShellLifecycle,
+  formatShellHash,
+  isAppTab,
+  isTransferSection,
+  isWalletSection,
+  resolveShell,
+  serializeShell,
+  type ShellState,
+  type WalletSection,
+} from "../lib/shell-session";
 import { t } from "../i18n";
 import "./onboarding-flow";
 
+function readInitialShell(): ShellState {
+  try {
+    const hash = typeof location === "undefined" ? "" : location.hash;
+    const stored =
+      typeof localStorage === "undefined" ? null : localStorage.getItem(SHELL_STORAGE_KEY);
+    return resolveShell(hash, stored);
+  } catch {
+    return DEFAULT_SHELL;
+  }
+}
+
 @customElement("main-app")
 export class MainApp extends LitElement {
-  @state() private phase:
-    | "loading"
-    | "onboarding"
-    | "unlock-error"
-    | "ready" = "loading";
-  @state() private activeTab = "chat";
-  @state() private transferTab: "request" | "receive" | "send" = "receive";
+  @state() private phase: "loading" | "onboarding" | "unlock-error" | "ready" = "loading";
+  @state() private shell: ShellState = readInitialShell();
   @state() private settingsMode: "settings" | "chat" = "settings";
   @state() private network = "testnet";
   @state() private sync = "";
@@ -22,6 +41,7 @@ export class MainApp extends LitElement {
   @state() private screensReady = false;
   @state() private localeTick = 0;
   private syncTimer?: number;
+  private unbindShell?: () => void;
   private onLocale = () => {
     this.localeTick++;
   };
@@ -51,6 +71,14 @@ export class MainApp extends LitElement {
       flex: 1;
       min-width: 0;
       min-height: 0;
+      position: relative;
+      z-index: 1;
+      background-color: var(--color-moonlit, #0e1012);
+      background-image: var(--shell-wallpaper, none);
+      background-repeat: no-repeat;
+      background-position: left top;
+      background-size: cover;
+      box-shadow: -20px 0 80px rgba(0, 0, 0, 0.45);
     }
     main {
       flex: 1;
@@ -91,6 +119,16 @@ export class MainApp extends LitElement {
   async connectedCallback() {
     super.connectedCallback();
     window.addEventListener("nh-locale-changed", this.onLocale);
+    this.unbindShell = bindShellLifecycle({
+      onFlush: () => this.persistShell(),
+      onResume: () => {
+        this.shell = readInitialShell();
+      },
+      onHash: () => {
+        this.shell = readInitialShell();
+      },
+    });
+    this.persistShell();
     this.phase = "loading";
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     let exists = false;
@@ -119,10 +157,22 @@ export class MainApp extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    this.unbindShell?.();
+    this.unbindShell = undefined;
     window.removeEventListener("nh-locale-changed", this.onLocale);
     if (this.syncTimer) {
       window.clearInterval(this.syncTimer);
       this.syncTimer = undefined;
+    }
+  }
+
+  private persistShell() {
+    try {
+      localStorage.setItem(SHELL_STORAGE_KEY, serializeShell(this.shell));
+      const next = formatShellHash(this.shell);
+      if (location.hash !== next) history.replaceState(null, "", next);
+    } catch {
+      /* A locked-down webview can block storage; the open tab still works in memory. */
     }
   }
 
@@ -136,9 +186,7 @@ export class MainApp extends LitElement {
     try {
       const snap = await api.walletLightSync();
       this.sync = formatLightSyncBanner(snap);
-      window.dispatchEvent(
-        new CustomEvent("nighthawk-sync-updated", { detail: snap }),
-      );
+      window.dispatchEvent(new CustomEvent("nighthawk-sync-updated", { detail: snap }));
     } catch {
       /* ignore transient background sync poll errors */
     }
@@ -165,6 +213,8 @@ export class MainApp extends LitElement {
     await Promise.all([
       import("./app-nav"),
       import("./status-banner"),
+      import("./wallet-chrome"),
+      import("./wallet-switcher"),
       import("./wallet-screen"),
       import("./transfer-flow"),
       import("./chat-screen"),
@@ -178,15 +228,80 @@ export class MainApp extends LitElement {
 
   private openSettings(mode: "settings" | "chat" = "settings") {
     this.settingsMode = mode;
-    this.activeTab = "settings";
+    this.shell = { ...this.shell, tab: "settings" };
+    this.persistShell();
+  }
+
+  private onTabChange = (e: CustomEvent<string>) => {
+    const tab = e.detail;
+    if (typeof tab !== "string" || !isAppTab(tab)) return;
+    if (tab === "settings") this.settingsMode = "settings";
+    this.shell = { ...this.shell, tab };
+    this.persistShell();
+  };
+
+  private onSectionChange = (e: CustomEvent<WalletSection>) => {
+    const section = e.detail;
+    if (typeof section !== "string" || !isWalletSection(section)) return;
+    this.shell = { ...this.shell, tab: "wallet", section };
+    this.persistShell();
+  };
+
+  private onOpenTransfer = (e: CustomEvent<"request" | "receive" | "send">) => {
+    const section = e.detail;
+    if (section !== "request" && section !== "receive" && section !== "send") return;
+    this.shell = { ...this.shell, tab: "wallet", section };
+    this.persistShell();
+  };
+
+  private onOpenWalletMore = () => {
+    this.shell = { ...this.shell, tab: "wallet", section: "more" };
+    this.persistShell();
+  };
+
+  private onDiscreetChange = (e: CustomEvent<boolean>) => {
+    if (typeof e.detail !== "boolean") return;
+    this.shell = { ...this.shell, discreet: e.detail };
+    this.persistShell();
+  };
+
+  private onPrefsChanged = async () => {
+    const p = await api.getPrefs();
+    this.network = p.network;
+    const st = await api.appStatus().catch(() => null);
+    if (st && !st.walletOpen && (await api.walletExists().catch(() => false))) {
+      await api.openWallet().catch(() => undefined);
+    }
+  };
+
+  private walletBody() {
+    const section = this.shell.section;
+    if (isTransferSection(section)) {
+      return html`<transfer-flow ?embedded=${true} .initialTab=${section}></transfer-flow>`;
+    }
+    if (section === "more") {
+      return html`
+        <wallet-screen view="more" ?discreet=${this.shell.discreet}></wallet-screen>
+        <settings-screen
+          scope="wallet"
+          @prefs-changed=${this.onPrefsChanged}
+        ></settings-screen>
+      `;
+    }
+    const view = section === "transactions" || section === "tokens" ? section : "summary";
+    return html`<wallet-screen
+      view=${view}
+      ?discreet=${this.shell.discreet}
+      @sync-update=${(e: CustomEvent) => (this.sync = e.detail)}
+    ></wallet-screen>`;
   }
 
   private otherContent() {
-    switch (this.activeTab) {
+    switch (this.shell.tab) {
       case "chat":
         return null;
-      case "transfer":
-        return html`<transfer-flow .initialTab=${this.transferTab}></transfer-flow>`;
+      case "wallet":
+        return this.walletBody();
       case "dex":
         return html`<dex-screen></dex-screen>`;
       case "dao":
@@ -197,26 +312,12 @@ export class MainApp extends LitElement {
         ></mine-screen>`;
       case "settings":
         return html`<settings-screen
-          .screenTitle=${this.settingsMode === "chat"
-            ? t("chat.settings")
-            : t("nav.settings")}
-          @prefs-changed=${async () => {
-            const p = await api.getPrefs();
-            this.network = p.network;
-            const st = await api.appStatus().catch(() => null);
-            if (st && !st.walletOpen && (await api.walletExists().catch(() => false))) {
-              await api.openWallet().catch(() => undefined);
-            }
-          }}
+          scope="app"
+          .screenTitle=${this.settingsMode === "chat" ? t("chat.settings") : t("nav.settings")}
+          @prefs-changed=${this.onPrefsChanged}
         ></settings-screen>`;
       default:
-        return html`<wallet-screen
-          @sync-update=${(e: CustomEvent) => (this.sync = e.detail)}
-          @open-transfer=${(e: CustomEvent<"request" | "receive" | "send">) => {
-            this.transferTab = e.detail;
-            this.activeTab = "transfer";
-          }}
-        ></wallet-screen>`;
+        return this.walletBody();
     }
   }
 
@@ -253,32 +354,36 @@ export class MainApp extends LitElement {
     if (!this.screensReady) {
       return html`<div class="center">${t("common.loading_wallet")}</div>`;
     }
+    const onWallet = this.shell.tab === "wallet";
     return html`
-      <div class="shell">
-        <app-nav
-          active=${this.activeTab === "transfer" ? "wallet" : this.activeTab}
-          @tab-change=${(e: CustomEvent) => {
-            const tab = e.detail as string;
-            this.activeTab = tab;
-            if (tab === "settings") {
-              this.settingsMode = "settings";
-            }
-          }}
-        ></app-nav>
+      <div
+        class="shell"
+        @tab-change=${this.onTabChange}
+        @section-change=${this.onSectionChange}
+        @open-transfer=${this.onOpenTransfer}
+        @open-wallet-more=${this.onOpenWalletMore}
+        @discreet-change=${this.onDiscreetChange}
+      >
+        <app-nav active=${onWallet ? "wallet" : this.shell.tab}></app-nav>
+        ${onWallet ? html`<wallet-switcher></wallet-switcher>` : null}
         <div class="pane">
-          <status-banner
-            network=${this.network}
-            sync=${this.sync}
-            mining=${this.mining}
-          ></status-banner>
+          ${onWallet
+            ? html`<wallet-chrome
+                network=${this.network}
+                sync=${this.sync}
+                mining=${this.mining}
+                section=${this.shell.section}
+                ?discreet=${this.shell.discreet}
+              ></wallet-chrome>`
+            : html`<status-banner
+                network=${this.network}
+                sync=${this.sync}
+                mining=${this.mining}
+              ></status-banner>`}
           <main>
             <chat-screen
-              ?hidden=${this.activeTab !== "chat"}
+              ?hidden=${this.shell.tab !== "chat"}
               @open-chat-settings=${() => this.openSettings("chat")}
-              @open-transfer=${(e: CustomEvent<"request" | "receive" | "send">) => {
-                this.transferTab = e.detail;
-                this.activeTab = "transfer";
-              }}
             ></chat-screen>
             ${this.otherContent()}
           </main>

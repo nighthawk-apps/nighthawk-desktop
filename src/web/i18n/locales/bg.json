@@ -443,5 +443,12 @@
   "sync.not_connected": "няма връзка",
   "flow.description": "Активност на синхронизацията за последната минута: изтегляне от мрежата над линията, декриптиране и работа по Merkle под нея, най-новото вдясно.",
   "flow.notes_rate": "⚙ {rate} бележки/с",
-  "request.qr_alt": "Заявка за плащане"
+  "request.qr_alt": "Заявка за плащане",
+  "wallet.section.summary": "Обобщение",
+  "wallet.section.transactions": "Трансакции",
+  "wallet.section.tokens": "Токени",
+  "wallet.section.more": "Още",
+  "wallet.discreet_hide": "Скрий баланса",
+  "wallet.discreet_show": "Покажи баланса",
+  "settings.theme_pro": "Pro — индиго повърхности, циан акцент"
 }

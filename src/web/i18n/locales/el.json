@@ -443,5 +443,12 @@
   "sync.not_connected": "χωρίς σύνδεση",
   "flow.description": "Δραστηριότητα συγχρονισμού το τελευταίο λεπτό: λήψη δικτύου πάνω από τη γραμμή, αποκρυπτογράφηση και εργασία Merkle κάτω από αυτή, το νεότερο δεξιά.",
   "flow.notes_rate": "⚙ {rate} σημειώσεις/s",
-  "request.qr_alt": "Αίτημα πληρωμής"
+  "request.qr_alt": "Αίτημα πληρωμής",
+  "wallet.section.summary": "Σύνοψη",
+  "wallet.section.transactions": "Συναλλαγές",
+  "wallet.section.tokens": "Νομίσματα",
+  "wallet.section.more": "Περισσότερα",
+  "wallet.discreet_hide": "Απόκρυψη υπολοίπου",
+  "wallet.discreet_show": "Εμφάνιση υπολοίπου",
+  "settings.theme_pro": "Pro — λουλακί επιφάνειες, κυανή έμφαση"
 }

@@ -1,4 +1,4 @@
-export type NighthawkTheme = "stealth" | "light" | "paper" | "midnight" | "cyberpunk";
+export type NighthawkTheme = "stealth" | "light" | "paper" | "midnight" | "cyberpunk" | "pro";
 
 const STORAGE_KEY = "nighthawk-theme";
 
@@ -8,7 +8,8 @@ export function normalizeTheme(stored: string | null): NighthawkTheme {
     stored === "light" ||
     stored === "paper" ||
     stored === "midnight" ||
-    stored === "cyberpunk"
+    stored === "cyberpunk" ||
+    stored === "pro"
   ) {
     return stored;
   }

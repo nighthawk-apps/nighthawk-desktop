@@ -443,5 +443,12 @@
   "sync.not_connected": "غير متصل",
   "flow.description": "نشاط المزامنة خلال الدقيقة الأخيرة: تنزيل الشبكة فوق الخط، وفك التشفير وعمل Merkle تحته، والأحدث على اليمين.",
   "flow.notes_rate": "⚙ {rate} ملاحظات/ث",
-  "request.qr_alt": "طلب دفع"
+  "request.qr_alt": "طلب دفع",
+  "wallet.section.summary": "ملخص",
+  "wallet.section.transactions": "المعاملات",
+  "wallet.section.tokens": "الرموز",
+  "wallet.section.more": "المزيد",
+  "wallet.discreet_hide": "إخفاء الرصيد",
+  "wallet.discreet_show": "إظهار الرصيد",
+  "settings.theme_pro": "Pro — أسطح نيلي، تمييز سماوي"
 }

@@ -443,5 +443,12 @@
   "sync.not_connected": "sin conexión",
   "flow.description": "Actividad de sincronización del último minuto: descarga de red por encima de la línea, descifrado y trabajo Merkle por debajo, lo más reciente a la derecha.",
   "flow.notes_rate": "⚙ {rate} notas/s",
-  "request.qr_alt": "Solicitud de pago"
+  "request.qr_alt": "Solicitud de pago",
+  "wallet.section.summary": "Resumen",
+  "wallet.section.transactions": "Transacciones",
+  "wallet.section.tokens": "Fichas",
+  "wallet.section.more": "Más",
+  "wallet.discreet_hide": "Ocultar saldo",
+  "wallet.discreet_show": "Mostrar saldo",
+  "settings.theme_pro": "Pro — superficies índigo, acento cian"
 }

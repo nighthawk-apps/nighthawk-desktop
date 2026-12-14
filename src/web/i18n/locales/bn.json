@@ -443,5 +443,12 @@
   "sync.not_connected": "সংযুক্ত নয়",
   "flow.description": "গত এক মিনিটের সিঙ্ক কার্যকলাপ: রেখার উপরে নেটওয়ার্ক ডাউনলোড, নিচে ডিক্রিপশন ও Merkle-এর কাজ, ডানদিকে নতুনতম।",
   "flow.notes_rate": "⚙ {rate} নোট/সে",
-  "request.qr_alt": "পেমেন্ট অনুরোধ"
+  "request.qr_alt": "পেমেন্ট অনুরোধ",
+  "wallet.section.summary": "সারাংশ",
+  "wallet.section.transactions": "লেনদেন",
+  "wallet.section.tokens": "টোকেন",
+  "wallet.section.more": "আরও",
+  "wallet.discreet_hide": "ব্যালেন্স লুকান",
+  "wallet.discreet_show": "ব্যালেন্স দেখান",
+  "settings.theme_pro": "Pro — নীল পৃষ্ঠ, সায়ান অ্যাকসেন্ট"
 }

@@ -443,5 +443,12 @@
   "sync.not_connected": "not connected",
   "flow.description": "Sync activity over the last minute: network download above the line, decryption and Merkle work below it, newest on the right.",
   "flow.notes_rate": "⚙ {rate} notes/s",
-  "request.qr_alt": "Payment request"
+  "request.qr_alt": "Payment request",
+  "wallet.section.summary": "Summary",
+  "wallet.section.transactions": "Transactions",
+  "wallet.section.tokens": "Tokens",
+  "wallet.section.more": "More",
+  "wallet.discreet_hide": "Hide balance",
+  "wallet.discreet_show": "Show balance",
+  "settings.theme_pro": "Pro — indigo surfaces, cyan accent"
 }

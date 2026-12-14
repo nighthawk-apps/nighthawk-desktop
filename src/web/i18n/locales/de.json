@@ -443,5 +443,12 @@
   "sync.not_connected": "nicht verbunden",
   "flow.description": "Sync-Aktivität der letzten Minute: Netzwerk-Download über der Linie, Entschlüsselung und Merkle-Arbeit darunter, das Neueste rechts.",
   "flow.notes_rate": "⚙ {rate} Notes/s",
-  "request.qr_alt": "Zahlungsanforderung"
+  "request.qr_alt": "Zahlungsanforderung",
+  "wallet.section.summary": "Übersicht",
+  "wallet.section.transactions": "Transaktionen",
+  "wallet.section.tokens": "Werte",
+  "wallet.section.more": "Mehr",
+  "wallet.discreet_hide": "Guthaben ausblenden",
+  "wallet.discreet_show": "Guthaben anzeigen",
+  "settings.theme_pro": "Pro — indigofarbene Flächen, Cyan-Akzent"
 }

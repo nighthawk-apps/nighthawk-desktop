@@ -10,6 +10,8 @@ type TransferTab = "request" | "receive" | "send";
 @customElement("transfer-flow")
 export class TransferFlow extends LitElement {
   @property({ attribute: false }) initialTab: TransferTab = "receive";
+  /** Wallet chrome owns the tabs, so this instance only draws the body. */
+  @property({ type: Boolean }) embedded = false;
   @state() private tab: TransferTab = "receive";
   @state() private localeTick = 0;
 
@@ -19,6 +21,7 @@ export class TransferFlow extends LitElement {
 
   override connectedCallback() {
     super.connectedCallback();
+    this.tab = this.initialTab;
     window.addEventListener("nh-locale-changed", this.onLocale);
   }
 
@@ -66,14 +69,16 @@ export class TransferFlow extends LitElement {
 
   render() {
     void this.localeTick;
-    // Wallet hub order: Request → Receive → Send
+    // Wallet hub order: Send → Receive → Request. Chrome hides this row.
     return html`
-      <div class="tabs">
+      ${this.embedded
+        ? null
+        : html`<div class="tabs">
         <button
-          class=${this.tab === "request" ? "active" : ""}
-          @click=${() => (this.tab = "request")}
+          class=${this.tab === "send" ? "active" : ""}
+          @click=${() => (this.tab = "send")}
         >
-          ${t("nav.request")}
+          ${t("nav.send")}
         </button>
         <button
           class=${this.tab === "receive" ? "active" : ""}
@@ -82,12 +87,12 @@ export class TransferFlow extends LitElement {
           ${t("nav.receive")}
         </button>
         <button
-          class=${this.tab === "send" ? "active" : ""}
-          @click=${() => (this.tab = "send")}
+          class=${this.tab === "request" ? "active" : ""}
+          @click=${() => (this.tab = "request")}
         >
-          ${t("nav.send")}
+          ${t("nav.request")}
         </button>
-      </div>
+      </div>`}
       ${this.tab === "send"
         ? html`<send-flow></send-flow>`
         : this.tab === "request"

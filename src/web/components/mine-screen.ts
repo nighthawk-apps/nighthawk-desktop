@@ -72,7 +72,21 @@ export class MineScreen extends LitElement {
     .addr {
       word-break: break-all;
       color: var(--color-accent-muted);
+      font-family: var(--font-family-mono);
       font-size: var(--font-size-sm);
+    }
+    .empty {
+      max-width: 36rem;
+      margin-bottom: 8px;
+    }
+    .mark {
+      width: 48px;
+      height: 48px;
+      stroke: var(--color-accent);
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
     .row {
       display: flex;
@@ -224,8 +238,17 @@ export class MineScreen extends LitElement {
     const hs =
       s?.hashrateHs != null ? `${(s.hashrateHs / 1000).toFixed(2)} kH/s` : "—";
     return html`
-      <div class="hero">${t("mine.title")}</div>
-      <p class="sub">${t("mine.subtitle")}</p>
+      ${s?.running
+        ? html`<div class="hero">${t("mine.title")}</div>
+            <p class="sub">${t("mine.subtitle")}</p>`
+        : html`<div class="empty">
+            <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 4l6 6-8 8H6v-6z"></path>
+              <path d="M4 20h16"></path>
+            </svg>
+            <h2 class="hero">${t("mine.stopped")}</h2>
+            <p class="sub">${t("mine.subtitle")}</p>
+          </div>`}
       <div class="card">
         <div>
           ${t("mine.status_label")}

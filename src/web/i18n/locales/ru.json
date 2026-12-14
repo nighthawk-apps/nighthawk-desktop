@@ -443,5 +443,12 @@
   "sync.not_connected": "не подключено",
   "flow.description": "Активность синхронизации за последнюю минуту: над чертой — загрузка из сети, под ней — расшифровка и работа Merkle, справа новее.",
   "flow.notes_rate": "⚙ {rate} заметок/с",
-  "request.qr_alt": "Запрос платежа"
+  "request.qr_alt": "Запрос платежа",
+  "wallet.section.summary": "Обзор",
+  "wallet.section.transactions": "Транзакции",
+  "wallet.section.tokens": "Токены",
+  "wallet.section.more": "Ещё",
+  "wallet.discreet_hide": "Скрыть баланс",
+  "wallet.discreet_show": "Показать баланс",
+  "settings.theme_pro": "Pro — индиго поверхности, циан акцент"
 }

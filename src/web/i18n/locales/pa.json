@@ -443,5 +443,12 @@
   "sync.not_connected": "ਜੁੜਿਆ ਨਹੀਂ",
   "flow.description": "ਪਿਛਲੇ ਮਿੰਟ ਦੀ ਸਿੰਕ ਗਤੀਵਿਧੀ: ਲਾਈਨ ਉੱਪਰ ਨੈੱਟਵਰਕ ਡਾਊਨਲੋਡ, ਹੇਠਾਂ ਡਿਕ੍ਰਿਪਸ਼ਨ ਅਤੇ Merkle ਦਾ ਕੰਮ, ਸੱਜੇ ਪਾਸੇ ਸਭ ਤੋਂ ਨਵਾਂ।",
   "flow.notes_rate": "⚙ {rate} ਨੋਟ/ਸ",
-  "request.qr_alt": "ਭੁਗਤਾਨ ਬੇਨਤੀ"
+  "request.qr_alt": "ਭੁਗਤਾਨ ਬੇਨਤੀ",
+  "wallet.section.summary": "ਸਾਰ",
+  "wallet.section.transactions": "ਲੈਣ-ਦੇਣ",
+  "wallet.section.tokens": "ਟੋਕਨ",
+  "wallet.section.more": "ਹੋਰ",
+  "wallet.discreet_hide": "ਬਕਾਇਆ ਲੁਕਾਓ",
+  "wallet.discreet_show": "ਬਕਾਇਆ ਵਿਖਾਓ",
+  "settings.theme_pro": "Pro — ਨੀਲੀਆਂ ਸਤਹਾਂ, ਸਿਆਨ ਜ਼ੋਰ"
 }

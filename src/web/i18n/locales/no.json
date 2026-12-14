@@ -443,5 +443,12 @@
   "sync.not_connected": "ikke tilkoblet",
   "flow.description": "Synkaktivitet det siste minuttet: nettverksnedlasting over linjen, dekryptering og Merkle-arbeid under, nyest til høyre.",
   "flow.notes_rate": "⚙ {rate} notater/s",
-  "request.qr_alt": "Betalingsforespørsel"
+  "request.qr_alt": "Betalingsforespørsel",
+  "wallet.section.summary": "Oversikt",
+  "wallet.section.transactions": "Transaksjoner",
+  "wallet.section.tokens": "Polett",
+  "wallet.section.more": "Mer",
+  "wallet.discreet_hide": "Skjul saldo",
+  "wallet.discreet_show": "Vis saldo",
+  "settings.theme_pro": "Pro — indigoflater, cyan aksent"
 }

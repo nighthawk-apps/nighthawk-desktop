@@ -282,8 +282,60 @@
   --color-flow-omr: #9A5B12;
 }
 
-/* Cyberpunk: wallpaper scaled until it covers the window, pinned at the top-left
-   so the NIGHTHAWK title stays in frame.
+/* Pro: indigo surfaces for long sessions, with the Nighthawk cyan accent.
+   Distinct from cyberpunk and from a Cardano palette. */
+[data-theme="pro"] {
+  --color-moonlit: #121326;
+  --color-charcoal-deep: #0e101c;
+  --color-charcoal-raised: #1b1d36;
+  --color-elevated: #242647;
+  --color-steel-border: #3c3f62;
+  --color-steel-border-muted: #2e3154;
+  --color-accent: #5e9baf;
+  --color-accent-pressed: #4f8799;
+  --color-accent-deep: #3f6f80;
+  --color-accent-muted: #8ec4d4;
+  --color-on-accent: #081018;
+  --color-secondary-fill: #242647;
+  --color-secondary-fill-highlight: #2e3154;
+  --color-ink-panel: #16182e;
+  --color-ink-panel-lift: #1e2040;
+  --color-text-header: #f3f5ff;
+  --color-text-body: #d5d8ee;
+  --color-text-muted: #9aa0c3;
+  --color-navigation-muted: #c5c9e6;
+  --color-track-muted: #2e3154;
+  --color-callout-fill: #1e2040;
+  --color-callout-on: #e6e8f8;
+  --color-accent-subtle-container: #16303c;
+  --color-dangerous: #cf6679;
+  --color-on-dangerous: #1c1b1f;
+  --color-dangerous-banner-bg: #3a2228;
+  --color-dangerous-banner-fg: #f0c8d0;
+  --color-overlay: rgba(8, 8, 20, 0.55);
+  --color-highlight: rgba(94, 155, 175, 0.18);
+  --color-status-ok: #3ddc97;
+  --color-status-warn: #ffb340;
+  --color-status-info: #7aa3f3;
+  --color-row-hover: rgba(255, 255, 255, 0.06);
+  --font-family-display: "Outfit", system-ui, sans-serif;
+  --font-family-base: "Source Sans 3", system-ui, sans-serif;
+  --color-flow-network: #5e9baf;
+  --color-flow-decrypt: #b48ead;
+  --color-flow-tree: #7fc4a0;
+  --color-flow-omr: #e6c07b;
+  --chat-nick-0: #8ec4d4;
+  --chat-nick-1: #8eb4f0;
+  --chat-nick-2: #b7a6f5;
+  --chat-nick-3: #7fc4a0;
+  --chat-nick-4: #c5c9e6;
+  --chat-nick-5: #e09ab8;
+  --chat-nick-6: #5e9baf;
+  --chat-nick-7: #d5d8ee;
+}
+
+/* Cyberpunk: wallpaper is scoped to the content pane via --shell-wallpaper.
+   The rail and header stay on solid panels, so the wordmark does not pad the rail.
    Panels stay dark enough that Chat, Wallet, and Settings stay readable. */
 [data-theme="cyberpunk"] {
   --color-moonlit: rgba(5, 8, 16, 0.72);
@@ -319,6 +371,9 @@
   --color-flow-decrypt: #C94BB8;
   --color-flow-tree: #39FF88;
   --color-flow-omr: #FFD6F6;
+  --shell-wallpaper:
+    linear-gradient(rgba(5, 6, 10, 0.5), rgba(5, 6, 10, 0.5)),
+    url("../assets/cyberpunk-bg.jpg");
 }
 
 *, *::before, *::after {
@@ -353,13 +408,7 @@ body {
 
 [data-theme="cyberpunk"] body {
   background-color: #05060a;
-  background-image:
-    linear-gradient(rgba(5, 6, 10, 0.5), rgba(5, 6, 10, 0.5)),
-    url("../assets/cyberpunk-bg.jpg");
-  background-repeat: no-repeat;
-  background-position: left top, left top;
-  background-size: cover, cover;
-  background-attachment: fixed;
+  background-image: none;
 }
 
 h1, h2, h3, h4, h5, h6 {

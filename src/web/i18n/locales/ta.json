@@ -443,5 +443,12 @@
   "sync.not_connected": "இணைக்கப்படவில்லை",
   "flow.description": "கடந்த ஒரு நிமிட ஒத்திசைவு செயல்பாடு: கோட்டுக்கு மேல் நெட்வொர்க் பதிவிறக்கம், கீழே மறைவிலக்கமும் Merkle வேலையும், வலதுபுறம் சமீபத்தியது.",
   "flow.notes_rate": "⚙ {rate} நோட்டுகள்/வி",
-  "request.qr_alt": "கட்டணக் கோரிக்கை"
+  "request.qr_alt": "கட்டணக் கோரிக்கை",
+  "wallet.section.summary": "சுருக்கம்",
+  "wallet.section.transactions": "பரிவர்த்தனைகள்",
+  "wallet.section.tokens": "டோக்கன்கள்",
+  "wallet.section.more": "மேலும்",
+  "wallet.discreet_hide": "இருப்பு மறை",
+  "wallet.discreet_show": "இருப்பு காட்டு",
+  "settings.theme_pro": "Pro — இண்டிகோ மேற்பரப்பு, சியான் வலியுறுத்தல்"
 }
