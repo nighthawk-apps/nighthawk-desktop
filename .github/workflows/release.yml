@@ -165,14 +165,26 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_SIGNING_IDENTITY || '' }}
           APPLE_CERTIFICATE: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE || '' }}
           APPLE_CERTIFICATE_PASSWORD: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
-        run: pnpm tauri build --target aarch64-apple-darwin --bundles app,dmg
+        run: |
+          # Tauri runs `security import` whenever APPLE_CERTIFICATE exists, even empty,
+          # so adhoc builds must not define these at all.
+          for v in APPLE_SIGNING_IDENTITY APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
+          pnpm tauri build --target aarch64-apple-darwin --bundles app,dmg
       - name: Build macOS Universal (.dmg)
         env:
           CI: "true"
           APPLE_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_SIGNING_IDENTITY || '' }}
           APPLE_CERTIFICATE: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE || '' }}
           APPLE_CERTIFICATE_PASSWORD: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
-        run: pnpm tauri build --target universal-apple-darwin --bundles app,dmg
+        run: |
+          # Tauri runs `security import` whenever APPLE_CERTIFICATE exists, even empty,
+          # so adhoc builds must not define these at all.
+          for v in APPLE_SIGNING_IDENTITY APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
+          pnpm tauri build --target universal-apple-darwin --bundles app,dmg
       # Tauri's bundler re-signs sidecars with the app entitlements, so allow-jit
       # cannot be limited to xmrig at bundle time. After both bundles exist:
       # sign xmrig with Entitlements-xmrig.plist, re-seal the .app without
