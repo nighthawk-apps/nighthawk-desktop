@@ -99,6 +99,12 @@ jobs:
     runs-on: macos-15
     permissions:
       contents: read
+    env:
+      # Developer ID signing and notarization are opt-in: set the repository
+      # variable MACOS_SIGNING=developer-id once APPLE_CERTIFICATE holds a valid
+      # base64 Developer ID Application .p12. Otherwise the bundles are re-sealed
+      # ad hoc, as the 3.3.x DMGs shipped.
+      MACOS_SIGNING: ${{ vars.MACOS_SIGNING == 'developer-id' && 'developer-id' || 'adhoc' }}
     steps:
       - uses: actions/checkout@v4
       - name: Checkout Blackhawk UniFFI core
@@ -149,34 +155,43 @@ jobs:
       - name: Build macOS Apple Silicon (.dmg)
         env:
           CI: "true"
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-        run: pnpm tauri build --target aarch64-apple-darwin --bundles dmg
+          APPLE_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_CERTIFICATE: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+        run: pnpm tauri build --target aarch64-apple-darwin --bundles app,dmg
       - name: Build macOS Universal (.dmg)
         env:
           CI: "true"
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-        run: pnpm tauri build --target universal-apple-darwin --bundles dmg
+          APPLE_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_CERTIFICATE: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+        run: pnpm tauri build --target universal-apple-darwin --bundles app,dmg
       # Tauri's bundler re-signs sidecars with the app entitlements, so allow-jit
       # cannot be limited to xmrig at bundle time. After both bundles exist:
       # sign xmrig with Entitlements-xmrig.plist, re-seal the .app without
       # --deep (that flag would stamp the sidecar with the app entitlements
-      # again), rebuild the dmg, then notarize. Unsigned local and CI builds
-      # leave APPLE_SIGNING_IDENTITY empty and skip this step.
+      # again), rebuild the dmg, then notarize. In adhoc mode the same re-seal
+      # runs with the ad hoc identity: Tauri's unsigned bundles fail
+      # `codesign --verify --strict`, which macOS reports as a damaged app.
       - name: Re-sign xmrig, re-seal the app, notarize
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ vars.MACOS_SIGNING == 'developer-id' && secrets.APPLE_TEAM_ID || '' }}
         run: |
           set -euo pipefail
-          if [ -z "${APPLE_SIGNING_IDENTITY}" ]; then
-            echo "APPLE_SIGNING_IDENTITY unset; leaving the bundles unsigned."
-            exit 0
+          if [ "${MACOS_SIGNING}" = "developer-id" ]; then
+            if [ -z "${APPLE_SIGNING_IDENTITY}" ]; then
+              echo "MACOS_SIGNING=developer-id but APPLE_SIGNING_IDENTITY is empty" >&2
+              exit 1
+            fi
+            identity="${APPLE_SIGNING_IDENTITY}"
+            timestamp="--timestamp"
+          else
+            echo "MACOS_SIGNING=adhoc: re-sealing the bundles ad hoc (not notarized)."
+            identity="-"
+            timestamp="--timestamp=none"
           fi
           sign_target() {
             local target="$1"
@@ -189,14 +204,18 @@ jobs:
             test -n "$xmrig"
             local main
             main="$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
-            codesign --force --sign "$APPLE_SIGNING_IDENTITY" --options runtime --timestamp \
+            codesign --force --sign "$identity" --options runtime "$timestamp" \
               --entitlements src-tauri/Entitlements-xmrig.plist "$xmrig"
             # No --deep: nested signatures, including the xmrig one just written, stay put.
-            codesign --force --sign "$APPLE_SIGNING_IDENTITY" --options runtime --timestamp \
+            codesign --force --sign "$identity" --options runtime "$timestamp" \
               --entitlements src-tauri/Entitlements.plist "$app"
             codesign --verify --strict --verbose=2 "$app"
-            codesign -d --entitlements :- "$xmrig" | grep -q 'com.apple.security.cs.allow-jit'
-            if codesign -d --entitlements :- "$app/Contents/MacOS/$main" | grep -q 'com.apple.security.cs.allow-jit'; then
+            # Capture first: under pipefail, grep -q closing the pipe early can fail codesign.
+            local xmrig_ent main_ent
+            xmrig_ent="$(codesign -d --entitlements :- "$xmrig" 2>/dev/null)"
+            main_ent="$(codesign -d --entitlements :- "$app/Contents/MacOS/$main" 2>/dev/null)"
+            grep -q 'com.apple.security.cs.allow-jit' <<<"$xmrig_ent"
+            if grep -q 'com.apple.security.cs.allow-jit' <<<"$main_ent"; then
               echo "main binary must not have allow-jit" >&2
               exit 1
             fi
@@ -211,7 +230,7 @@ jobs:
             ln -s /Applications "$stage/Applications"
             hdiutil create -volname "Nighthawk" -srcfolder "$stage" -ov -format UDZO "$dmg_dir/$name"
             rm -rf "$stage"
-            if [ -n "${APPLE_ID}" ] && [ -n "${APPLE_PASSWORD}" ] && [ -n "${APPLE_TEAM_ID}" ]; then
+            if [ "${MACOS_SIGNING}" = "developer-id" ] && [ -n "${APPLE_ID}" ] && [ -n "${APPLE_PASSWORD}" ] && [ -n "${APPLE_TEAM_ID}" ]; then
               xcrun notarytool submit "$dmg_dir/$name" \
                 --apple-id "$APPLE_ID" \
                 --password "$APPLE_PASSWORD" \
