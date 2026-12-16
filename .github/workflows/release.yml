@@ -104,8 +104,15 @@ jobs:
       # variable MACOS_SIGNING=developer-id once APPLE_CERTIFICATE holds a valid
       # base64 Developer ID Application .p12. Otherwise the bundles are re-sealed
       # ad hoc, as the 3.3.x DMGs shipped.
-      MACOS_SIGNING: ${{ vars.MACOS_SIGNING == 'developer-id' && 'developer-id' || 'adhoc' }}
+      # Unset means adhoc. Any value other than adhoc or developer-id fails the job.
+      MACOS_SIGNING: ${{ vars.MACOS_SIGNING || 'adhoc' }}
     steps:
+      - name: Check MACOS_SIGNING
+        run: |
+          case "${MACOS_SIGNING}" in
+            adhoc|developer-id) echo "MACOS_SIGNING=${MACOS_SIGNING}" ;;
+            *) echo "MACOS_SIGNING must be adhoc or developer-id, got '${MACOS_SIGNING}'" >&2; exit 1 ;;
+          esac
       - uses: actions/checkout@v4
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@v4
@@ -182,10 +189,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${MACOS_SIGNING}" = "developer-id" ]; then
-            if [ -z "${APPLE_SIGNING_IDENTITY}" ]; then
-              echo "MACOS_SIGNING=developer-id but APPLE_SIGNING_IDENTITY is empty" >&2
-              exit 1
-            fi
+            # A Developer ID build that is not notarized is refused by Gatekeeper; fail
+            # here instead of shipping one.
+            for v in APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              if [ -z "${!v}" ]; then
+                echo "MACOS_SIGNING=developer-id but ${v} is empty" >&2
+                exit 1
+              fi
+            done
             identity="${APPLE_SIGNING_IDENTITY}"
             timestamp="--timestamp"
           else
@@ -230,7 +241,7 @@ jobs:
             ln -s /Applications "$stage/Applications"
             hdiutil create -volname "Nighthawk" -srcfolder "$stage" -ov -format UDZO "$dmg_dir/$name"
             rm -rf "$stage"
-            if [ "${MACOS_SIGNING}" = "developer-id" ] && [ -n "${APPLE_ID}" ] && [ -n "${APPLE_PASSWORD}" ] && [ -n "${APPLE_TEAM_ID}" ]; then
+            if [ "${MACOS_SIGNING}" = "developer-id" ]; then
               xcrun notarytool submit "$dmg_dir/$name" \
                 --apple-id "$APPLE_ID" \
                 --password "$APPLE_PASSWORD" \
