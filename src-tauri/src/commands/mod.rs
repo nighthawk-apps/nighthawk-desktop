@@ -446,7 +446,8 @@ pub(super) fn register_single_dm_contact_in_ffi(
     }
 }
 
-/// Register saved contacts under the nhid-derived DM secret.
+/// Register saved contacts under the nhid-derived DM secret, or the older random
+/// secret for contacts that know only that one.
 ///
 /// blackhawk has no separate PQ-identity setter. `register_dm_contact` takes
 /// this secret, and the Double Ratchet derives our ML-KEM-768 key from it
@@ -457,9 +458,16 @@ pub(super) fn sync_dm_contacts_to_ffi(wallet_pass: &str) -> Result<(), String> {
         .map_err(map_err)?
         .ok_or_else(|| "DM identity missing after setup".to_string())?;
     let my_secret = Zeroizing::new(bs58_decode(&keys.secret_b58)?);
+    let legacy = crate::dm_store::legacy_contact_secrets(wallet_pass).map_err(map_err)?;
     let contacts = crate::dm_store::load_contacts(wallet_pass).map_err(map_err)?;
     for contact in &contacts {
-        register_single_dm_contact_in_ffi(&my_secret, contact);
+        match legacy.get(&contact.public_b58) {
+            Some(secret) => {
+                let secret = Zeroizing::new(bs58_decode(secret)?);
+                register_single_dm_contact_in_ffi(&secret, contact);
+            }
+            None => register_single_dm_contact_in_ffi(&my_secret, contact),
+        }
     }
     Ok(())
 }

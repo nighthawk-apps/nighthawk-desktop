@@ -258,7 +258,8 @@ export class ChatScreen extends LitElement {
           this.reconnectAttempts = 0;
           this.peerWaitMs = 0;
           this.offerClearnet = false;
-          this.sessionDirect = await api.chatSessionIsDirect().catch(() => false);
+          // A failed check must not hide the clearnet notice.
+          this.sessionDirect = await api.chatSessionIsDirect().catch(() => this.sessionDirect);
           void this.flushOutbox();
         } else if (next === "waiting_for_peers") {
           this.peerWaitMs += 500;

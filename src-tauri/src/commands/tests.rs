@@ -1,9 +1,10 @@
 use super::{
-    call_reject_for_offer, darkirc_transport_for_prefs, dm_contact_card_verify, file_sha256_hex,
-    miner_socks5_proxy, parse_contact_card_input, parse_hashrate, resolve_xmrig_candidate,
-    sanitize_nickname, transport_kind_for_prefs, validate_host_port, validate_lwd_url,
-    validate_prefs_for_save, validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash,
-    xmrig_sidecar_filename, xmrig_triple_filename,
+    XMRIG_SHA256_ALLOWLIST, call_reject_for_offer, darkirc_transport_for_prefs,
+    dm_contact_card_verify, file_sha256_hex, known_xmrig_hashes, miner_socks5_proxy,
+    parse_contact_card_input, parse_hashrate, resolve_xmrig_candidate, sanitize_nickname,
+    transport_kind_for_prefs, validate_host_port, validate_lwd_url, validate_prefs_for_save,
+    validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash, xmrig_sidecar_filename,
+    xmrig_triple_filename,
 };
 use crate::prefs::Prefs;
 use blackhawk::{DarkircTransport, transport_manager::TransportKind};
@@ -182,6 +183,16 @@ fn xmrig_bin_prefers_adjacent_exe_then_resource_then_dev() {
 }
 
 #[test]
+fn ad_hoc_signed_sidecar_hashes_extend_the_allowlist() {
+    let base = known_xmrig_hashes(None);
+    assert_eq!(base, XMRIG_SHA256_ALLOWLIST);
+    assert_eq!(known_xmrig_hashes(Some("")), base);
+    let with_adhoc = known_xmrig_hashes(Some("aa,bb\n"));
+    assert_eq!(with_adhoc[..base.len()], base[..]);
+    assert_eq!(with_adhoc[base.len()..], ["aa", "bb"]);
+}
+
+#[test]
 fn verify_xmrig_hash_compares_temp_file_to_allowlist() {
     let root = std::env::temp_dir().join(format!("nh_xmrig_hash_{}", rand::random::<u64>()));
     std::fs::create_dir_all(&root).unwrap();
@@ -309,6 +320,49 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
     assert!(parse_contact_card_input("", &forged).is_err());
     assert!(dm_contact_card_verify(forged).is_err());
     assert_eq!(dm_contact_card_verify("PkRawLegacy".into()), Ok(None));
+}
+
+#[test]
+fn signed_pq_contact_rename_via_raw_key_preserves_pq_and_unsigned_link_is_refused() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let tmp_dir = std::env::temp_dir().join(format!("nh_cmd_pq_{}", rand::random::<u64>()));
+    std::fs::create_dir_all(&tmp_dir).unwrap();
+    crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+    let pass = "pw-cmd-pq-preserve";
+    let card = blackhawk::format_contact_card(
+        vec![8u8; 32],
+        0,
+        0,
+        Some("Alice".to_string()),
+        Vec::new(),
+        1_710_000_456,
+    )
+    .expect("card");
+    let (lbl, pk, pq) = parse_contact_card_input("", &card.uri).expect("valid card");
+    let saved = crate::dm_store::upsert_contact(pass, &lbl, &pk, pq.as_deref()).unwrap();
+    assert_eq!(
+        saved[0].pq_public_b64.as_deref(),
+        Some(card.pq_public_b64.as_str())
+    );
+
+    // Rename using the raw DM key (what chat-screen.ts sends on Save Contact).
+    let (new_lbl, same_pk, no_pq) = parse_contact_card_input("Alice Work", &pk).unwrap();
+    assert_eq!(no_pq, None);
+    let renamed =
+        crate::dm_store::upsert_contact(pass, &new_lbl, &same_pk, no_pq.as_deref()).unwrap();
+    assert_eq!(renamed[0].label, "Alice Work");
+    assert_eq!(
+        renamed[0].pq_public_b64.as_deref(),
+        Some(card.pq_public_b64.as_str())
+    );
+
+    // Unsigned contact link carrying the same key is refused outright.
+    assert!(
+        parse_contact_card_input("", &format!("nighthawk://contact?k={pk}&name=Alice")).is_err()
+    );
+    crate::dm_store::clear();
+    crate::paths::set_wallet_data_root(None);
+    let _ = std::fs::remove_dir_all(&tmp_dir);
 }
 
 #[test]

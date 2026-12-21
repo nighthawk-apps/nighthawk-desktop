@@ -13,6 +13,7 @@ use rand::RngCore;
 use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -189,6 +190,74 @@ fn derive_nhid_key(wallet_pass: &str) -> [u8; 32] {
     h.finalize().into()
 }
 
+/// The random DM secret of releases before 3.3.1, and the contacts added while
+/// it was in use. They know only its public key, so they stay on it until they
+/// are added again or the DM key is rotated.
+#[derive(Serialize, Deserialize, Zeroize, zeroize::ZeroizeOnDrop)]
+struct LegacyDm {
+    secret_b58: String,
+    contacts: Vec<String>,
+}
+
+fn legacy_path() -> PathBuf {
+    crate::paths::wallet_data_root().join("dm_legacy.sealed")
+}
+
+fn derive_legacy_key(wallet_pass: &str) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"nighthawk-desktop-dm-legacy-v1");
+    h.update(wallet_pass.as_bytes());
+    h.finalize().into()
+}
+
+fn load_legacy_unlocked(wallet_pass: &str) -> Result<Option<LegacyDm>> {
+    let p = legacy_path();
+    if !p.exists() {
+        return Ok(None);
+    }
+    let blob = fs::read(&p).context("read dm_legacy.sealed")?;
+    let plain = Zeroizing::new(open_seal(&derive_legacy_key(wallet_pass), &blob)?);
+    serde_json::from_slice(&plain)
+        .context("parse dm legacy key")
+        .map(Some)
+}
+
+fn save_legacy_unlocked(wallet_pass: &str, legacy: &LegacyDm) -> Result<()> {
+    let plain = Zeroizing::new(serde_json::to_vec(legacy)?);
+    let sealed = seal(&derive_legacy_key(wallet_pass), &plain)?;
+    crate::paths::write_atomic(&legacy_path(), &sealed, true).context("write dm_legacy.sealed")
+}
+
+/// Take `public_b58` off the legacy secret: it uses the current one from now on.
+fn forget_legacy_contact_unlocked(wallet_pass: &str, public_b58: &str) -> Result<()> {
+    let Some(mut legacy) = load_legacy_unlocked(wallet_pass)? else {
+        return Ok(());
+    };
+    if !legacy.contacts.iter().any(|c| c == public_b58) {
+        return Ok(());
+    }
+    legacy.contacts.retain(|c| c != public_b58);
+    if legacy.contacts.is_empty() {
+        return fs::remove_file(legacy_path()).context("remove dm_legacy.sealed");
+    }
+    save_legacy_unlocked(wallet_pass, &legacy)
+}
+
+/// Our DM secret for each contact that must not use the current one, by the
+/// contact's public key.
+pub fn legacy_contact_secrets(wallet_pass: &str) -> Result<HashMap<String, Zeroizing<String>>> {
+    let _guard = DM_STORE_LOCK.lock();
+    Ok(load_legacy_unlocked(wallet_pass)?
+        .map(|legacy| {
+            legacy
+                .contacts
+                .iter()
+                .map(|c| (c.clone(), Zeroizing::new(legacy.secret_b58.clone())))
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
 #[derive(Serialize, Deserialize)]
 struct NhidStored {
     root: Vec<u8>,
@@ -297,6 +366,21 @@ fn install_identity_unlocked(wallet_pass: &str, resolved: &ResolvedNhid) -> Resu
                 || s.wallet_backed != resolved.wallet_backed
         })
         .unwrap_or(true);
+    let existing = load_keypair_unlocked(wallet_pass)?;
+    // First start after 3.3.0 or older: the keypair on disk was made at random,
+    // not from the nhid. Save it for its contacts before anything replaces it.
+    if sealed.is_none()
+        && let Some(old) = existing.as_ref()
+    {
+        let contacts = load_contacts_unlocked(wallet_pass)?;
+        if !contacts.is_empty() {
+            let legacy = LegacyDm {
+                secret_b58: old.secret_b58.clone(),
+                contacts: contacts.into_iter().map(|c| c.public_b58).collect(),
+            };
+            save_legacy_unlocked(wallet_pass, &legacy)?;
+        }
+    }
     if nhid_changed {
         save_nhid_unlocked(wallet_pass, resolved)?;
     }
@@ -310,7 +394,6 @@ fn install_identity_unlocked(wallet_pass: &str, resolved: &ResolvedNhid) -> Resu
         secret_b58: derived.dm_secret_b58,
         public_b58: derived.dm_public_b58.clone(),
     };
-    let existing = load_keypair_unlocked(wallet_pass)?;
     let keys_match = existing
         .as_ref()
         .is_some_and(|k| k.public_b58 == keys.public_b58 && k.secret_b58 == keys.secret_b58);
@@ -371,7 +454,12 @@ pub fn rotate_dm_epoch_with_mnemonic(
         .epoch
         .checked_add(1)
         .ok_or_else(|| anyhow!("DM epoch exhausted"))?;
-    install_identity_unlocked(wallet_pass, &resolved)
+    let identity = install_identity_unlocked(wallet_pass, &resolved)?;
+    // A rotation replaces our key for every contact.
+    if legacy_path().exists() {
+        fs::remove_file(legacy_path()).context("remove dm_legacy.sealed")?;
+    }
+    Ok(identity)
 }
 
 fn save_contacts_unlocked(wallet_pass: &str, contacts: &[DmContactStored]) -> Result<()> {
@@ -444,11 +532,18 @@ pub fn upsert_contact(
     }
     let pq_normalized = normalize_pq_public_b64(pq_public_b64)?;
     let now = now_millis();
+    // Saving a known contact again says nothing about which of our keys it
+    // encrypts to, so it stays on the one it has until it is removed.
+    let is_new = !contacts.iter().any(|c| c.public_b58 == pk);
     if let Some(existing) = contacts.iter_mut().find(|c| c.public_b58 == pk) {
         existing.label = clean_label;
         existing.last_seen_at = now;
-        // A write that is not a verified card drops any previously stored PQ key.
-        existing.pq_public_b64 = pq_normalized;
+        // H8/M5: preserve an existing verified ML-KEM key on same-key rename or
+        // raw/unsigned re-save (pq_normalized == None). Only overwrite when a
+        // new verified PQ key is supplied; remove_contact + re-add clears it.
+        if let Some(pq) = pq_normalized {
+            existing.pq_public_b64 = Some(pq);
+        }
     } else {
         contacts.insert(
             0,
@@ -464,6 +559,9 @@ pub fn upsert_contact(
         contacts.truncate(MAX_DM_CONTACTS);
     }
     save_contacts_unlocked(wallet_pass, &contacts)?;
+    if is_new {
+        forget_legacy_contact_unlocked(wallet_pass, pk)?;
+    }
     Ok(contacts)
 }
 
@@ -476,6 +574,9 @@ pub fn remove_contact(
     let removed = contacts.iter().find(|c| c.id == id).cloned();
     contacts.retain(|c| c.id != id);
     save_contacts_unlocked(wallet_pass, &contacts)?;
+    if let Some(contact) = &removed {
+        forget_legacy_contact_unlocked(wallet_pass, &contact.public_b58)?;
+    }
     Ok((contacts, removed))
 }
 
@@ -519,6 +620,10 @@ pub fn clear() {
     let _guard = DM_STORE_LOCK.lock();
     let _ = fs::remove_file(path());
     let _ = fs::remove_file(contacts_path());
+    let _ = fs::remove_file(legacy_path());
+    // Sealed with the old wallet's password: left behind, it stops the next
+    // wallet from setting up DMs.
+    let _ = fs::remove_file(nhid_path());
 }
 
 #[cfg(test)]
@@ -555,18 +660,19 @@ mod tests {
         assert_eq!(stored.len(), ML_KEM_768_PUBLIC_KEY_LEN);
 
         assert!(upsert_contact(pass, "Bob", &pk2, Some("pq-key")).is_err());
-        let cleared = upsert_contact(pass, "Bob", &pk2, None).unwrap();
+        let preserved = upsert_contact(pass, "Bob", &pk2, None).unwrap();
         assert_eq!(
-            cleared
+            preserved
                 .iter()
                 .find(|c| c.public_b58 == pk2)
                 .unwrap()
-                .pq_public_b64,
-            None
+                .pq_public_b64
+                .as_deref(),
+            Some(pq.as_str())
         );
 
         let loaded = load_contacts(pass).unwrap();
-        assert_eq!(loaded, cleared);
+        assert_eq!(loaded, preserved);
 
         let bumped = bump_unread(pass, &pk1).unwrap();
         assert_eq!(
@@ -650,7 +756,6 @@ mod tests {
         assert_eq!(rotated_card.dm_public_b58, rotated.public_b58);
 
         clear();
-        let _ = fs::remove_file(nhid_path());
         crate::paths::set_wallet_data_root(None);
         let _ = fs::remove_dir_all(&tmp_dir);
     }
@@ -683,5 +788,130 @@ mod tests {
         assert_eq!(reused.root.as_slice(), &[9u8; 32]);
         assert_eq!(reused.epoch, 2);
         assert!(!reused.wallet_backed);
+    }
+
+    /// 3.3.0 and older made the DM keypair at random. Its contacts cannot reach
+    /// the nhid-derived key, so the upgrade must keep the old one for them.
+    #[test]
+    fn contacts_from_before_the_nhid_keep_the_old_dm_key() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let tmp_dir = std::env::temp_dir().join(format!("nh_dm_legacy_{}", rand::random::<u64>()));
+        fs::create_dir_all(&tmp_dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+        let pass = "legacy-pass";
+        let words: Vec<String> = (0..22).map(|i| format!("word{i:02}")).collect();
+        let old = DmKeypairStored {
+            secret_b58: bs58::encode([7u8; 32]).into_string(),
+            public_b58: bs58::encode([8u8; 32]).into_string(),
+        };
+        save_keypair_unlocked(pass, &old).unwrap();
+        let [alice, bob, carol] = [0x11u8, 0x22, 0x33].map(|b| bs58::encode([b; 32]).into_string());
+        upsert_contact(pass, "Alice", &alice, None).unwrap();
+        upsert_contact(pass, "Bob", &bob, None).unwrap();
+
+        // Twice: a second start must not replace the kept key with the new one.
+        for _ in 0..2 {
+            let id = ensure_identity_with_mnemonic(pass, Some(words.clone())).unwrap();
+            assert_ne!(id.public_b58, old.public_b58);
+            let kept = legacy_contact_secrets(pass).unwrap();
+            assert_eq!(kept.len(), 2);
+            assert_eq!(*kept[&alice], old.secret_b58);
+            assert_eq!(*kept[&bob], old.secret_b58);
+        }
+        let raw = fs::read(legacy_path()).unwrap();
+        assert!(!String::from_utf8_lossy(&raw).contains(&old.secret_b58));
+
+        // Saving a contact again keeps its key; a new contact uses the current one.
+        let pq = blackhawk::derive_nh_identity(vec![4u8; 32], 0, 0)
+            .unwrap()
+            .pq_public_b64;
+        upsert_contact(pass, "Carol", &carol, None).unwrap();
+        upsert_contact(pass, "Bob", &bob, Some(&pq)).unwrap();
+        let contacts = upsert_contact(pass, "Alice 2", &alice, None).unwrap();
+        let kept = legacy_contact_secrets(pass).unwrap();
+        assert_eq!(kept.len(), 2);
+        assert_eq!(*kept[&alice], old.secret_b58);
+
+        // Removing a contact and adding it again moves it to the current key.
+        let alice_id = &contacts.iter().find(|c| c.public_b58 == alice).unwrap().id;
+        remove_contact(pass, alice_id).unwrap();
+        upsert_contact(pass, "Alice", &alice, None).unwrap();
+        let kept = legacy_contact_secrets(pass).unwrap();
+        assert_eq!(kept.keys().collect::<Vec<_>>(), [&bob]);
+
+        // Rotation retires every older key.
+        rotate_dm_epoch_with_mnemonic(pass, Some(words)).unwrap();
+        assert!(legacy_contact_secrets(pass).unwrap().is_empty());
+
+        clear();
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    /// After a wipe, a new wallet has another password and cannot open the old
+    /// wallet's sealed files.
+    #[test]
+    fn a_wiped_wallet_can_set_up_dms_under_a_new_password() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let tmp_dir = std::env::temp_dir().join(format!("nh_dm_wipe_{}", rand::random::<u64>()));
+        fs::create_dir_all(&tmp_dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+        let words: Vec<String> = (0..22).map(|i| format!("word{i:02}")).collect();
+        let first = ensure_identity_with_mnemonic("old-pass", Some(words)).unwrap();
+
+        clear();
+        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+        let new_words: Vec<String> = (0..22).map(|i| format!("other{i:02}")).collect();
+        let second = ensure_identity_with_mnemonic("new-pass", Some(new_words)).unwrap();
+        assert_ne!(first.public_b58, second.public_b58);
+
+        clear();
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    /// H8/M5: renaming or re-saving a PQ contact with the same DM key and no PQ
+    /// key must preserve `pq_public_b64`; an invalid PQ key errors without
+    /// mutating it; removing and re-adding fresh clears it.
+    #[test]
+    fn renaming_or_resaving_pq_contact_preserves_pq_key() {
+        use base64::Engine as _;
+        let _guard = crate::paths::test_wallet_root_guard();
+        let tmp_dir = std::env::temp_dir().join(format!("nh_dm_pq_{}", rand::random::<u64>()));
+        fs::create_dir_all(&tmp_dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+        let pass = "pw-pq-preserve";
+        let pk = bs58::encode([7u8; 32]).into_string();
+        let pq1 = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode([0x11u8; ML_KEM_768_PUBLIC_KEY_LEN]);
+        let pq2 = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode([0x22u8; ML_KEM_768_PUBLIC_KEY_LEN]);
+
+        let list = upsert_contact(pass, "Bob", &pk, Some(&pq1)).unwrap();
+        assert_eq!(list[0].pq_public_b64.as_deref(), Some(pq1.as_str()));
+
+        // Rename via raw key (pq_public_b64 = None) preserves pq1.
+        let renamed = upsert_contact(pass, "Bobby", &pk, None).unwrap();
+        assert_eq!(renamed[0].label, "Bobby");
+        assert_eq!(renamed[0].pq_public_b64.as_deref(), Some(pq1.as_str()));
+
+        // Invalid PQ key fails closed and preserves pq1.
+        assert!(upsert_contact(pass, "Bobby", &pk, Some("not-a-pq-key")).is_err());
+        let after_err = load_contacts(pass).unwrap();
+        assert_eq!(after_err[0].pq_public_b64.as_deref(), Some(pq1.as_str()));
+
+        // New valid PQ key updates.
+        let updated = upsert_contact(pass, "Bobby", &pk, Some(&pq2)).unwrap();
+        assert_eq!(updated[0].pq_public_b64.as_deref(), Some(pq2.as_str()));
+
+        // Explicit remove + fresh add with None clears PQ key.
+        let id = updated[0].id.clone();
+        remove_contact(pass, &id).unwrap();
+        let fresh = upsert_contact(pass, "Bobby", &pk, None).unwrap();
+        assert_eq!(fresh[0].pq_public_b64, None);
+
+        clear();
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&tmp_dir);
     }
 }

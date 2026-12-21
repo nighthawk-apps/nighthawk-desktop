@@ -105,10 +105,15 @@ if (!t("nav.chat") || t("nav.chat") === "nav.chat") {
   throw new Error("ar translation missing for nav.chat");
 }
 
+// Node has no document: stand one in so the direction is really checked.
+const page = { documentElement: { lang: "", dir: "" } };
+const direction = () => page.documentElement.dir;
+(globalThis as { document?: unknown }).document = page;
 setLocale("he");
-if (typeof document !== "undefined" && document.documentElement.dir !== "rtl") {
-  throw new Error("he should set dir=rtl");
-}
+if (direction() !== "rtl") throw new Error("he should set dir=rtl");
+setLocale("de");
+if (direction() !== "ltr") throw new Error("de should set dir=ltr");
+delete (globalThis as { document?: unknown }).document;
 
 // Interpolation works on fallback key string as well
 if (t("Hello {name} #{n}", { name: "Nighthawk", n: 3 }) !== "Hello Nighthawk #3") {

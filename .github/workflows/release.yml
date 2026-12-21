@@ -22,7 +22,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: 3e522327aa9645102f44c64a9effcba956fef710
+          ref: 1a7cee6eb16d749ec9681836cc5b0f9e4b5b4aaa
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -108,10 +108,35 @@ jobs:
       MACOS_SIGNING: ${{ vars.MACOS_SIGNING || 'adhoc' }}
     steps:
       - name: Check MACOS_SIGNING
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           case "${MACOS_SIGNING}" in
-            adhoc|developer-id) echo "MACOS_SIGNING=${MACOS_SIGNING}" ;;
-            *) echo "MACOS_SIGNING must be adhoc or developer-id, got '${MACOS_SIGNING}'" >&2; exit 1 ;;
+            adhoc)
+              echo "MACOS_SIGNING=adhoc"
+              ;;
+            developer-id)
+              echo "MACOS_SIGNING=developer-id"
+              missing=()
+              for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+                if [ -z "${!name:-}" ]; then
+                  missing+=("$name")
+                fi
+              done
+              if [ "${#missing[@]}" -gt 0 ]; then
+                echo "MACOS_SIGNING=developer-id requires missing secrets: ${missing[*]}" >&2
+                exit 1
+              fi
+              ;;
+            *)
+              echo "MACOS_SIGNING must be adhoc or developer-id, got '${MACOS_SIGNING}'" >&2
+              exit 1
+              ;;
           esac
       - uses: actions/checkout@v4
       - name: Checkout Blackhawk UniFFI core
@@ -119,7 +144,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: 3e522327aa9645102f44c64a9effcba956fef710
+          ref: 1a7cee6eb16d749ec9681836cc5b0f9e4b5b4aaa
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -154,6 +179,21 @@ jobs:
           chmod +x src-tauri/binaries/xmrig-universal-apple-darwin
           lipo -info src-tauri/binaries/xmrig-universal-apple-darwin
           shasum -a 256 src-tauri/binaries/xmrig-universal-apple-darwin
+      # Without a Team ID the app starts xmrig only if it knows the file's hash, and
+      # signing changes the hash. So sign ad hoc before the app is compiled, and
+      # compile the new hashes in. The re-seal below leaves these sidecars alone.
+      - name: Sign the xmrig sidecars ad hoc
+        if: env.MACOS_SIGNING == 'adhoc'
+        run: |
+          set -euo pipefail
+          hashes=""
+          for arch in aarch64 universal; do
+            bin="src-tauri/binaries/xmrig-${arch}-apple-darwin"
+            codesign --force --sign - --options runtime --timestamp=none \
+              --entitlements src-tauri/Entitlements-xmrig.plist "$bin"
+            hashes="${hashes:+${hashes},}$(shasum -a 256 "$bin" | cut -d' ' -f1)"
+          done
+          echo "NIGHTHAWK_XMRIG_SHA256=${hashes}" | tee -a "$GITHUB_ENV"
       # Tauri signs the app and every nested Mach-O, including the xmrig sidecar,
       # with Entitlements.plist. Notarization credentials stay off this step:
       # the staple would cover the sidecar's app entitlements, and the re-sign
@@ -227,8 +267,18 @@ jobs:
             test -n "$xmrig"
             local main
             main="$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
-            codesign --force --sign "$identity" --options runtime "$timestamp" \
-              --entitlements src-tauri/Entitlements-xmrig.plist "$xmrig"
+            if [ "${MACOS_SIGNING}" = "developer-id" ]; then
+              codesign --force --sign "$identity" --options runtime "$timestamp" \
+                --entitlements src-tauri/Entitlements-xmrig.plist "$xmrig"
+            else
+              # Already signed. The app must know this exact file, or mining cannot start.
+              local hash
+              hash="$(shasum -a 256 "$xmrig" | cut -d' ' -f1)"
+              if ! grep -aq "$hash" "$app/Contents/MacOS/$main"; then
+                echo "the app does not accept its own xmrig (${hash})" >&2
+                exit 1
+              fi
+            fi
             # No --deep: nested signatures, including the xmrig one just written, stay put.
             codesign --force --sign "$identity" --options runtime "$timestamp" \
               --entitlements src-tauri/Entitlements.plist "$app"
@@ -292,7 +342,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: 3e522327aa9645102f44c64a9effcba956fef710
+          ref: 1a7cee6eb16d749ec9681836cc5b0f9e4b5b4aaa
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it

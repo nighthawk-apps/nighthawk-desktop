@@ -174,6 +174,21 @@ pub(super) const XMRIG_SHA256_ALLOWLIST: &[&str] = &[
     "107c886c7456c00ab95699d599e73ce2508a481f4f6cbb2336dcb782ecb71422",
 ];
 
+/// SHA-256 of the sidecars that release.yml signed ad hoc, comma-separated and
+/// set only while it compiles the app. Signing changes the file, and an ad hoc
+/// signature has no Team ID to check instead.
+const XMRIG_SHA256_ADHOC: Option<&str> = option_env!("NIGHTHAWK_XMRIG_SHA256");
+
+/// The sidecar hashes this build accepts: the pre-sign ones plus `adhoc`.
+pub(super) fn known_xmrig_hashes(adhoc: Option<&'static str>) -> Vec<&'static str> {
+    let adhoc = adhoc.unwrap_or_default().split(',').map(str::trim);
+    XMRIG_SHA256_ALLOWLIST
+        .iter()
+        .copied()
+        .chain(adhoc.filter(|hash| !hash.is_empty()))
+        .collect()
+}
+
 pub(super) fn file_sha256_hex(path: &std::path::Path) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     let bytes = std::fs::read(path).map_err(|e| format!("read xmrig: {e}"))?;
@@ -196,7 +211,7 @@ pub(super) fn verify_sha256_allowlist(
 }
 
 pub(super) fn verify_xmrig_hash(path: &std::path::Path) -> Result<(), String> {
-    verify_sha256_allowlist(path, XMRIG_SHA256_ALLOWLIST)
+    verify_sha256_allowlist(path, &known_xmrig_hashes(XMRIG_SHA256_ADHOC))
 }
 
 /// macOS: verify `xmrig` against the running app bundle's Apple Team ID requirement
