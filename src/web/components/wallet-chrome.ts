@@ -1,8 +1,9 @@
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, unsafeCSS } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { api } from "../lib/api";
 import { formatDrkAtomic, parseAtomicDecimal } from "../lib/amount";
 import { WALLET_SECTIONS, type WalletSection } from "../lib/shell-session";
+import { navIconStyles, walletSectionIcon } from "../lib/nav-icons";
 import { t } from "../i18n";
 
 @customElement("wallet-chrome")
@@ -109,16 +110,20 @@ export class WalletChrome extends LitElement {
     }
     .subnav button {
       flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       border: none;
-      border-bottom: 2px solid transparent;
+      border-bottom: 3px solid transparent;
       background: transparent;
       color: var(--color-navigation-muted);
       font-family: inherit;
       font-weight: 600;
-      font-size: var(--font-size-sm);
-      padding: 12px 16px;
+      font-size: var(--font-size-md, 1.125rem);
+      padding: 14px 18px;
       cursor: pointer;
     }
+    ${unsafeCSS(navIconStyles)}
     .subnav button.active {
       color: var(--color-accent);
       border-bottom-color: var(--color-accent);
@@ -238,7 +243,8 @@ export class WalletChrome extends LitElement {
               aria-selected=${this.section === section ? "true" : "false"}
               @click=${() => this.choose(section)}
             >
-              ${this.sectionLabel(section)}
+              ${walletSectionIcon(section)}
+              <span>${this.sectionLabel(section)}</span>
             </button>
           `,
         )}

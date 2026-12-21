@@ -1,31 +1,8 @@
-import { LitElement, html, css, type TemplateResult } from "lit";
+import { LitElement, html, css, unsafeCSS } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { RAIL_TABS, type AppTab } from "../lib/shell-session";
+import { appTabIcon, navIconStyles } from "../lib/nav-icons";
 import { t } from "../i18n";
-
-function icon(id: AppTab): TemplateResult {
-  const body: Record<AppTab, TemplateResult> = {
-    wallet: html`<rect x="3" y="6" width="18" height="13" rx="2"></rect>
-      <path d="M3 10h18"></path>
-      <circle cx="16.5" cy="14.5" r="1"></circle>`,
-    chat: html`<path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"></path>`,
-    dex: html`<path d="M7 7h10"></path>
-      <path d="M13 4l4 3-4 3"></path>
-      <path d="M17 17H7"></path>
-      <path d="M11 14l-4 3 4 3"></path>`,
-    dao: html`<circle cx="12" cy="6" r="2"></circle>
-      <circle cx="6.5" cy="17" r="2"></circle>
-      <circle cx="17.5" cy="17" r="2"></circle>
-      <path d="M12 8v2.5M10.4 12.2 7.8 15M13.6 12.2l2.6 2.8"></path>`,
-    mine: html`<path d="M14 4l6 6-8 8H6v-6z"></path>
-      <path d="M4 20h16"></path>`,
-    settings: html`<path d="M4 7h16M4 12h16M4 17h16"></path>
-      <circle cx="9" cy="7" r="1.6"></circle>
-      <circle cx="15" cy="12" r="1.6"></circle>
-      <circle cx="8" cy="17" r="1.6"></circle>`,
-  };
-  return html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${body[id]}</svg>`;
-}
 
 @customElement("app-nav")
 export class AppNav extends LitElement {
@@ -49,13 +26,13 @@ export class AppNav extends LitElement {
   static styles = css`
     :host {
       display: block;
-      width: 84px;
+      width: 156px;
       height: 100%;
       flex: none;
       background: var(--color-charcoal-raised);
       font-family: "Source Sans 3", var(--font-family-display), system-ui, sans-serif;
-      font-size: 11px;
-      line-height: 1.15;
+      font-size: var(--font-size-sm, 1rem);
+      line-height: 1.2;
     }
     :host-context([data-theme="cyberpunk"]) {
       background: #080a12;
@@ -63,9 +40,9 @@ export class AppNav extends LitElement {
     nav {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
       height: 100%;
-      padding: 12px 0;
+      padding: 14px 10px;
       box-sizing: border-box;
       overflow-y: auto;
     }
@@ -73,34 +50,32 @@ export class AppNav extends LitElement {
       position: relative;
       width: 100%;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
-      justify-content: center;
-      gap: 4px;
+      justify-content: flex-start;
+      gap: 10px;
       border: none;
       background: transparent;
       color: var(--color-navigation-muted);
-      padding: 8px 4px;
-      min-height: 56px;
-      font-size: 11px;
+      padding: 12px 12px 12px 14px;
+      min-height: 48px;
+      font-size: inherit;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
-      text-align: center;
+      text-align: left;
+      border-radius: var(--border-radius-md, 8px);
     }
     .label {
       display: block;
-      max-width: 100%;
+      min-width: 0;
+      flex: 1;
       overflow-wrap: anywhere;
     }
-    svg.icon {
-      width: 22px;
-      height: 22px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.75;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    ${unsafeCSS(navIconStyles)}
+    svg.nav-icon {
+      width: 24px;
+      height: 24px;
     }
     button.active {
       color: var(--color-accent);
@@ -152,7 +127,7 @@ export class AppNav extends LitElement {
               @click=${() => this.select(id)}
               title=${label}
             >
-              ${icon(id)}
+              ${appTabIcon(id)}
               <span class="label">${label}</span>
             </button>
           `;
