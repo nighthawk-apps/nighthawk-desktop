@@ -210,37 +210,96 @@ pub async fn restore_wallet(
 }
 
 /// Open an existing vault (no PIN). Called automatically on app start.
+/// A returned text is a warning to show: the wallet is open.
 #[tauri::command]
-pub async fn open_wallet(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    open_existing_wallet(&app, state.inner()).await
+pub async fn open_wallet(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<String>, String> {
+    let _lifecycle = state.lifecycle_lock.lock().await;
+    open_existing_wallet_locked(&app, state.inner()).await
 }
 
-pub(super) async fn open_existing_wallet(app: &AppHandle, state: &AppState) -> Result<(), String> {
+/// Open the wallet of this profile from its 22 words, after the system keychain
+/// lost the key of the vault. Nothing changes unless the words open the wallet
+/// database that is already here.
+#[tauri::command]
+pub async fn recover_wallet(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    mnemonic: Vec<String>,
+) -> Result<Option<String>, String> {
     let _lifecycle = state.lifecycle_lock.lock().await;
-    open_existing_wallet_locked(app, state).await
+    let _ = wallets::bootstrap_from_prefs();
+    if state.wallet.lock().is_some() {
+        return Ok(None);
+    }
+    if !secure_store::wallet_exists() {
+        return Err("No wallet on this device — create or restore first".into());
+    }
+    let mnemonic: Vec<String> = mnemonic.iter().map(|w| w.to_lowercase()).collect();
+    if !validate_darkfi_mnemonic(mnemonic.clone()) {
+        return Err("Invalid mnemonic".into());
+    }
+    let prefs = state.prefs.lock().clone();
+    tauri::async_runtime::spawn_blocking(move || recover_vault_checked(&mnemonic, &prefs))
+        .await
+        .map_err(|e| format!("Recovery interrupted: {e}"))??;
+    open_existing_wallet_locked(&app, state.inner()).await
+}
+
+pub(super) fn recover_vault_checked(mnemonic: &[String], prefs: &Prefs) -> Result<(), String> {
+    let wallet_pass = secure_store::wallet_pass_for_mnemonic(mnemonic);
+    for network in [Network::Testnet, Network::Mainnet] {
+        if !wallet_db_path(network).exists() {
+            continue;
+        }
+        // Only the database password is tested, so nothing may leave this computer.
+        let prefs = Prefs {
+            network,
+            use_tor: false,
+            use_nym: false,
+            lightwallet_url: "http://127.0.0.1:9067".into(),
+            lightwallet_tls_pin_sha256: None,
+            ..prefs.clone()
+        };
+        let cfg = build_bootstrap(mnemonic.to_vec(), network, wallet_pass.clone(), &prefs)?;
+        let handle = open_handle(cfg).map_err(|e| {
+            if e.contains("Decryption failed") {
+                "These words do not open the wallet on this device. Check them, and the order \
+                 they are in."
+                    .to_string()
+            } else {
+                e
+            }
+        })?;
+        let _ = handle.close();
+    }
+    secure_store::recover_vault(mnemonic, &wallet_pass).map_err(map_err)?;
+    address_book::set_aside_if_key_is_lost();
+    Ok(())
 }
 
 pub(super) async fn open_existing_wallet_locked(
     app: &AppHandle,
     state: &AppState,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let _ = wallets::bootstrap_from_prefs();
     if state.wallet.lock().is_some() {
-        return Ok(());
+        return Ok(None);
     }
     let gen_before = state
         .lifecycle_gen
         .load(std::sync::atomic::Ordering::SeqCst);
 
-    let (mnemonic, wallet_pass, migration_warning) =
-        tauri::async_runtime::spawn_blocking(move || {
-            let migration_warning = secure_store::unlock_session().map_err(map_err)?;
-            let mnemonic = secure_store::load_mnemonic().map_err(map_err)?;
-            let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
-            Ok::<_, String>((mnemonic, wallet_pass, migration_warning))
-        })
-        .await
-        .map_err(|e| format!("Open interrupted: {e}"))??;
+    let (mnemonic, wallet_pass, warning) = tauri::async_runtime::spawn_blocking(move || {
+        let warning = secure_store::unlock_session().map_err(map_err)?;
+        let mnemonic = secure_store::load_mnemonic().map_err(map_err)?;
+        let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
+        Ok::<_, String>((mnemonic, wallet_pass, warning))
+    })
+    .await
+    .map_err(|e| format!("Open interrupted: {e}"))??;
 
     let prefs = state.prefs.lock().clone();
     let network = prefs.network;
@@ -259,10 +318,7 @@ pub(super) async fn open_existing_wallet_locked(
     attach_reorg_callback(app, &handle);
     *state.wallet.lock() = Some(handle);
     sync_dm_contacts_if_unlocked();
-    if let Some(warning) = migration_warning {
-        return Err(map_err(warning));
-    }
-    Ok(())
+    Ok(warning)
 }
 
 pub(super) fn wallet_arc(state: &AppState) -> Result<Arc<DarkfiWalletHandle>, String> {

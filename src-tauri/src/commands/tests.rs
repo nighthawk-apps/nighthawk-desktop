@@ -1,19 +1,21 @@
 use super::{
-    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, call_frame, call_reject_for_offer,
-    chat_retry_direct_with, chat_session_direct, chat_session_is_direct, chat_start_with,
-    chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
+    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, build_bootstrap, call_frame,
+    call_reject_for_offer, chat_retry_direct_with, chat_session_direct, chat_session_is_direct,
+    chat_start_with, chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
     dm_contact_card_verify, ensure_chat_direct_allowed, file_sha256_hex, install_miner_handle,
     is_resend_transport_down, known_xmrig_hashes, mine_start_with, mine_stop_inner,
-    miner_socks5_proxy, parse_contact_card_input, parse_hashrate, resend_due_with,
-    resolve_xmrig_candidate, sanitize_nickname, set_chat_session_direct, start_miner_proxy,
-    transport_kind_for_prefs, validate_host_port, validate_lwd_url, validate_miner_launch_prefs,
-    validate_prefs_for_save, validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash,
-    wipe_wallet_with, xmrig_sidecar_filename, xmrig_triple_filename,
+    miner_socks5_proxy, open_handle, parse_contact_card_input, parse_hashrate,
+    recover_vault_checked, resend_due_with, resolve_xmrig_candidate, sanitize_nickname,
+    set_chat_session_direct, start_miner_proxy, transport_kind_for_prefs, validate_host_port,
+    validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
+    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
+    xmrig_triple_filename,
 };
 use crate::prefs::Prefs;
+use crate::secure_store;
 use crate::state::{AppState, MinerHandle};
 use blackhawk::{
-    DarkircTransport, dm_retry_delay_secs,
+    DarkircTransport, dm_retry_delay_secs, generate_darkfi_mnemonic,
     transport_manager::{self, TransportKind},
 };
 use std::future::Future;
@@ -1293,4 +1295,105 @@ fn chat_stop_signals_before_lifecycle_lock_and_finalizes_after_lock() {
         assert_eq!(calls.load(Ordering::SeqCst), 2);
         assert!(!chat_session_direct());
     });
+}
+
+/// The keychain lost the key of the vault, as every restart did on Linux up to
+/// 3.3.4. The 22 words must open the wallet that is already here, and other
+/// words must change nothing.
+#[test]
+fn recovery_needs_the_words_of_the_wallet_that_is_here() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_recover");
+    let prefs = Prefs {
+        use_tor: false,
+        lightwallet_url: "http://127.0.0.1:9".into(),
+        lightwallet_tls_pin_sha256: None,
+        ..Prefs::default()
+    };
+    let network = prefs.network;
+    crate::paths::ensure_dirs(network).unwrap();
+
+    let words = generate_darkfi_mnemonic();
+    let pass = secure_store::wallet_pass_for_mnemonic(&words);
+    let cfg = build_bootstrap(words.clone(), network, pass, &prefs).unwrap();
+    let handle = open_handle(cfg).unwrap();
+    let address = handle.primary_deposit_address().unwrap();
+    drop(handle);
+
+    // A vault that nothing can open.
+    let root = crate::paths::wallet_data_root();
+    let lost_meta = format!(
+        r#"{{"version":3,"salt_hex":"{}","key_hash":"{}","keychain_backed":true}}"#,
+        "00".repeat(16),
+        "11".repeat(32)
+    );
+    std::fs::write(root.join("vault.meta.json"), &lost_meta).unwrap();
+    std::fs::write(root.join("vault.dat"), b"sealed with a lost key").unwrap();
+    let error = secure_store::unlock_session().unwrap_err().to_string();
+    let keychain_answers = error.contains("22 words");
+    assert!(
+        keychain_answers || error.contains("still on this device"),
+        "{error}"
+    );
+
+    let error = recover_vault_checked(&generate_darkfi_mnemonic(), &prefs).unwrap_err();
+    assert!(error.contains("do not open the wallet"), "{error}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("vault.meta.json")).unwrap(),
+        lost_meta
+    );
+
+    let recovered = recover_vault_checked(&words, &prefs);
+    if !keychain_answers {
+        assert!(std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_none());
+        assert!(recovered.is_err());
+        assert_eq!(
+            std::fs::read_to_string(root.join("vault.meta.json")).unwrap(),
+            lost_meta,
+            "a failed recovery puts the old files back"
+        );
+        return;
+    }
+    assert_eq!(recovered, Ok(()));
+    secure_store::clear_session();
+    assert_eq!(secure_store::unlock_session().unwrap(), None);
+    assert_eq!(secure_store::load_mnemonic().unwrap(), words);
+    assert_eq!(
+        std::fs::read(root.join("vault.dat.lost-key")).unwrap(),
+        b"sealed with a lost key"
+    );
+    let cfg = build_bootstrap(
+        words,
+        network,
+        secure_store::load_wallet_pass().unwrap(),
+        &prefs,
+    )
+    .unwrap();
+    let handle = open_handle(cfg).unwrap();
+    assert_eq!(handle.primary_deposit_address().unwrap(), address);
+    drop(handle);
+    secure_store::wipe_secrets().unwrap();
+}
+
+/// A slow command can still hold the old handle when settings reopen the wallet.
+#[test]
+fn reopening_waits_for_the_old_handle() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_reopen");
+    let prefs = Prefs {
+        use_tor: false,
+        lightwallet_url: "http://127.0.0.1:9".into(),
+        lightwallet_tls_pin_sha256: None,
+        ..Prefs::default()
+    };
+    let words = generate_darkfi_mnemonic();
+    let pass = secure_store::wallet_pass_for_mnemonic(&words);
+    let cfg = build_bootstrap(words, prefs.network, pass, &prefs).unwrap();
+    let old = open_handle(cfg.clone()).unwrap();
+    let slow_command = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(600));
+        drop(old);
+    });
+    drop(open_handle(cfg).unwrap());
+    slow_command.join().unwrap();
 }

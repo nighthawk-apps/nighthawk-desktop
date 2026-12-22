@@ -1,15 +1,15 @@
 //! Local vault with OS keychain–backed master key.
 //!
 //! Secrets live in `vault.dat` (AES-256-GCM). The encryption key is stored in
-//! the OS keychain (macOS Keychain / Windows Credential Manager / Linux
-//! SecretService) via the `keyring` crate. If the keychain is unavailable,
-//! New vaults require the OS keychain. Legacy `vault.key` files are still
+//! the OS keychain (`keychain.rs`), and a new vault cannot be made without
+//! one. Legacy `vault.key` files are still
 //! readable. The static PBKDF2 constant is used only to open vaults sealed
 //! with it. A successful open rewrites those vaults through the keychain
 //! path. If that rewrite fails, the previous files are restored.
 //!
 //! The app opens the wallet automatically on launch — no unlock screen.
 
+use crate::keychain::{self, KeychainError};
 use aes_gcm::{
     Aes256Gcm, Nonce,
     aead::{Aead, KeyInit},
@@ -118,79 +118,59 @@ fn keyring_account() -> String {
 /// Delete the vault master key from the OS keychain for a specific profile root.
 /// Leaves the legacy shared entry intact so other profiles remain readable.
 pub fn delete_vault_key_for_root(root: &Path) {
-    let account = keyring_account_for_root(root);
-    if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, &account) {
-        let _ = entry.delete_credential();
-    }
+    keychain::delete(KEYRING_SERVICE, &keyring_account_for_root(root));
 }
 
-fn read_keyring_secret(account: &str) -> Option<[u8; 32]> {
-    let entry = keyring::Entry::new(KEYRING_SERVICE, account).ok()?;
-    let hex_str = entry.get_password().ok()?;
-    let bytes = hex::decode(hex_str.trim()).ok()?;
-    if bytes.len() != 32 {
-        return None;
-    }
+struct MasterKey {
+    key: [u8; 32],
+    /// Kept in kernel memory only (Linux without a keyring service).
+    until_restart: bool,
+}
+
+fn read_keyring_secret(account: &str) -> Result<MasterKey, KeychainError> {
+    let secret = keychain::get(KEYRING_SERVICE, account)?;
     let mut key = [0u8; 32];
-    key.copy_from_slice(&bytes);
-    Some(key)
+    // A damaged entry is not a missing one: nothing may replace it.
+    hex::decode_to_slice(secret.value.trim(), &mut key).map_err(|_| KeychainError::Unavailable)?;
+    Ok(MasterKey {
+        key,
+        until_restart: secret.until_restart,
+    })
 }
 
 /// Read an existing master key from the OS keychain. Never creates one —
 /// minting during decrypt replaces a lost key with a random mismatch and
 /// surfaces as "Corrupt vault" while poisoning the keyring entry.
-fn read_keychain_master_key() -> Option<[u8; 32]> {
+fn read_keychain_master_key() -> Result<MasterKey, KeychainError> {
     let account = keyring_account();
-    if let Some(key) = read_keyring_secret(&account) {
-        return Some(key);
-    }
+    let error = match read_keyring_secret(&account) {
+        Ok(master) => return Ok(master),
+        Err(e) => e,
+    };
     // One-time copy so this profile survives a wipe of a different profile
     // that used to share the global keychain entry.
-    if let Some(key) = read_keyring_secret(KEYRING_MASTER_KEY_LEGACY) {
-        if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, &account) {
-            let _ = entry.set_password(&hex::encode(key));
-        }
-        return Some(key);
+    let Ok(master) = read_keyring_secret(KEYRING_MASTER_KEY_LEGACY) else {
+        return Err(error);
+    };
+    if error == KeychainError::Missing {
+        let _ = keychain::set(KEYRING_SERVICE, &account, &hex::encode(master.key));
     }
-    None
+    Ok(master)
 }
 
 /// Get or create a master key from the OS keychain (write / create path only).
-/// Returns `None` if the keychain is unavailable.
-fn ensure_keychain_master_key() -> Option<[u8; 32]> {
-    if let Some(key) = read_keychain_master_key() {
-        return Some(key);
-    }
-    let account = keyring_account();
-    let entry = keyring::Entry::new(KEYRING_SERVICE, &account).ok()?;
-    match entry.get_password() {
-        Ok(hex_str) => {
-            let bytes = hex::decode(hex_str.trim()).ok()?;
-            if bytes.len() != 32 {
-                return None;
-            }
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&bytes);
-            Some(key)
-        }
-        Err(keyring::Error::NoEntry) => {
+/// A new key is made only when the keychain says it has none.
+fn ensure_keychain_master_key() -> Result<[u8; 32], KeychainError> {
+    match read_keychain_master_key() {
+        Ok(master) if master.until_restart => Err(KeychainError::Unavailable),
+        Ok(master) => Ok(master.key),
+        Err(KeychainError::Missing) => {
             let mut key = [0u8; 32];
             rand::thread_rng().fill_bytes(&mut key);
-            if entry.set_password(&hex::encode(key)).is_ok() {
-                // Round-trip so a silent Secret Service failure cannot leave
-                // ciphertext that will never decrypt after restart.
-                match read_keyring_secret(&account) {
-                    Some(stored) if stored == key => Some(key),
-                    _ => {
-                        let _ = entry.delete_credential();
-                        None
-                    }
-                }
-            } else {
-                None
-            }
+            keychain::set(KEYRING_SERVICE, &keyring_account(), &hex::encode(key))?;
+            Ok(key)
         }
-        Err(_) => None,
+        Err(e) => Err(e),
     }
 }
 
@@ -242,28 +222,14 @@ fn file_master_key() -> Option<[u8; 32]> {
 /// New vaults require the OS keychain. `vault.key` is read-only for legacy files
 /// so we never write the master key next to the ciphertext.
 fn derive_key_for_write(salt: &[u8]) -> Result<([u8; 32], bool, bool)> {
-    if let Some(master) = ensure_keychain_master_key() {
-        return Ok((mix_master(&master, salt), true, false));
+    match ensure_keychain_master_key() {
+        Ok(master) => Ok((mix_master(&master, salt), true, false)),
+        Err(_) => Err(anyhow!(
+            "Nighthawk keeps the key of the wallet in the system keychain and could not save it \
+             there. {}",
+            keychain::unavailable_help()
+        )),
     }
-    Err(anyhow!(
-        "OS keychain is required to create or update the vault; \
-         refusing to write vault.key beside the ciphertext"
-    ))
-}
-
-/// Second value is true when the key is the static PBKDF2 secret.
-fn derive_key_for_read(salt: &[u8], meta: &VaultMeta) -> ([u8; 32], bool) {
-    if meta.keychain_backed
-        && let Some(master) = read_keychain_master_key()
-    {
-        return (mix_master(&master, salt), false);
-    }
-    if meta.file_backed
-        && let Some(master) = file_master_key()
-    {
-        return (mix_master(&master, salt), false);
-    }
-    (derive_key_pbkdf2(salt), true)
 }
 
 fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>> {
@@ -361,6 +327,8 @@ struct OpenedVault {
     payload: VaultPayload,
     /// True when the key that opened the vault was `derive_key_pbkdf2`.
     legacy_pbkdf2: bool,
+    /// True when the next restart loses the key that opened the vault.
+    until_restart: bool,
 }
 
 fn read_sealed_payload(key: &[u8; 32]) -> Result<VaultPayload> {
@@ -382,37 +350,54 @@ fn open_if_key_matches(
     Ok(Some(OpenedVault {
         payload: read_sealed_payload(&key)?,
         legacy_pbkdf2,
+        until_restart: false,
     }))
 }
 
 fn decrypt_payload() -> Result<OpenedVault> {
     let meta = read_meta()?.ok_or_else(|| anyhow!("No wallet on this device"))?;
     let salt = hex::decode(&meta.salt_hex).context("bad salt")?;
-    let (key, legacy) = derive_key_for_read(&salt, &meta);
-    if let Some(opened) = open_if_key_matches(key, &meta, legacy)? {
+    let without_keychain = || -> Result<Option<OpenedVault>> {
+        let from_file = file_master_key().map(|m| (mix_master(&m, &salt), false));
+        let legacy = (derive_key_pbkdf2(&salt), true);
+        for (key, is_legacy) in from_file.into_iter().chain([legacy]) {
+            if let Some(opened) = open_if_key_matches(key, &meta, is_legacy)? {
+                return Ok(Some(opened));
+            }
+        }
+        Ok(None)
+    };
+    if !meta.keychain_backed
+        && let Some(opened) = without_keychain()?
+    {
         return Ok(opened);
     }
-    // Lost keychain / file key: try the other sources, then legacy PBKDF2.
-    // Never call ensure_keychain_master_key here — that would mint a
-    // fresh key that cannot open this vault.
-    let candidates = [
-        read_keychain_master_key().map(|m| (mix_master(&m, &salt), false)),
-        file_master_key().map(|m| (mix_master(&m, &salt), false)),
-        Some((derive_key_pbkdf2(&salt), true)),
-    ];
-    for candidate in candidates.into_iter().flatten() {
-        let (candidate_key, candidate_legacy) = candidate;
-        if let Some(opened) = open_if_key_matches(candidate_key, &meta, candidate_legacy)? {
-            return Ok(opened);
-        }
+    // Asked once: every read can show a system prompt. Never call
+    // ensure_keychain_master_key here — that would mint a fresh key that
+    // cannot open this vault.
+    let from_keychain = read_keychain_master_key();
+    if let Ok(master) = &from_keychain
+        && let Some(mut opened) = open_if_key_matches(mix_master(&master.key, &salt), &meta, false)?
+    {
+        opened.until_restart = master.until_restart;
+        return Ok(opened);
     }
-    if meta.keychain_backed && read_keychain_master_key().is_none() {
-        return Err(anyhow!(
-            "Vault key missing from OS keychain — wipe local data and \
-             create or restore the wallet again"
-        ));
+    if meta.keychain_backed
+        && let Some(opened) = without_keychain()?
+    {
+        return Ok(opened);
     }
-    Err(anyhow!("Corrupt vault"))
+    match from_keychain {
+        Err(KeychainError::Unavailable) if meta.keychain_backed => Err(anyhow!(
+            "The wallet is still on this device, but its key could not be read. {}",
+            keychain::unavailable_help()
+        )),
+        Err(KeychainError::Missing) if meta.keychain_backed => Err(anyhow!(
+            "The key of this wallet is no longer in the system keychain. Enter the 22 words of \
+             this wallet to open it again."
+        )),
+        _ => Err(anyhow!("Corrupt vault")),
+    }
 }
 
 fn legacy_migration_failure(err: &str, restored: bool) -> String {
@@ -468,6 +453,7 @@ fn lock_session() {
 fn unlock_into_session() -> Result<Option<String>> {
     let opened = decrypt_payload()?;
     let legacy = opened.legacy_pbkdf2;
+    let until_restart = opened.until_restart;
     let mnemonic: Vec<String> = opened
         .payload
         .mnemonic
@@ -480,6 +466,13 @@ fn unlock_into_session() -> Result<Option<String>> {
         mnemonic: mnemonic.clone(),
         wallet_pass: wallet_pass.clone(),
     });
+    if until_restart {
+        return Ok(Some(format!(
+            "The key of this wallet is in memory only, and the next restart of this computer \
+             loses it. Write down your 22 words now. {}",
+            keychain::unavailable_help()
+        )));
+    }
     if !legacy {
         return Ok(None);
     }
@@ -499,13 +492,11 @@ const LEGACY_KEYS: [&str; 4] = ["wallet_pass", "seed_mnemonic", "pin_hash", "act
 
 fn legacy_delete_all() {
     for key in LEGACY_KEYS {
-        if let Ok(e) = keyring::Entry::new(LEGACY_SERVICE, key) {
-            let _ = e.delete_credential();
-        }
+        keychain::delete(LEGACY_SERVICE, key);
     }
 }
 
-/// Deterministic 32-byte wallet pass (SQLCipher), Base64 — aligned across Android, iOS, and Desktop.
+/// Deterministic 32-byte wallet pass, Base64 — aligned across Android, iOS, and Desktop.
 /// Derived as HMAC-SHA256("nighthawk-drk-wallet-pass-v1", normalized_phrase).
 pub fn wallet_pass_for_mnemonic(mnemonic: &[String]) -> String {
     use hmac::digest::Mac;
@@ -517,14 +508,6 @@ pub fn wallet_pass_for_mnemonic(mnemonic: &[String]) -> String {
     mac.update(phrase.as_bytes());
     let result = mac.finalize().into_bytes();
     B64.encode(result)
-}
-
-/// Random 32-byte wallet pass (SQLCipher), Base64 — legacy fallback.
-#[allow(dead_code)]
-pub fn generate_wallet_pass() -> String {
-    let mut buf = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut buf);
-    B64.encode(buf)
 }
 
 /// Persist a new wallet vault (create / restore).
@@ -558,10 +541,35 @@ pub fn vault_ready() -> bool {
     }
 }
 
+/// Rebuild the vault from the 22 words after its key was lost. The caller has
+/// checked that the words belong to this wallet. The old files stay beside the
+/// new ones as `*.lost-key`.
+pub fn recover_vault(mnemonic: &[String], wallet_pass: &str) -> Result<()> {
+    let old = [data_path(), meta_path()].map(|path| {
+        let bytes = fs::read(&path).ok();
+        (path, bytes)
+    });
+    create_vault(mnemonic, wallet_pass, true).inspect_err(|_| {
+        for (path, bytes) in &old {
+            if let Some(bytes) = bytes {
+                let _ = crate::paths::write_atomic(path, bytes, true);
+            }
+        }
+    })?;
+    for (path, bytes) in &old {
+        if let Some(bytes) = bytes {
+            let mut aside = path.clone().into_os_string();
+            aside.push(".lost-key");
+            let _ = crate::paths::write_atomic(Path::new(&aside), bytes, true);
+        }
+    }
+    Ok(())
+}
+
 /// Load secrets into the in-memory session (no user PIN).
 /// `Ok(None)` is a clean unlock. `Ok(Some(warning))` means the session is
-/// unlocked and the legacy vault is still on disk because the keychain
-/// rewrite failed.
+/// unlocked and the person must know something: the legacy vault could not be
+/// rewritten, or the key is in memory only.
 pub fn unlock_session() -> Result<Option<String>> {
     if !vault_ready() {
         return Err(anyhow!(
@@ -633,23 +641,6 @@ mod tests {
         let b = mix_master(&master, &[2u8; 16]);
         assert_ne!(a, b);
         assert_ne!(a, master);
-    }
-
-    #[test]
-    fn keychain_round_trip_persists() {
-        let account = format!("test_roundtrip:{}", std::process::id());
-        let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, &account) else {
-            return;
-        };
-        let _ = entry.delete_credential();
-        let mut key = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut key);
-        if entry.set_password(&hex::encode(key)).is_err() {
-            return;
-        }
-        let stored = read_keyring_secret(&account).expect("read back after set");
-        assert_eq!(stored, key);
-        let _ = entry.delete_credential();
     }
 
     struct VaultTestRoot {

@@ -240,7 +240,10 @@ export const api = {
       lightwalletUrl: args.lightwalletUrl ?? null,
     }),
   /** Open existing vault (no PIN). */
-  openWallet: () => invokeCmd<void>("open_wallet"),
+  /** A returned text is a warning to show; the wallet is open. */
+  openWallet: () => invokeCmd<string | null>("open_wallet"),
+  /** Open this wallet from its 22 words after the keychain lost its key. */
+  recoverWallet: (mnemonic: string[]) => invokeCmd<string | null>("recover_wallet", { mnemonic }),
 
   walletBalance: () => invokeCmd<string>("wallet_balance"),
   walletAddress: () => invokeCmd<string>("wallet_address"),

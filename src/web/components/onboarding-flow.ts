@@ -1,11 +1,13 @@
 import { LitElement, html, css } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { api, formatInvokeError, type Network } from "../lib/api";
 import { t } from "../i18n";
 import { playNighthawkSound } from "../lib/sounds";
 
 @customElement("onboarding-flow")
 export class OnboardingFlow extends LitElement {
+  /** The wallet is here but its key is lost: only the 22 words are asked for. */
+  @property({ type: Boolean }) recover = false;
   @state() private step: "welcome" | "create" | "restore" = "welcome";
   @state() private network: Network = "testnet";
   @state() private mnemonic: string[] = [];
@@ -18,6 +20,11 @@ export class OnboardingFlow extends LitElement {
 
   override async connectedCallback() {
     super.connectedCallback();
+    if (this.recover) {
+      this.checkingExisting = false;
+      this.startRestore();
+      return;
+    }
     await this.enterExistingWallet();
   }
 
@@ -28,16 +35,29 @@ export class OnboardingFlow extends LitElement {
         this.checkingExisting = false;
         return false;
       }
-      await api.openWallet();
-      this.dispatchEvent(
-        new CustomEvent("wallet-ready", { bubbles: true, composed: true }),
-      );
+      this.walletReady(await api.openWallet());
       return true;
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
       this.checkingExisting = false;
       return false;
     }
+  }
+
+  /** `detail` is a warning to show over the open wallet, or null. */
+  private walletReady(warning: string | null = null) {
+    this.dispatchEvent(
+      new CustomEvent<string | null>("wallet-ready", {
+        detail: warning,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  private leaveRestore() {
+    if (this.recover) this.dispatchEvent(new CustomEvent("recover-cancelled"));
+    else this.step = "welcome";
   }
 
   static styles = css`
@@ -155,6 +175,11 @@ export class OnboardingFlow extends LitElement {
     }
     this.busy = true;
     try {
+      if (this.recover) {
+        const warning = await api.recoverWallet(this.mnemonic);
+        this.walletReady(warning);
+        return;
+      }
       const args = {
         mnemonic: this.mnemonic,
         network: this.network,
@@ -168,9 +193,7 @@ export class OnboardingFlow extends LitElement {
       if (this.mode === "create") await api.createWallet(args);
       else await api.restoreWallet(args);
       playNighthawkSound("receive");
-      this.dispatchEvent(
-        new CustomEvent("wallet-ready", { bubbles: true, composed: true }),
-      );
+      this.walletReady();
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
       if (/already exists/i.test(this.error)) {
@@ -241,18 +264,20 @@ export class OnboardingFlow extends LitElement {
                 @input=${(e: Event) =>
                   (this.restoreText = (e.target as HTMLTextAreaElement).value)}
               ></textarea>
-              <label>${t("wallet.birthday")}</label>
-              <input
-                type="number"
-                .value=${String(this.birthday)}
-                @input=${(e: Event) =>
-                  (this.birthday = Number((e.target as HTMLInputElement).value) || 0)}
-              />
+              ${this.recover
+                ? null
+                : html`<label>${t("wallet.birthday")}</label>
+                    <input
+                      type="number"
+                      .value=${String(this.birthday)}
+                      @input=${(e: Event) =>
+                        (this.birthday = Number((e.target as HTMLInputElement).value) || 0)}
+                    />`}
               <div class="actions">
                 <button class="primary" ?disabled=${this.busy} @click=${this.finish}>
                   ${this.busy ? t("onboarding.restoring") : t("onboarding.restore_wallet")}
                 </button>
-                <button class="secondary" @click=${() => (this.step = "welcome")}>
+                <button class="secondary" ?disabled=${this.busy} @click=${this.leaveRestore}>
                   ${t("common.back")}
                 </button>
               </div>

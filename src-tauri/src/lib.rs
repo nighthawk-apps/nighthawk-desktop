@@ -2,6 +2,7 @@ mod address_book;
 mod commands;
 mod dm_outbox;
 mod dm_store;
+mod keychain;
 mod paths;
 mod prefs;
 mod secure_store;
@@ -47,6 +48,7 @@ pub fn run() {
             commands::create_wallet,
             commands::restore_wallet,
             commands::open_wallet,
+            commands::recover_wallet,
             commands::wallet_balance,
             commands::wallet_address,
             commands::wallet_addresses,

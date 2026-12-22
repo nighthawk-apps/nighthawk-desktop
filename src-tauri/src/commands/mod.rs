@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 mod chat;
 mod dao;
@@ -502,8 +502,21 @@ pub(super) fn close_wallet_and_clear_session(state: &AppState) {
     secure_store::clear_session();
 }
 
-pub(super) fn open_handle(config: DrkBootstrapConfig) -> Result<Arc<DarkfiWalletHandle>, String> {
-    DarkfiWalletHandle::new(config)
-        .map(Arc::new)
-        .map_err(ffi_err)
+/// Open the wallet database. A command that still holds the previous handle, such
+/// as a slow refresh, keeps the block cache locked, so wait for it to finish.
+pub(super) fn open_handle(
+    mut config: DrkBootstrapConfig,
+) -> Result<Arc<DarkfiWalletHandle>, String> {
+    let give_up = std::time::Instant::now() + Duration::from_secs(15);
+    let opened = loop {
+        match DarkfiWalletHandle::new(config.clone()).map_err(ffi_err) {
+            Err(e) if e.contains("Locked") && std::time::Instant::now() < give_up => {
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            done => break done.map(Arc::new),
+        }
+    };
+    config.mnemonic.zeroize();
+    config.wallet_pass.zeroize();
+    opened
 }

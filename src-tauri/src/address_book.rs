@@ -3,6 +3,7 @@
 //! Stored in `address_book.db` with authenticated encryption (AES-256-GCM)
 //! using an OS keychain-backed key (fails closed if the OS keychain is unavailable).
 
+use crate::keychain::{self, KeychainError};
 use crate::paths::address_book_path;
 use aes_gcm::{
     Aes256Gcm, Nonce,
@@ -38,12 +39,6 @@ struct AddressBookFile {
     entries: Vec<AddressBookEntry>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum KeyringErr {
-    NoEntry,
-    Other,
-}
-
 fn keyring_account_for_root(data_root: &Path) -> String {
     format!(
         "addr_{}",
@@ -63,43 +58,58 @@ fn decode_key_hex(raw: &str) -> Option<[u8; 32]> {
 
 /// Delete the address book encryption key from the OS keychain for a specific profile root.
 pub fn delete_key_for_root(data_root: &Path) {
-    let account = keyring_account_for_root(data_root);
-    if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, &account) {
-        let _ = entry.delete_credential();
+    keychain::delete(KEYRING_SERVICE, &keyring_account_for_root(data_root));
+}
+
+/// Without its key the file can never be read again, and it would block every
+/// new entry. Move it to `address_book.db.lost-key`.
+pub fn set_aside_if_key_is_lost() {
+    let _guard = ADDR_BOOK_LOCK.lock();
+    let path = address_book_path();
+    let account = keyring_account_for_root(&crate::paths::wallet_data_root());
+    if path.exists()
+        && matches!(
+            keychain::get(KEYRING_SERVICE, &account),
+            Err(KeychainError::Missing)
+        )
+    {
+        let mut aside = path.clone().into_os_string();
+        aside.push(".lost-key");
+        let _ = fs::rename(&path, aside);
     }
 }
 
 /// Read-only key lookup helper: NEVER creates or overwrites a keyring entry.
 fn read_key_with<G>(mut get: G) -> Result<[u8; 32]>
 where
-    G: FnMut() -> std::result::Result<String, KeyringErr>,
+    G: FnMut() -> std::result::Result<String, KeychainError>,
 {
     match get() {
         Ok(pw) => decode_key_hex(&pw)
             .ok_or_else(|| anyhow!("Address book key in OS keychain is malformed")),
-        Err(KeyringErr::NoEntry) => Err(anyhow!(
+        Err(KeychainError::Missing) => Err(anyhow!(
             "Address book key missing from OS keychain — refusing to overwrite"
         )),
-        Err(KeyringErr::Other) => Err(anyhow!(
+        Err(KeychainError::Unavailable) => Err(anyhow!(
             "OS keychain unavailable or locked for address book key — refusing to overwrite"
         )),
     }
 }
 
 /// Write-path key lookup/creation helper: creates a new random key ONLY on
-/// `KeyringErr::NoEntry` and verifies read-back persistence. Never overwrites
+/// `KeychainError::Missing` and verifies read-back persistence. Never overwrites
 /// on locked keychain, transient errors, or existing entries.
 fn ensure_key_with<G, S, D>(mut get: G, mut set: S, mut delete: D) -> Result<[u8; 32]>
 where
-    G: FnMut() -> std::result::Result<String, KeyringErr>,
-    S: FnMut(&str) -> std::result::Result<(), KeyringErr>,
+    G: FnMut() -> std::result::Result<String, KeychainError>,
+    S: FnMut(&str) -> std::result::Result<(), KeychainError>,
     D: FnMut(),
 {
     match get() {
         Ok(pw) => decode_key_hex(&pw).ok_or_else(|| {
             anyhow!("Address book key in OS keychain is malformed — refusing to overwrite")
         }),
-        Err(KeyringErr::NoEntry) => {
+        Err(KeychainError::Missing) => {
             let mut key = [0u8; 32];
             rand::thread_rng().fill_bytes(&mut key);
             let encoded = hex::encode(key);
@@ -116,18 +126,15 @@ where
                 }
             }
         }
-        Err(KeyringErr::Other) => anyhow::bail!(
+        Err(KeychainError::Unavailable) => anyhow::bail!(
             "OS keychain unavailable or locked for address book encryption key; \
              refusing to overwrite or fall back to plaintext"
         ),
     }
 }
 
-fn map_keyring_err(e: keyring::Error) -> KeyringErr {
-    match e {
-        keyring::Error::NoEntry => KeyringErr::NoEntry,
-        _ => KeyringErr::Other,
-    }
+fn read_entry(account: &str) -> std::result::Result<String, KeychainError> {
+    keychain::get(KEYRING_SERVICE, account).map(|s| s.value.to_string())
 }
 
 /// Read an existing 32-byte AES-256 key for the active wallet data root.
@@ -139,10 +146,7 @@ fn read_address_book_key() -> Result<[u8; 32]> {
         return Ok([0x42u8; 32]);
     }
     let account = keyring_account_for_root(&data_root);
-    let entry = keyring::Entry::new(KEYRING_SERVICE, &account).map_err(|_| {
-        anyhow!("OS keychain unavailable for address book encryption key; refusing fallback")
-    })?;
-    read_key_with(|| entry.get_password().map_err(map_keyring_err))
+    read_key_with(|| read_entry(&account))
 }
 
 /// Load or create (ONLY on `NoEntry` + read-back verification) the 32-byte
@@ -154,18 +158,10 @@ fn ensure_address_book_key() -> Result<[u8; 32]> {
         return Ok([0x42u8; 32]);
     }
     let account = keyring_account_for_root(&data_root);
-    let entry = keyring::Entry::new(KEYRING_SERVICE, &account).map_err(|_| {
-        anyhow!(
-            "OS keychain unavailable for address book encryption key; \
-             refusing unkeyed or plaintext-key fallback"
-        )
-    })?;
     ensure_key_with(
-        || entry.get_password().map_err(map_keyring_err),
-        |v| entry.set_password(v).map_err(map_keyring_err),
-        || {
-            let _ = entry.delete_credential();
-        },
+        || read_entry(&account),
+        |v| keychain::set(KEYRING_SERVICE, &account, v),
+        || keychain::delete(KEYRING_SERVICE, &account),
     )
 }
 
@@ -346,8 +342,8 @@ mod tests {
 
     #[test]
     fn read_key_fails_closed_on_missing_or_locked_without_overwriting() {
-        assert!(read_key_with(|| Err(KeyringErr::NoEntry)).is_err());
-        assert!(read_key_with(|| Err(KeyringErr::Other)).is_err());
+        assert!(read_key_with(|| Err(KeychainError::Missing)).is_err());
+        assert!(read_key_with(|| Err(KeychainError::Unavailable)).is_err());
         assert!(read_key_with(|| Ok("not-hex".into())).is_err());
 
         let expected = [0xab_u8; 32];
@@ -364,7 +360,7 @@ mod tests {
         let mut delete_calls = 0usize;
 
         let created = ensure_key_with(
-            || stored.borrow().clone().ok_or(KeyringErr::NoEntry),
+            || stored.borrow().clone().ok_or(KeychainError::Missing),
             |val| {
                 set_calls += 1;
                 *stored.borrow_mut() = Some(val.to_string());
@@ -385,7 +381,7 @@ mod tests {
 
         // Second call returns the existing key without writing again.
         let again = ensure_key_with(
-            || stored.borrow().clone().ok_or(KeyringErr::NoEntry),
+            || stored.borrow().clone().ok_or(KeychainError::Missing),
             |_| {
                 set_calls += 1;
                 Ok(())
@@ -401,7 +397,7 @@ mod tests {
     fn ensure_key_refuses_overwrite_on_locked_or_corrupt_and_cleans_bad_readback() {
         let mut set_calls = 0usize;
         let locked = ensure_key_with(
-            || Err(KeyringErr::Other),
+            || Err(KeychainError::Unavailable),
             |_| {
                 set_calls += 1;
                 Ok(())
@@ -430,8 +426,11 @@ mod tests {
 
         // Silent drop / read-back mismatch must delete and fail.
         let mut deleted = false;
-        let bad_readback =
-            ensure_key_with(|| Err(KeyringErr::NoEntry), |_| Ok(()), || deleted = true);
+        let bad_readback = ensure_key_with(
+            || Err(KeychainError::Missing),
+            |_| Ok(()),
+            || deleted = true,
+        );
         assert!(bad_readback.is_err());
         assert!(deleted);
     }

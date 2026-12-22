@@ -209,7 +209,7 @@ pub async fn set_network(
     let reopen_res = if secure_store::wallet_exists() {
         open_existing_wallet_locked(&app, state.inner()).await
     } else {
-        Ok(())
+        Ok(None)
     };
     if was_darkirc_active {
         let app_clone = app.clone();

@@ -31,7 +31,10 @@ function readInitialShell(): ShellState {
 
 @customElement("main-app")
 export class MainApp extends LitElement {
-  @state() private phase: "loading" | "onboarding" | "unlock-error" | "ready" = "loading";
+  @state() private phase: "loading" | "onboarding" | "unlock-error" | "recover" | "ready" =
+    "loading";
+  /** Shown over the open wallet until dismissed. */
+  @state() private notice = "";
   @state() private shell: ShellState = readInitialShell();
   @state() private settingsMode: "settings" | "chat" = "settings";
   @state() private network = "testnet";
@@ -100,8 +103,23 @@ export class MainApp extends LitElement {
     }
     .err {
       color: var(--color-dangerous);
-      max-width: 320px;
+      max-width: 420px;
       text-align: center;
+    }
+    .notice {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--color-dangerous-banner-bg);
+      color: var(--color-dangerous-banner-fg);
+      font-size: var(--font-size-sm);
+    }
+    .notice span {
+      flex: 1;
+    }
+    .notice button {
+      margin: 0;
     }
     button {
       margin-top: 8px;
@@ -141,7 +159,7 @@ export class MainApp extends LitElement {
         return;
       }
       if (!status.walletOpen) {
-        await api.openWallet();
+        this.notice = (await api.openWallet()) ?? "";
       }
       await this.ensureScreens();
       this.phase = "ready";
@@ -196,7 +214,7 @@ export class MainApp extends LitElement {
     this.error = "";
     this.phase = "loading";
     try {
-      await api.openWallet();
+      this.notice = (await api.openWallet()) ?? "";
       await this.ensureScreens();
       this.phase = "ready";
       this.startSyncPolling();
@@ -334,11 +352,15 @@ export class MainApp extends LitElement {
         <p class="err">${t("wallet.could_not_open")}</p>
         ${this.error ? html`<p class="err">${this.error}</p>` : null}
         <button @click=${() => this.retryUnlock()}>${t("common.retry")}</button>
+        <button @click=${() => (this.phase = "recover")}>${t("onboarding.restore_from_seed")}</button>
       </div>`;
     }
-    if (this.phase === "onboarding") {
+    if (this.phase === "onboarding" || this.phase === "recover") {
       return html`<onboarding-flow
-        @wallet-ready=${async () => {
+        ?recover=${this.phase === "recover"}
+        @recover-cancelled=${() => (this.phase = "unlock-error")}
+        @wallet-ready=${async (e: CustomEvent<string | null>) => {
+          this.notice = e.detail ?? "";
           try {
             const prefs = await api.getPrefs();
             this.network = prefs.network;
@@ -367,6 +389,12 @@ export class MainApp extends LitElement {
         <app-nav active=${onWallet ? "wallet" : this.shell.tab}></app-nav>
         ${onWallet ? html`<wallet-switcher></wallet-switcher>` : null}
         <div class="pane">
+          ${this.notice
+            ? html`<div class="notice" role="alert">
+                <span>${this.notice}</span>
+                <button @click=${() => (this.notice = "")}>${t("common.close")}</button>
+              </div>`
+            : null}
           ${onWallet
             ? html`<wallet-chrome
                 network=${this.network}
