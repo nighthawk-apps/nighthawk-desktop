@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the run in progress. Every push to a
+# shipping branch gets its own complete run.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   web:
     name: TypeScript, Unit Tests, and Vite Build
@@ -28,8 +34,8 @@ jobs:
       - run: pnpm build
 
   rust:
-    name: Rust Unit Tests and Fetch Script Syntax
-    runs-on: macos-15
+    name: Rust Lint, Unit Tests, and Advisories (Linux)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Checkout Blackhawk UniFFI core
@@ -42,6 +48,23 @@ jobs:
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
         run: ln -sfn "$GITHUB_WORKSPACE/blackhawk" "$(dirname "$GITHUB_WORKSPACE")/blackhawk"
+      - name: Install Linux Tauri and audio dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            libasound2-dev \
+            libayatana-appindicator3-dev \
+            libgtk-3-dev \
+            librsvg2-dev \
+            libsecret-1-dev \
+            libssl-dev \
+            libwebkit2gtk-4.1-dev \
+            pkg-config \
+            protobuf-compiler
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy, rustfmt
       - name: Compile DarkFi event_graph .zk.bin proofs
         run: |
           cd blackhawk/third_party/darkfi
@@ -50,15 +73,48 @@ jobs:
             ./target/release/zkas "$zk" -o "${zk}.bin"
           done
       - run: bash -n scripts/build-xmrig.sh
-      - name: Install protoc
-        run: brew install protobuf
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --no-deps -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
       - name: cargo-deny advisories
+        env:
+          VERSION: 0.22.3
+          SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
         run: |
-          if ! command -v cargo-deny >/dev/null 2>&1; then
-            brew install cargo-deny
-          fi
-          cargo deny --manifest-path src-tauri/Cargo.toml --locked check advisories
+          set -euo pipefail
+          name="cargo-deny-${VERSION}-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/cargo-deny.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${VERSION}/${name}.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/cargo-deny.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/cargo-deny.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$name/cargo-deny" --manifest-path src-tauri/Cargo.toml --locked check advisories
 
+  # The code behind cfg(target_os = "macos"). GitHub's Intel Macs are a separate
+  # pool: its arm64 Macs are often out of capacity, and a job that gets no
+  # runner fails. release.yml builds the arm64 app.
+  rust-macos:
+    name: Rust Lint and Unit Tests (macOS)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Checkout Blackhawk UniFFI core
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: nighthawk-apps/blackhawk
+          # Main CI tracks main on purpose, while release.yml is pinned.
+          ref: main
+          path: blackhawk
+          submodules: recursive
+      - name: Link the FFI crate where Cargo.toml expects it
+        run: ln -sfn "$GITHUB_WORKSPACE/blackhawk" "$(dirname "$GITHUB_WORKSPACE")/blackhawk"
+      - name: Install protoc
+        run: brew install protobuf
+      - name: Compile DarkFi event_graph .zk.bin proofs
+        run: |
+          cd blackhawk/third_party/darkfi
+          cargo build --release -p zkas
+          for zk in src/event_graph/proof/*.zk; do
+            ./target/release/zkas "$zk" -o "${zk}.bin"
+          done
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --no-deps -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
