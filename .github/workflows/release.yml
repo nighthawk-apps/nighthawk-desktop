@@ -22,7 +22,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: 1a3cec6f771c32b818c23f0c7580fa0e6bb3f3a7
+          ref: 23393310a44f0c31757629bdf8682f3644472b84
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -144,7 +144,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: 1a3cec6f771c32b818c23f0c7580fa0e6bb3f3a7
+          ref: 23393310a44f0c31757629bdf8682f3644472b84
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -342,7 +342,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
-          ref: 1a3cec6f771c32b818c23f0c7580fa0e6bb3f3a7
+          ref: 23393310a44f0c31757629bdf8682f3644472b84
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
