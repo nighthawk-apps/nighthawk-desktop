@@ -57,7 +57,7 @@ if (!hasFud("fud://abc")) {
 }
 
 const offer = parseFud("fud://Abcd/notes.txt");
-if (!offer || offer.infoHash !== "abcd" || offer.fileName !== "notes.txt") {
+if (!offer || offer.infoHash !== "Abcd" || offer.raw !== "fud://Abcd/notes.txt" || offer.fileName !== "notes.txt") {
   throw new Error(`parseFud failed: ${JSON.stringify(offer)}`);
 }
 if (parseFud("fud://ab/../x")) {

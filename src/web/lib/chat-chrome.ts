@@ -128,11 +128,11 @@ export function parseFud(raw: string): FudUri | null {
   if (path.includes("..") || path.includes("/") || path.includes("\\")) return null;
   const fileName = path.length === 0 ? null : path;
   if (fileName && (fileName === "." || fileName.length > 255)) return null;
-  const infoHash = host.toLowerCase();
+  // The hash is base58, so its case matters.
   return {
-    infoHash,
+    infoHash: host,
     fileName,
-    raw: fileName ? `fud://${infoHash}/${fileName}` : `fud://${infoHash}`,
+    raw: fileName ? `fud://${host}/${fileName}` : `fud://${host}`,
   };
 }
 
