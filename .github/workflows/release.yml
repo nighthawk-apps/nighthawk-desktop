@@ -96,7 +96,9 @@ jobs:
 
   build-macos:
     name: Build macOS (aarch64 + universal)
-    runs-on: macos-15
+    # GitHub's arm64 Macs are often out of capacity, and a job that gets no runner
+    # fails. The Intel Macs are a separate pool and build both architectures.
+    runs-on: macos-15-intel
     permissions:
       contents: read
     env:
