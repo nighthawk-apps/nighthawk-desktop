@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { DaoTally } from "./dao-visuals";
 
 export type Network = "testnet" | "mainnet";
 export type FeeTier = "economy" | "normal" | "priority";
@@ -172,6 +173,8 @@ export interface DaoProposalSummary {
   execHeight: number;
   isExecuted: boolean;
   summaryLine: string;
+  /** Votes so far; null when the wallet does not hold the key that reads them. */
+  tally: DaoTally | null;
 }
 
 export interface DmKeypair {

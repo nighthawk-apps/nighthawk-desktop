@@ -14,6 +14,16 @@ import { customElement, state } from "lit/decorators.js";
 import QRCode from "qrcode";
 import { askConfirm } from "../lib/confirm";
 import {
+  daoArtStyles,
+  ownVoteText,
+  proposalPath,
+  standingText,
+  starSignArt,
+  voteBar,
+  voteDial,
+} from "./dao-art";
+import { canPayOut, standing, waitsFor } from "../lib/dao-visuals";
+import {
   api,
   formatInvokeError,
   type DaoProposalSummary,
@@ -61,11 +71,16 @@ type Dialog =
   | { kind: "issue"; authority: MintAuthority }
   | { kind: "share"; role: ShareRole; toml: string; qr: string };
 
-const PHASE_GROUPS: { title: string; matches: (p: ProposalPhase) => boolean }[] = [
-  { title: "dao.voting_now", matches: (p) => p.kind === "voting" },
-  { title: "dao.voting_ended", matches: (p) => p.kind === "ended" },
-  { title: "dao.waiting_network", matches: (p) => p.kind === "pending" },
-  { title: "dao.paid", matches: (p) => p.kind === "paid" },
+type Phased = { p: DaoProposalSummary; phase: ProposalPhase };
+
+const isLost = ({ p, phase }: Phased) => standing(phase, p.tally) === "failed";
+
+const PHASE_GROUPS: { title: string; matches: (item: Phased) => boolean }[] = [
+  { title: "dao.voting_now", matches: ({ phase }) => phase.kind === "voting" },
+  { title: "dao.voting_ended", matches: (item) => item.phase.kind === "ended" && !isLost(item) },
+  { title: "dao.waiting_network", matches: ({ phase }) => phase.kind === "pending" },
+  { title: "dao.paid", matches: ({ phase }) => phase.kind === "paid" },
+  { title: "dao.not_passed", matches: isLost },
 ];
 
 @customElement("dao-screen")
@@ -217,10 +232,11 @@ export class DaoScreen extends LitElement {
     }
   }
 
-  private openDao(name: string) {
+  /** Opens a DAO, or one of its proposals straight from the hub. */
+  private openDao(name: string, proposal: DaoProposalSummary | null = null) {
     this.selectedDao = name;
-    this.selectedProposal = null;
-    this.proposals = [];
+    this.selectedProposal = proposal?.proposalBullaB58 ?? null;
+    this.proposals = proposal ? [proposal] : [];
     this.message = "";
     this.error = "";
     void this.loadDao(name);
@@ -374,11 +390,11 @@ export class DaoScreen extends LitElement {
           ${t("dao.import")}
         </button>
       </div>
-      ${this.banners()}
+      ${this.banners()} ${this.renderNeedsYou(imported)}
       ${this.loading && !this.daos.length
         ? html`<p class="muted">${t("common.loading")}</p>`
         : html`
-            <div class="list">
+            <div class="list grid">
               ${imported.length
                 ? imported.map((d) => this.renderDaoCard(d))
                 : html`
@@ -406,22 +422,53 @@ export class DaoScreen extends LitElement {
     `;
   }
 
+  /** Votes and payouts that wait for this member, over all DAOs. */
+  private renderNeedsYou(daos: DaoSummary[]) {
+    const items = daos.flatMap((dao) =>
+      this.allProposals
+        .filter((p) => p.daoBullaB58 === dao.bullaB58)
+        .map((p) => ({ dao, p, waits: waitsFor(dao, p, this.phase(p)) }))
+        .filter((item) => item.waits !== null),
+    );
+    if (!items.length) return nothing;
+    return html`
+      <section class="needs">
+        <h3>${t("dao.needs_you")}</h3>
+        ${items.map(
+          ({ dao, p, waits }) => html`
+            <button @click=${() => this.openDao(dao.name, p)}>
+              ${starSignArt(dao.bullaB58)}
+              <span>
+                <b>${paymentTitle(p, this.aliases)}</b>
+                <small>${dao.name} · ${waits === "vote" ? t("dao.needs_vote") : t("dao.needs_payout")}</small>
+              </span>
+              <i aria-hidden="true">›</i>
+            </button>
+          `,
+        )}
+      </section>
+    `;
+  }
+
   private renderDaoCard(dao: DaoSummary) {
     const open = this.allProposals.filter(
       (p) => p.daoBullaB58 === dao.bullaB58 && this.phase(p).kind === "voting",
     ).length;
     return html`
-      <button class="card clickable" @click=${() => this.openDao(dao.name)}>
-        <h4>${dao.name}</h4>
-        <p>${roleSummary(dao)}</p>
-        <p class="muted small">${rulesSummary(dao)}</p>
-        ${open > 0
-          ? html`<span class="pill on">
-              ${open === 1 ? t("dao.open_votes_one") : t("dao.open_votes_many", { count: open })}
-            </span>`
-          : dao.mintHeight <= 0
-            ? html`<span class="pill">${t("dao.waiting_network")}</span>`
-            : nothing}
+      <button class="card clickable with-sign" @click=${() => this.openDao(dao.name)}>
+        ${starSignArt(dao.bullaB58)}
+        <span>
+          <h4>${dao.name}</h4>
+          <p>${roleSummary(dao)}</p>
+          <p class="muted small">${rulesSummary(dao)}</p>
+          ${open > 0
+            ? html`<span class="pill on">
+                ${open === 1 ? t("dao.open_votes_one") : t("dao.open_votes_many", { count: open })}
+              </span>`
+            : dao.mintHeight <= 0
+              ? html`<span class="pill">${t("dao.waiting_network")}</span>`
+              : nothing}
+        </span>
       </button>
     `;
   }
@@ -469,7 +516,13 @@ export class DaoScreen extends LitElement {
     const govLabel = tokenLabel(this.aliases, dao.govTokenId);
     return html`
       ${this.backHeader(dao.name)}
-      <p>${roleSummary(dao)}</p>
+      <div class="intro">
+        ${starSignArt(dao.bullaB58)}
+        <div>
+          <p>${roleSummary(dao)}</p>
+          <p class="muted small">${rulesSummary(dao)}</p>
+        </div>
+      </div>
       ${this.banners()}
       <div class="card">
         <p class="muted small">${t("dao.treasury")}</p>
@@ -501,7 +554,7 @@ export class DaoScreen extends LitElement {
             ${dao.canPropose ? t("dao.no_proposals_can_propose") : t("dao.no_proposals")}
           </p>`}
       ${PHASE_GROUPS.map(({ title, matches }) => {
-        const items = phased.filter(({ phase }) => matches(phase));
+        const items = phased.filter(matches);
         if (!items.length) return nothing;
         return html`
           <p class="group">${t(title)}</p>
@@ -549,14 +602,56 @@ export class DaoScreen extends LitElement {
 
   private renderProposalCard(p: DaoProposalSummary, phase: ProposalPhase) {
     const pay = parsePayment(p.summaryLine);
+    const state = standing(phase, p.tally);
+    const own = ownVoteText(p.tally);
     return html`
       <button class="card clickable" @click=${() => (this.selectedProposal = p.proposalBullaB58)}>
         <h4>${paymentTitle(p, this.aliases)}</h4>
         ${pay
           ? html`<p class="muted small">${t("dao.to_recipient", { address: `${pay.recipientPrefix}…` })}</p>`
           : nothing}
-        <p class="small ${phase.kind === "voting" ? "accent" : "muted"}">${phaseDetail(phase)}</p>
+        ${p.tally && state !== "none" ? voteBar(p.tally) : nothing}
+        ${state === "none" ? nothing : html`<p class="small">${standingText(state, p.tally)}${own ? ` · ${own}` : nothing}</p>`}
+        ${state === "passed" || state === "failed"
+          ? nothing
+          : html`<p class="small ${phase.kind === "voting" ? "accent" : "muted"}">${phaseDetail(phase)}</p>`}
       </button>
+    `;
+  }
+
+  private renderResult(p: DaoProposalSummary, phase: ProposalPhase) {
+    const tally = p.tally;
+    const state = standing(phase, tally);
+    const own = ownVoteText(tally);
+    // Once voting is over, the result says more than "voting ended".
+    const title = state === "passed" || state === "failed" ? standingText(state, tally) : phaseTitle(phase);
+    return html`
+      <div class="card">
+        ${proposalPath(phase, tally)}
+        <div class="result">
+          ${state === "none" ? nothing : voteDial(phase, tally, p.durationBlockwindows)}
+          <div>
+            <h4>${title}</h4>
+            ${state === "failed"
+              ? nothing
+              : html`<p class="muted">${state === "passed" ? t("dao.needs_payout") : phaseDetail(phase)}</p>`}
+            ${phase.kind === "voting" ? html`<p>${standingText(state, tally)}</p>` : nothing}
+            ${tally && state !== "none"
+              ? html`
+                  <dl class="votes">
+                    <dt>${t("dao.vote_yes_label")}</dt>
+                    <dd>${tally.yesDisplay}</dd>
+                    <dt>${t("dao.vote_no_label")}</dt>
+                    <dd>${tally.noDisplay}</dd>
+                    <dt>${t("dao.quorum")}</dt>
+                    <dd>${tally.quorumDisplay}</dd>
+                  </dl>
+                `
+              : nothing}
+            ${own ? html`<span class="pill on">${own}</span>` : nothing}
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -565,17 +660,21 @@ export class DaoScreen extends LitElement {
     const pay = parsePayment(p.summaryLine);
     const voting = phase.kind === "voting";
     const ended = phase.kind === "ended";
+    const mayVote = dao.canVote && voting && (!p.tally || p.tally.ownVote === null);
+    const payable = canPayOut(dao, p, phase);
     return html`
       ${this.backHeader(t("dao.proposal"))}
-      <p class="balance">${paymentTitle(p, this.aliases)}</p>
-      ${pay ? html`<p class="muted">${t("dao.to_recipient", { address: `${pay.recipientPrefix}…` })}</p>` : nothing}
-      <p class="muted small">${dao.name}</p>
-      ${this.banners()}
-      <div class="card">
-        <h4>${phaseTitle(phase)}</h4>
-        <p class="muted">${phaseDetail(phase)}</p>
+      <div class="intro">
+        ${starSignArt(dao.bullaB58)}
+        <div>
+          <p class="balance">${paymentTitle(p, this.aliases)}</p>
+          <p class="muted small">
+            ${dao.name}${pay ? html` · ${t("dao.to_recipient", { address: `${pay.recipientPrefix}…` })}` : nothing}
+          </p>
+        </div>
       </div>
-      ${dao.canVote && voting
+      ${this.banners()} ${this.renderResult(p, phase)}
+      ${mayVote
         ? html`
             <div class="actions">
               <button @click=${() => this.openFlow("vote", true)}>${t("dao.vote_yes")}</button>
@@ -584,16 +683,18 @@ export class DaoScreen extends LitElement {
             <p class="muted small">${t("dao.vote_hint")}</p>
           `
         : nothing}
-      ${dao.canExec && (voting || ended)
+      ${payable
         ? html`
             <div class="actions">
               <button class=${ended ? "" : "secondary"} @click=${() => this.openFlow("exec")}>
                 ${ended ? t("dao.pay_out") : t("dao.pay_out_early")}
               </button>
             </div>
-            <p class="muted small">${ended ? t("dao.pay_out_hint") : t("dao.pay_out_early_hint")}</p>
+            ${ended ? nothing : html`<p class="muted small">${t("dao.pay_out_early_hint")}</p>`}
           `
-        : nothing}
+        : dao.canExec && voting && !mayVote
+          ? html`<p class="muted small">${t("dao.pay_after_pass")}</p>`
+          : nothing}
       ${!dao.canVote && !dao.canExec && phase.kind !== "paid"
         ? html`<p class="muted small">${t("dao.follow_only")}</p>`
         : nothing}
@@ -761,11 +862,103 @@ export class DaoScreen extends LitElement {
     `;
   }
 
-  static styles = css`
+  static styles = [
+    daoArtStyles,
+    css`
     :host {
       display: block;
       padding: 20px;
-      max-width: 760px;
+      max-width: 960px;
+    }
+    .list.grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    }
+    .card.with-sign,
+    .intro,
+    .result {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .card.with-sign {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .with-sign > span,
+    .intro > div,
+    .result > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .result {
+      flex-wrap: wrap;
+      gap: 12px 28px;
+    }
+    .result > div {
+      flex: 1 1 240px;
+    }
+    .votes {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 2px 16px;
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .votes dt,
+    .votes dd {
+      margin: 0;
+    }
+    .needs {
+      margin: 18px 0;
+      padding: 14px 8px 8px;
+      border: 1px solid var(--color-accent-deep);
+      border-radius: var(--border-radius-lg);
+      background: var(--color-accent-subtle-container);
+    }
+    .needs h3 {
+      margin: 0 8px 6px;
+      font-size: var(--font-size-md);
+      color: var(--color-text-header);
+    }
+    .needs button {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      inline-size: 100%;
+      padding: 8px;
+      background: transparent;
+      color: var(--color-text-header);
+      font-weight: 400;
+      text-align: start;
+    }
+    .needs button:hover {
+      background: var(--color-row-hover);
+    }
+    .needs .sign {
+      inline-size: 36px;
+      block-size: 36px;
+    }
+    .needs button > span {
+      flex: 1;
+      min-width: 0;
+    }
+    .needs b,
+    .needs small {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    .needs small {
+      font-size: var(--font-size-xs);
+      color: var(--color-callout-on);
+    }
+    .needs i {
+      font-style: normal;
+      font-size: 1.5rem;
+      color: var(--color-accent-muted);
+    }
+    :host-context([dir="rtl"]) .needs i {
+      transform: scaleX(-1);
     }
     .header-row,
     .back-row {
@@ -1034,7 +1227,8 @@ export class DaoScreen extends LitElement {
       gap: 8px;
       margin-top: 20px;
     }
-  `;
+  `,
+  ];
 }
 
 declare global {

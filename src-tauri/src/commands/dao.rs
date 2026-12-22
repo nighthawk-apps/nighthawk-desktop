@@ -28,6 +28,42 @@ pub struct DaoProposalSummaryDto {
     pub exec_height: i64,
     pub is_executed: bool,
     pub summary_line: String,
+    pub tally: Option<DaoTallyDto>,
+}
+
+/// Votes so far. `None` in a proposal when this wallet does not hold the DAO's votes key.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DaoTallyDto {
+    pub yes_display: String,
+    pub no_display: String,
+    pub quorum_display: String,
+    pub missing_display: String,
+    pub yes_percent: f64,
+    pub needed_percent: f64,
+    pub turnout_percent: f64,
+    pub passing: bool,
+    pub passing_early: bool,
+    pub own_vote: Option<bool>,
+    pub own_vote_pending: bool,
+}
+
+impl From<blackhawk::DrkDaoTally> for DaoTallyDto {
+    fn from(tally: blackhawk::DrkDaoTally) -> Self {
+        Self {
+            yes_display: tally.yes_display,
+            no_display: tally.no_display,
+            quorum_display: tally.quorum_display,
+            missing_display: tally.missing_display,
+            yes_percent: tally.yes_percent,
+            needed_percent: tally.needed_percent,
+            turnout_percent: tally.turnout_percent,
+            passing: tally.passing,
+            passing_early: tally.passing_early,
+            own_vote: tally.own_vote,
+            own_vote_pending: tally.own_vote_pending,
+        }
+    }
 }
 
 #[tauri::command]
@@ -73,6 +109,7 @@ pub async fn list_proposals(
                 exec_height: p.exec_height,
                 is_executed: p.is_executed,
                 summary_line: p.summary_line,
+                tally: p.tally.map(DaoTallyDto::from),
             })
             .collect())
     })
