@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money ট্রি চেনের শীর্ষে না পৌঁছানো পর্যন্ত পাঠানো বন্ধ থাকবে",
   "wallet.proto_mismatch": "এই সার্ভার ভিন্ন লাইট-ওয়ালেট প্রোটোকল সংস্করণ ব্যবহার করে। সিঙ্ক চালিয়ে যেতে Nighthawk আপডেট করুন।",
   "wallet.reorg_prefix": "রিঅর্গ:",
-  "wallet.recover_to_height": "উচ্চতা {height}-এ পুনরুদ্ধার",
   "wallet.loading_address": "ঠিকানা লোড হচ্ছে…",
   "wallet.saved_addresses": "ওয়ালেট ঠিকানা ({count})",
   "wallet.tokens_and_minting": "টোকেন ও মিন্টিং",

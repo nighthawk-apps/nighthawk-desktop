@@ -1,7 +1,7 @@
 //! ChaChaBox DM keypair sealed at rest (not webview localStorage).
 //!
-//! Ciphertext is AES-256-GCM under a key derived from the unlocked SQLCipher
-//! `wallet_pass`. File lives under the active wallet profile root.
+//! Ciphertext is AES-256-GCM under a key derived from the password of the unlocked wallet
+//! database. File lives under the active wallet profile root.
 
 use aes_gcm::{
     Aes256Gcm, Nonce,

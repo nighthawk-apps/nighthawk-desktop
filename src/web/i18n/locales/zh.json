@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "在 Money 树到达链尖之前，发送保持关闭",
   "wallet.proto_mismatch": "此服务器使用不同的轻钱包协议版本。请更新 Nighthawk 以继续同步。",
   "wallet.reorg_prefix": "链重组：",
-  "wallet.recover_to_height": "恢复到高度 {height}",
   "wallet.loading_address": "正在加载地址…",
   "wallet.saved_addresses": "钱包地址（{count}）",
   "wallet.tokens_and_minting": "代币与铸造",

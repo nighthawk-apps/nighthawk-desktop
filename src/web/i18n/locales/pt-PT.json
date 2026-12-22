@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "O envio permanece desativado até a árvore Money chegar à ponta",
   "wallet.proto_mismatch": "Este servidor usa uma versão diferente do protocolo light-wallet. Atualize o Nighthawk para continuar a sincronizar.",
   "wallet.reorg_prefix": "Reorganização:",
-  "wallet.recover_to_height": "Recuperar até à altura {height}",
   "wallet.loading_address": "A carregar o endereço…",
   "wallet.saved_addresses": "Endereços da carteira ({count})",
   "wallet.tokens_and_minting": "Tokens e cunhagem",

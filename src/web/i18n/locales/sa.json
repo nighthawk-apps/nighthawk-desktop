@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "प्रेषणं निष्क्रियं तिष्ठति यावत् Money-वृक्षः अग्रं न प्राप्नोति",
   "wallet.proto_mismatch": "अयं सेवकः भिन्नं लघुकोषप्रोटोकॉलसंस्करणं वदति। समन्वयं निरन्तरं कर्तुं Nighthawk अद्यतनं करोतु।",
   "wallet.reorg_prefix": "पुनर्संयोजनम्:",
-  "wallet.recover_to_height": "उन्नतिं {height} यावत् पुनरुद्धारः",
   "wallet.loading_address": "सङ्केतः आरोप्यते…",
   "wallet.saved_addresses": "कोषसङ्केताः ({count})",
   "wallet.tokens_and_minting": "टोकनानि टङ्कनं च",

@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Send stays off until the Money tree reaches the tip",
   "wallet.proto_mismatch": "This server speaks a different light-wallet protocol version. Update Nighthawk to keep syncing.",
   "wallet.reorg_prefix": "Reorg:",
-  "wallet.recover_to_height": "Recover to height {height}",
   "wallet.loading_address": "Loading address…",
   "wallet.saved_addresses": "Wallet addresses ({count})",
   "wallet.tokens_and_minting": "Tokens and minting",

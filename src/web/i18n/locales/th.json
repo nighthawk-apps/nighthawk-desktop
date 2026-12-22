@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "ส่งยังปิดอยู่ จนกว่าต้นไม้ Money จะถึงยอด",
   "wallet.proto_mismatch": "เซิร์ฟเวอร์นี้ใช้โปรโตคอลไลต์วอลเล็ตคนละเวอร์ชัน อัปเดต Nighthawk เพื่อซิงก์ต่อ",
   "wallet.reorg_prefix": "รีออร์ก:",
-  "wallet.recover_to_height": "กู้คืนถึงความสูง {height}",
   "wallet.loading_address": "กำลังโหลดที่อยู่…",
   "wallet.saved_addresses": "ที่อยู่กระเป๋า ({count})",
   "wallet.tokens_and_minting": "โทเคนและการมินต์",

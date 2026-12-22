@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Verzenden blijft uit tot de Money-boom de tip bereikt",
   "wallet.proto_mismatch": "Deze server spreekt een andere versie van het light-wallet-protocol. Werk Nighthawk bij om te blijven synchroniseren.",
   "wallet.reorg_prefix": "Reorganisatie:",
-  "wallet.recover_to_height": "Herstellen tot hoogte {height}",
   "wallet.loading_address": "Adres laden…",
   "wallet.saved_addresses": "Walletadressen ({count})",
   "wallet.tokens_and_minting": "Tokens en minten",

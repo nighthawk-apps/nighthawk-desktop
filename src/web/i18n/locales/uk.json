@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Надсилання вимкнене, доки дерево Money не досягне вершини",
   "wallet.proto_mismatch": "Цей сервер використовує іншу версію протоколу легкого гаманця. Оновіть Nighthawk, щоб продовжити синхронізацію.",
   "wallet.reorg_prefix": "Реорганізація:",
-  "wallet.recover_to_height": "Відновити до висоти {height}",
   "wallet.loading_address": "Завантаження адреси…",
   "wallet.saved_addresses": "Адреси гаманця ({count})",
   "wallet.tokens_and_minting": "Токени та карбування",

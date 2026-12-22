@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money دەرىخى ئۇچىغا يەتكۈچە يوللاش تاقاق تۇرىدۇ",
   "wallet.proto_mismatch": "بۇ مۇلازىمېتىر باشقا يېنىك ھەميان كېلىشىم نەشرىنى ئىشلىتىدۇ. ماسقەدەملەشنى داۋاملاشتۇرۇش ئۈچۈن Nighthawk نى يېڭىلاڭ.",
   "wallet.reorg_prefix": "قايتا تەشكىل:",
-  "wallet.recover_to_height": "{height} ئېگىزلىكىگە ئەسلىگە كەلتۈرۈش",
   "wallet.loading_address": "ئادرېس يۈكلىنىۋاتىدۇ…",
   "wallet.saved_addresses": "ھەميان ئادرېسلىرى ({count})",
   "wallet.tokens_and_minting": "توكېنلار ۋە زەرب قىلىش",

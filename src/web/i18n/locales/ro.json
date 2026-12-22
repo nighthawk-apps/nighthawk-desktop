@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Trimiterea rămâne oprită până când arborele Money ajunge la vârf",
   "wallet.proto_mismatch": "Acest server folosește o altă versiune a protocolului light-wallet. Actualizează Nighthawk pentru a continua sincronizarea.",
   "wallet.reorg_prefix": "Reorganizare:",
-  "wallet.recover_to_height": "Recuperează la înălțimea {height}",
   "wallet.loading_address": "Se încarcă adresa…",
   "wallet.saved_addresses": "Adresele portofelului ({count})",
   "wallet.tokens_and_minting": "Tokenuri și emitere",

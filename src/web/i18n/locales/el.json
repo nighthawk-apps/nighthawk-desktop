@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Η αποστολή μένει ανενεργή ώσπου το δέντρο Money να φτάσει στην κορυφή",
   "wallet.proto_mismatch": "Αυτός ο διακομιστής χρησιμοποιεί διαφορετική έκδοση πρωτοκόλλου light-wallet. Ενημερώστε το Nighthawk για να συνεχιστεί ο συγχρονισμός.",
   "wallet.reorg_prefix": "Αναδιοργάνωση:",
-  "wallet.recover_to_height": "Ανάκτηση έως το ύψος {height}",
   "wallet.loading_address": "Φόρτωση διεύθυνσης…",
   "wallet.saved_addresses": "Διευθύνσεις πορτοφολιού ({count})",
   "wallet.tokens_and_minting": "Token και κοπή",

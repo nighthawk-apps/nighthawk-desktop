@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money ट्री शीर्षमा नपुगुञ्जेल पठाउन बन्द रहन्छ",
   "wallet.proto_mismatch": "यो सर्भरको लाइट-वालेट प्रोटोकल संस्करण फरक छ। सिंक जारी राख्न Nighthawk अद्यावधिक गर्नुहोस्।",
   "wallet.reorg_prefix": "पुनर्गठन:",
-  "wallet.recover_to_height": "उचाइ {height} सम्म फर्काउनुहोस्",
   "wallet.loading_address": "ठेगाना लोड हुँदैछ…",
   "wallet.saved_addresses": "वालेट ठेगानाहरू ({count})",
   "wallet.tokens_and_minting": "टोकन र मिन्टिङ",

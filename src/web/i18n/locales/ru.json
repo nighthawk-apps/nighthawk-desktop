@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Отправка выключена, пока дерево Money не достигнет вершины",
   "wallet.proto_mismatch": "Этот сервер использует другую версию протокола лёгкого кошелька. Обновите Nighthawk, чтобы синхронизация продолжилась.",
   "wallet.reorg_prefix": "Реорг:",
-  "wallet.recover_to_height": "Восстановить до высоты {height}",
   "wallet.loading_address": "Загрузка адреса…",
   "wallet.saved_addresses": "Адреса кошелька ({count})",
   "wallet.tokens_and_minting": "Токены и выпуск",

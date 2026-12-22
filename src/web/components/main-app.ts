@@ -149,7 +149,8 @@ export class MainApp extends LitElement {
     this.persistShell();
     this.phase = "loading";
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
-    let exists = false;
+    // Until the answer is known, assume there is a wallet: Create must never be offered over one.
+    let exists = true;
     try {
       exists = await api.walletExists();
       const status = await api.appStatus();
@@ -168,7 +169,6 @@ export class MainApp extends LitElement {
       this.network = prefs.network;
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
-      // Existing vault must never fall through to Create (that overwrites vault.dat).
       this.phase = exists ? "unlock-error" : "onboarding";
     }
   }
@@ -288,7 +288,11 @@ export class MainApp extends LitElement {
     this.network = p.network;
     const st = await api.appStatus().catch(() => null);
     if (st && !st.walletOpen && (await api.walletExists().catch(() => false))) {
-      await api.openWallet().catch(() => undefined);
+      try {
+        this.notice = (await api.openWallet()) ?? "";
+      } catch (e: unknown) {
+        this.notice = `${t("wallet.could_not_open")} ${formatInvokeError(e)}`;
+      }
     }
   };
 

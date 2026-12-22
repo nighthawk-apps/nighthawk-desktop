@@ -14,4 +14,11 @@ if (parsePaymentUri(buildPaymentUri("drk1abc", "nope", "x"))?.amount) {
   throw new Error("invalid amount must not survive a roundtrip");
 }
 
+// "~~~?>" is "fn5+Pz4=" in base64: other wallets may send the plus sign unescaped, or "-".
+for (const memo of ["fn5%2BPz4%3D", "fn5+Pz4=", "fn5-Pz4"]) {
+  if (parsePaymentUri(`drk:drk1abc?memo=${memo}`)?.memo !== "~~~?>") {
+    throw new Error(`memo ${memo} was not read`);
+  }
+}
+
 console.log("payment-uri.test.ts ok");

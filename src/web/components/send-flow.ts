@@ -380,7 +380,8 @@ export class SendFlow extends LitElement {
       }
 
       const dest = validated.recipient;
-      if (!confirm(t("send.confirm_prompt", { amount: validated.amount, dest }))) {
+      const amount = `${validated.amount} ${this.tokenName(validated.tokenId)}`;
+      if (!confirm(t("send.confirm_prompt", { amount, dest }))) {
         return;
       }
       try {
@@ -397,6 +398,12 @@ export class SendFlow extends LitElement {
         playNighthawkSound("sent");
         this.emitChatReceipt("broadcasted", dest, this.result);
         this.chatPayContext = null;
+        // Another click must not repeat the payment.
+        this.recipient = "";
+        this.amount = "";
+        this.memo = "";
+        this.selectedContactId = "";
+        this.scanHint = "";
       } catch (e: unknown) {
         this.error = formatInvokeError(e);
         this.emitChatReceipt("failed", dest);
@@ -404,6 +411,12 @@ export class SendFlow extends LitElement {
     } finally {
       this.busy = false;
     }
+  }
+
+  private tokenName(tokenId?: string): string {
+    if (!tokenId) return "DRK";
+    const known = this.tokens.find((tok) => tok.tokenId === tokenId);
+    return known?.displayLabel || `${tokenId.slice(0, 12)}…`;
   }
 
   private async saveContact() {
@@ -449,7 +462,7 @@ export class SendFlow extends LitElement {
         ${this.tokens.map(
           (tok) => html`
             <option value=${tok.tokenId}>
-              ${tok.displayLabel || tok.tokenId.slice(0, 12)}…
+              ${this.tokenName(tok.tokenId)}
               (${formatDrkAtomic(parseAtomicDecimal(tok.balanceAtomic) ?? 0n)})
             </option>
           `,

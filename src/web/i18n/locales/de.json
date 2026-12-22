@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Senden bleibt aus, bis der Money-Baum die Spitze erreicht",
   "wallet.proto_mismatch": "Dieser Server spricht eine andere Light-Wallet-Protokollversion. Nighthawk aktualisieren, um weiter zu synchronisieren.",
   "wallet.reorg_prefix": "Reorganisation:",
-  "wallet.recover_to_height": "Auf Höhe {height} wiederherstellen",
   "wallet.loading_address": "Adresse wird geladen…",
   "wallet.saved_addresses": "Wallet-Adressen ({count})",
   "wallet.tokens_and_minting": "Token und Prägung",

@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Изпращането остава изключено, докато дървото Money не достигне върха",
   "wallet.proto_mismatch": "Този сървър използва различна версия на протокола за лек портфейл. Обнови Nighthawk, за да продължи синхронизацията.",
   "wallet.reorg_prefix": "Реорг:",
-  "wallet.recover_to_height": "Възстанови до височина {height}",
   "wallet.loading_address": "Зареждане на адреса…",
   "wallet.saved_addresses": "Адреси на портфейла ({count})",
   "wallet.tokens_and_minting": "Токени и сечене",

@@ -191,21 +191,3 @@ pub async fn dao_exec_proposal(
     })
     .await
 }
-
-#[tauri::command]
-pub async fn handle_reorg_recovery(
-    state: State<'_, AppState>,
-    rewind_to_height: u32,
-) -> Result<ReorgDto, String> {
-    with_wallet_blocking(&state, move |w| {
-        let e = w.handle_reorg_recovery(rewind_to_height).map_err(ffi_err)?;
-        Ok(ReorgDto {
-            detected_at_height: e.detected_at_height,
-            rewound_to: e.rewound_to,
-            blocks_invalidated: e.blocks_invalidated,
-            txs_affected: e.txs_affected,
-            summary_message: e.summary_message,
-        })
-    })
-    .await
-}

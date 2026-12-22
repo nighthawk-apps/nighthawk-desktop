@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money மரம் நுனியை அடையும் வரை அனுப்புதல் அணைந்தே இருக்கும்",
   "wallet.proto_mismatch": "இந்தச் சேவையகம் வேறு லைட்-வாலட் நெறிமுறைப் பதிப்பைப் பேசுகிறது. ஒத்திசைவைத் தொடர Nighthawk-ஐப் புதுப்பிக்கவும்.",
   "wallet.reorg_prefix": "மறுசீரமைப்பு:",
-  "wallet.recover_to_height": "உயரம் {height} வரை மீட்டெடு",
   "wallet.loading_address": "முகவரியை ஏற்றுகிறது…",
   "wallet.saved_addresses": "பணப்பை முகவரிகள் ({count})",
   "wallet.tokens_and_minting": "டோக்கன்களும் அச்சிடலும்",

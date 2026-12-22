@@ -75,7 +75,6 @@ pub fn run() {
             commands::dao_propose_transfer,
             commands::dao_vote,
             commands::dao_exec_proposal,
-            commands::handle_reorg_recovery,
             commands::arti_start,
             commands::arti_stop,
             commands::arti_status,

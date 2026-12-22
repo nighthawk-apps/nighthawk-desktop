@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "ਭੇਜਣਾ ਉਦੋਂ ਤੱਕ ਬੰਦ ਰਹੇਗਾ ਜਦ ਤੱਕ Money ਟ੍ਰੀ ਸਿਰੇ ਤੱਕ ਨਾ ਪਹੁੰਚੇ",
   "wallet.proto_mismatch": "ਇਹ ਸਰਵਰ ਲਾਈਟ-ਵਾਲਿਟ ਪ੍ਰੋਟੋਕੋਲ ਦਾ ਵੱਖਰਾ ਵਰਜਨ ਵਰਤਦਾ ਹੈ। ਸਿੰਕ ਜਾਰੀ ਰੱਖਣ ਲਈ Nighthawk ਅੱਪਡੇਟ ਕਰੋ।",
   "wallet.reorg_prefix": "ਰੀਆਰਗ:",
-  "wallet.recover_to_height": "ਉਚਾਈ {height} ਤੱਕ ਰਿਕਵਰ ਕਰੋ",
   "wallet.loading_address": "ਪਤਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
   "wallet.saved_addresses": "ਵਾਲਿਟ ਪਤੇ ({count})",
   "wallet.tokens_and_minting": "ਟੋਕਨ ਅਤੇ ਮਿੰਟਿੰਗ",

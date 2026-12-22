@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Sending helst óvirk þar til Money-tréð nær keðjuoddinum",
   "wallet.proto_mismatch": "Þessi þjónn notar aðra útgáfu light-wallet-samskiptareglunnar. Uppfærðu Nighthawk til að halda samstillingu áfram.",
   "wallet.reorg_prefix": "Endurskipulag:",
-  "wallet.recover_to_height": "Endurheimta í hæð {height}",
   "wallet.loading_address": "Hleður heimilisfang…",
   "wallet.saved_addresses": "Heimilisföng veskis ({count})",
   "wallet.tokens_and_minting": "Tákn og myntun",

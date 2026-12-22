@@ -33,7 +33,9 @@ export function truncateUtf8Bytes(
 
 function decodeBase64Memo(memoParam: string): string | undefined {
   try {
-    const bin = atob(memoParam);
+    // Other wallets may leave "+" unescaped, which a query string reads as a space, or
+    // use the URL-safe alphabet.
+    const bin = atob(memoParam.replace(/[ -]/g, "+").replace(/_/g, "/"));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) & 0xff;
     if (bytes.length > MAX_PAYMENT_MEMO_BYTES) return undefined;

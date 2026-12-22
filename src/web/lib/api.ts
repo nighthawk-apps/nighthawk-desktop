@@ -313,8 +313,6 @@ export const api = {
     invokeCmd<string>("dao_vote", { proposalBullaB58, voteYes }),
   daoExecProposal: (proposalBullaB58: string) =>
     invokeCmd<string>("dao_exec_proposal", { proposalBullaB58 }),
-  handleReorgRecovery: (rewindToHeight: number) =>
-    invokeCmd<ReorgEvent>("handle_reorg_recovery", { rewindToHeight }),
   onReorg: (cb: (e: ReorgEvent) => void): Promise<UnlistenFn> =>
     listen<ReorgEvent>("wallet://reorg", (e) => cb(e.payload)),
 

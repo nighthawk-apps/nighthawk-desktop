@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "మనీ ట్రీ టిప్‌కు చేరే వరకు పంపడం ఆఫ్‌లోనే ఉంటుంది",
   "wallet.proto_mismatch": "ఈ సర్వర్ వేరే లైట్-వాలెట్ ప్రోటోకాల్ వెర్షన్‌ను మాట్లాడుతోంది. సింక్ కొనసాగించేందుకు Nighthawkను అప్‌డేట్ చేయండి.",
   "wallet.reorg_prefix": "రీఆర్గ్:",
-  "wallet.recover_to_height": "{height} ఎత్తుకు రికవర్ చేయండి",
   "wallet.loading_address": "చిరునామా లోడ్ అవుతోంది…",
   "wallet.saved_addresses": "వాలెట్ చిరునామాలు ({count})",
   "wallet.tokens_and_minting": "టోకెన్లు మరియు మింటింగ్",

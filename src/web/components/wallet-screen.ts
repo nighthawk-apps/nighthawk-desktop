@@ -37,7 +37,6 @@ export class WalletScreen extends LitElement {
   @state() private error = "";
   @state() private tokenMessage = "";
   @state() private reorgMsg = "";
-  @state() private reorgHeight: number | null = null;
   @state() private refreshing = false;
   @state() private tokenBusy = false;
   @state() private showGenerateToken = false;
@@ -61,7 +60,10 @@ export class WalletScreen extends LitElement {
       .walletBalance()
       .then((b) => {
         const parsed = parseAtomicDecimal(b);
-        if (parsed !== null) this.balance = parsed;
+        if (parsed === null || parsed === this.balance) return;
+        this.balance = parsed;
+        // The payment behind the change belongs in the list too.
+        if (this.txSeen) void this.reload();
       })
       .catch(() => {
         /* ignore transient balance poll error */
@@ -274,7 +276,6 @@ export class WalletScreen extends LitElement {
     window.addEventListener("nighthawk-sync-updated", this.onShellSync);
     const unlisten = await api.onReorg((e) => {
       this.reorgMsg = e.summaryMessage;
-      this.reorgHeight = e.rewoundTo;
     });
     if (!this.isConnected) {
       unlisten();
@@ -412,24 +413,8 @@ export class WalletScreen extends LitElement {
     if (!this.reorgMsg) return null;
     return html`<p class="warn">
       ${t("wallet.reorg_prefix")} ${this.reorgMsg}
-      ${this.reorgHeight !== null
-        ? html`<button @click=${this.recoverReorg}>
-            ${t("wallet.recover_to_height", { height: this.reorgHeight })}
-          </button>`
-        : null}
+      <button @click=${() => (this.reorgMsg = "")}>${t("common.close")}</button>
     </p>`;
-  }
-
-  private async recoverReorg() {
-    if (this.reorgHeight === null) return;
-    this.error = "";
-    try {
-      const e = await api.handleReorgRecovery(this.reorgHeight);
-      this.reorgMsg = e.summaryMessage;
-      await this.reload();
-    } catch (e: unknown) {
-      this.error = formatInvokeError(e);
-    }
   }
 
   private async generateToken() {
@@ -472,6 +457,7 @@ export class WalletScreen extends LitElement {
       this.tokenMessage = t("wallet.token_minted", { tx });
       this.mintTargetTokenId = "";
       this.mintAmount = "";
+      this.mintRecipient = "";
       await this.reload();
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
@@ -727,7 +713,7 @@ export class WalletScreen extends LitElement {
             const x = this.txExtra[tx.txHash];
             return html`
               <div class="tx">
-                <div>${tx.summary || tx.txHash.slice(0, 16)}…</div>
+                <div>${tx.summary || `${tx.txHash.slice(0, 16)}…`}</div>
                 <div class="sub">h${tx.height} · ${tx.status}</div>
                 ${x?.memo
                   ? html`<div class="sub">${t("wallet.memo_prefix")} ${x.memo}</div>`

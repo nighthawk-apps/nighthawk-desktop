@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Kirim tetap nonaktif sampai pohon Money mencapai ujung",
   "wallet.proto_mismatch": "Server ini menggunakan versi protokol light-wallet yang berbeda. Perbarui Nighthawk agar sinkronisasi tetap berjalan.",
   "wallet.reorg_prefix": "Reorganisasi:",
-  "wallet.recover_to_height": "Pulihkan ke tinggi {height}",
   "wallet.loading_address": "Memuat alamat…",
   "wallet.saved_addresses": "Alamat dompet ({count})",
   "wallet.tokens_and_minting": "Token & pencetakan",

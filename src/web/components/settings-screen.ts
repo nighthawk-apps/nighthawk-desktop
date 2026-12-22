@@ -201,8 +201,12 @@ export class SettingsScreen extends LitElement {
     if (this.prefs && this.prefs.disableDirectConnection === undefined) {
       this.prefs.disableDirectConnection = false;
     }
-    this.artiRunning = await api.artiStatus();
-    this.wallets = await api.walletsList();
+    try {
+      this.artiRunning = await api.artiStatus();
+      this.wallets = await api.walletsList();
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
     try {
       this.appVersion = await getVersion();
     } catch {
@@ -327,6 +331,8 @@ export class SettingsScreen extends LitElement {
       try {
         localStorage.removeItem("nighthawk-fud-queue");
         localStorage.removeItem(DELIVERED_IDS_KEY);
+        // Holds a payment request that was opened from chat.
+        sessionStorage.clear();
       } catch {
         /* ignore storage access errors during wipe */
       }

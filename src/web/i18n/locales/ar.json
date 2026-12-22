@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "يبقى الإرسال متوقفًا حتى تبلغ شجرة Money طرف السلسلة",
   "wallet.proto_mismatch": "هذا الخادم يستخدم إصدارًا مختلفًا من بروتوكول light-wallet. حدّث Nighthawk لمواصلة المزامنة.",
   "wallet.reorg_prefix": "إعادة التنظيم:",
-  "wallet.recover_to_height": "استعادة حتى الارتفاع {height}",
   "wallet.loading_address": "جارٍ تحميل العنوان…",
   "wallet.saved_addresses": "عناوين المحفظة ({count})",
   "wallet.tokens_and_minting": "الرموز والسكّ",

@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Sending forblir av til Money-treet når tippen",
   "wallet.proto_mismatch": "Denne serveren bruker en annen versjon av light-wallet-protokollen. Oppdater Nighthawk for å fortsette å synkronisere.",
   "wallet.reorg_prefix": "Reorganisering:",
-  "wallet.recover_to_height": "Gjenopprett til høyde {height}",
   "wallet.loading_address": "Laster adresse…",
   "wallet.saved_addresses": "Lommebokadresser ({count})",
   "wallet.tokens_and_minting": "Tokener og preging",

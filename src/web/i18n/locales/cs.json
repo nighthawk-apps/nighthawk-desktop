@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Odesílání zůstane vypnuté, dokud strom Money nedosáhne špičky",
   "wallet.proto_mismatch": "Tento server používá jinou verzi protokolu light-wallet. Aktualizujte Nighthawk, aby synchronizace mohla pokračovat.",
   "wallet.reorg_prefix": "Reorganizace:",
-  "wallet.recover_to_height": "Obnovit do výšky {height}",
   "wallet.loading_address": "Načítání adresy…",
   "wallet.saved_addresses": "Adresy peněženky ({count})",
   "wallet.tokens_and_minting": "Tokeny a ražba",

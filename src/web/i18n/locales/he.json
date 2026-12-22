@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "השליחה כבויה עד שעץ Money מגיע לראש",
   "wallet.proto_mismatch": "השרת הזה דובר גרסה אחרת של פרוטוקול הארנק הקל. עדכנו את Nighthawk כדי להמשיך בסנכרון.",
   "wallet.reorg_prefix": "ארגון מחדש:",
-  "wallet.recover_to_height": "שחזור עד גובה {height}",
   "wallet.loading_address": "טוען כתובת…",
   "wallet.saved_addresses": "כתובות ארנק ({count})",
   "wallet.tokens_and_minting": "אסימונים והטבעה",

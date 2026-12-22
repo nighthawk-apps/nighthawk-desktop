@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Lähetys pysyy pois päältä, kunnes Money-puu saavuttaa kärjen",
   "wallet.proto_mismatch": "Tämä palvelin käyttää eri light wallet -protokollaversiota. Päivitä Nighthawk, jotta synkronointi jatkuu.",
   "wallet.reorg_prefix": "Uudelleenjärjestely:",
-  "wallet.recover_to_height": "Palauta korkeuteen {height}",
   "wallet.loading_address": "Ladataan osoitetta…",
   "wallet.saved_addresses": "Lompakon osoitteet ({count})",
   "wallet.tokens_and_minting": "Tokenit ja minttaus",

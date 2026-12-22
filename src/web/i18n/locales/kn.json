@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money ಟ್ರೀ ತುದಿ ತಲುಪುವವರೆಗೆ ಕಳುಹಿಸುವಿಕೆ ಆಫ್ ಆಗಿರುತ್ತದೆ",
   "wallet.proto_mismatch": "ಈ ಸರ್ವರ್ ಬೇರೆ ಲೈಟ್-ವಾಲೆಟ್ ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿಯನ್ನು ಬಳಸುತ್ತದೆ. ಸಿಂಕ್ ಮುಂದುವರಿಸಲು Nighthawk ಅನ್ನು ನವೀಕರಿಸಿ.",
   "wallet.reorg_prefix": "ರಿಯಾರ್ಗ್:",
-  "wallet.recover_to_height": "ಎತ್ತರ {height} ಗೆ ಮರುಪಡೆಯಿರಿ",
   "wallet.loading_address": "ವಿಳಾಸ ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
   "wallet.saved_addresses": "ವಾಲೆಟ್ ವಿಳಾಸಗಳು ({count})",
   "wallet.tokens_and_minting": "ಟೋಕನ್‌ಗಳು ಮತ್ತು ಮಿಂಟಿಂಗ್",

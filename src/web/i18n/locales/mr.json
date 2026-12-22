@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money ट्री टोकापर्यंत पोहोचेपर्यंत पाठवणे बंद राहते",
   "wallet.proto_mismatch": "हा सर्व्हर वेगळी लाइट-वॉलेट प्रोटोकॉल आवृत्ती वापरतो. सिंक सुरू ठेवण्यासाठी Nighthawk अपडेट करा.",
   "wallet.reorg_prefix": "रीऑर्ग:",
-  "wallet.recover_to_height": "उंची {height} पर्यंत पुनर्प्राप्त करा",
   "wallet.loading_address": "पत्ता लोड होत आहे…",
   "wallet.saved_addresses": "वॉलेट पत्ते ({count})",
   "wallet.tokens_and_minting": "टोकन आणि मिंटिंग",

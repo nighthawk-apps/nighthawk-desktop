@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money tree가 체인 팁에 도달할 때까지 보내기 불가",
   "wallet.proto_mismatch": "이 서버는 다른 light-wallet 프로토콜 버전을 사용합니다. 동기화를 계속하려면 Nighthawk를 업데이트하세요.",
   "wallet.reorg_prefix": "리오그:",
-  "wallet.recover_to_height": "높이 {height}까지 복구",
   "wallet.loading_address": "주소 불러오는 중…",
   "wallet.saved_addresses": "지갑 주소({count})",
   "wallet.tokens_and_minting": "토큰 및 발행",

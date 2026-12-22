@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "بھیجنا بند رہے گا جب تک منی ٹری ٹپ پر نہ پہنچے",
   "wallet.proto_mismatch": "یہ سرور لائٹ والیٹ پروٹوکول کا مختلف ورژن استعمال کرتا ہے۔ سنک جاری رکھنے کے لیے Nighthawk اپ ڈیٹ کریں۔",
   "wallet.reorg_prefix": "ری آرگ:",
-  "wallet.recover_to_height": "اونچائی {height} تک بازیافت کریں",
   "wallet.loading_address": "پتہ لوڈ ہو رہا ہے…",
   "wallet.saved_addresses": "والیٹ کے پتے ({count})",
   "wallet.tokens_and_minting": "ٹوکن اور ٹکسال",

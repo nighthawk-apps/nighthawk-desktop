@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Send forbliver slået fra, indtil Money-træet når spidsen",
   "wallet.proto_mismatch": "Denne server bruger en anden light-wallet-protokolversion. Opdater Nighthawk for at fortsætte synkroniseringen.",
   "wallet.reorg_prefix": "Reorganisering:",
-  "wallet.recover_to_height": "Gendan til højde {height}",
   "wallet.loading_address": "Indlæser adresse…",
   "wallet.saved_addresses": "Tegnebogsadresser ({count})",
   "wallet.tokens_and_minting": "Tokens og prægning",

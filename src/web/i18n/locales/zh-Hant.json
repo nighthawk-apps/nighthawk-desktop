@@ -87,7 +87,6 @@
   "wallet.send_wait_short": "Money 樹到達鏈頂前，發送保持關閉",
   "wallet.proto_mismatch": "此伺服器使用不同的輕錢包協定版本。請更新 Nighthawk 以繼續同步。",
   "wallet.reorg_prefix": "重組：",
-  "wallet.recover_to_height": "回復至高度 {height}",
   "wallet.loading_address": "正在載入地址…",
   "wallet.saved_addresses": "錢包地址（{count}）",
   "wallet.tokens_and_minting": "代幣與鑄造",
