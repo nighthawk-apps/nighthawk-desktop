@@ -113,9 +113,14 @@ export class ReceiveFlow extends LitElement {
     this.qr = await QRCode.toDataURL(addr, { margin: 1, width: 180 });
   }
 
-  private copyAddress() {
+  private async copyAddress() {
     if (!this.address) return;
-    navigator.clipboard.writeText(this.address);
+    try {
+      await navigator.clipboard.writeText(this.address);
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+      return;
+    }
     this.copied = true;
     setTimeout(() => {
       this.copied = false;

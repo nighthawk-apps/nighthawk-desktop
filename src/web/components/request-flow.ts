@@ -67,6 +67,10 @@ export class RequestFlow extends LitElement {
       font-family: inherit;
       margin-top: 12px;
     }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
     .err {
       color: var(--color-dangerous);
     }
@@ -113,8 +117,13 @@ export class RequestFlow extends LitElement {
     await this.refreshQr();
   }
 
-  private copy() {
-    navigator.clipboard.writeText(this.invoice());
+  private async copy() {
+    try {
+      await navigator.clipboard.writeText(this.invoice());
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+      return;
+    }
     this.copied = true;
     setTimeout(() => {
       this.copied = false;
@@ -135,8 +144,8 @@ export class RequestFlow extends LitElement {
       </label>
       <textarea rows="2" .value=${this.memo} @input=${this.onMemo}></textarea>
       ${this.qr ? html`<img alt=${t("request.qr_alt")} src=${this.qr} />` : null}
-      <p class="invoice">${this.invoice()}</p>
-      <button @click=${this.copy}>
+      ${this.qr ? html`<p class="invoice">${this.invoice()}</p>` : null}
+      <button ?disabled=${!this.qr} @click=${this.copy}>
         ${this.copied ? t("common.copied") : t("request.copy_invoice")}
       </button>
       ${this.error ? html`<p class="err">${this.error}</p>` : null}
