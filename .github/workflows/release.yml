@@ -4,7 +4,14 @@ on:
   push:
     tags:
       - "v*"
+  # Without a tag this is a trial build. With one, the tagged source is built by the
+  # workflow of the branch it runs from, for a tag whose own workflow cannot finish.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and draft, for example v3.3.4
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -17,6 +24,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -142,6 +151,8 @@ jobs:
               ;;
           esac
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -239,6 +250,13 @@ jobs:
             if [ -z "${!v}" ]; then unset "$v"; fi
           done
           pnpm tauri build --target universal-apple-darwin --bundles app,dmg
+      # Both compilations together fill the disk, and rebuilding the DMGs needs room.
+      - name: Free the disk space of the finished compilations
+        run: |
+          df -h .
+          rm -rf src-tauri/target/release src-tauri/target/*/release/{deps,build,incremental,.fingerprint} \
+            blackhawk/third_party/darkfi/target
+          df -h .
       # Tauri's bundler re-signs sidecars with the app entitlements, so allow-jit
       # cannot be limited to xmrig at bundle time. After both bundles exist:
       # sign xmrig with Entitlements-xmrig.plist, re-seal the .app without
@@ -351,6 +369,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -445,9 +465,10 @@ jobs:
           name: nighthawk-desktop-release-bundle
           path: dist-artifacts/*
       - name: Upload draft GitHub Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           draft: true
           generate_release_notes: true
           files: dist-artifacts/*
