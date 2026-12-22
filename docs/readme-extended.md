@@ -1,20 +1,20 @@
-# Nighthawk Desktop — Extended Documentation
+# Nighthawk Desktop — extended documentation
 
-Detailed privacy architecture, product notes, workspace layout, mining sidecar, data paths, Windows runtime notes, and known issues moved out of [`README.md`](../README.md).
+Privacy design, build notes, the bundled miner, data folders, Windows notes and known issues that do not fit in the [`README.md`](../README.md).
 
 ## Privacy architecture
 
 - **Shielded-only ZK base layer (DarkFi Halo2):** Every transfer, custom token mint/send, and DAO governance action is shielded inside Halo2 zero-knowledge proofs against the global Merkle tree. Unlike Zcash, there are no transparent `t-addr` pools, no multi-pool value splits, and no TEX-style forced deshielding; unlike Monero (pre-FCMP++), anonymity sets are not limited to finite decoy ring signatures; unlike Namada/Penumbra/Pirate Chain, full-stack privacy spans wallet, DAO governance, and encrypted P2P chat.
 - **Network privacy on by default:** Defaults to embedded **Arti (Tor)** (`use_tor = true`) with **Nym mixnet** switching, fail-closed leaf TLS pinning, private/link-local stratum host rejection (loopback allowed for local `darkfid`), and a persistent **Settings → Advanced → Disable Direct Connections** lock.
-- **Private light-client sync:** Padded trial decryption runs by default; opt-in **UnifOMR v2 (Param2, ePrint 2026/910)** uses power-of-2 padded windows, a recipient-signed clue-key directory looked up by bucket, and fixed-shape message PIR (`FetchPirMessages`): one Round-2 request of the same size whether or not anything matched.
+- **Private light-client sync:** Padded trial decryption runs by default; opt-in **UnifOMR v3 (Param2, ePrint 2026/910)** uses power-of-2 padded windows, a recipient-signed clue-key directory looked up by bucket, and fixed-shape message PIR (`FetchPirMessages`): one Round-2 request of the same size whether or not anything matched.
 - **Encrypted P2P chat & vault hardening:** DarkIRC runs in-process with `ChaChaBox` DMs upgraded automatically for Nighthawk contacts via a wallet-level **Double Ratchet (`NHDR1:`)**; DM contacts register in-memory via `register_dm_contact` / `clear_dm_contacts` (no plaintext SQLite DM keys).
 
 ## Product & security notes
 
-- **UI & theming:** Lit frontend (**Chat · Wallet · DEX · DAO · Mine · Settings**; wallet actions **Request · Receive · Send**). Cyberpunk is the default theme on light or dark systems (Void wallpaper anchored top-left); Paper matches Android/iOS Light graphite accents; typography uses DejaVu Sans Mono, Source Sans 3, Outfit, and IBM Plex Mono.
+- **UI & theming:** Lit frontend (**Wallet · Chat · DEX · DAO · Mine · Settings**; wallet actions **Request · Receive · Send**). Cyberpunk is the default theme on light or dark systems (Void wallpaper anchored top-left); Paper matches Android/iOS Light graphite accents; typography uses DejaVu Sans Mono, Source Sans 3, Outfit, and IBM Plex Mono.
 - **Shared `blackhawk` core:** Uses `../../blackhawk/crates/blackhawk` (`features = ["wallet", "darkirc", "nym"]`). Sent-tx session cache is FIFO-capped at 10,000; reorg `txs_affected` reflects wallet history rows (`block_height > rewind`). Light-sync polls continuously from `main-app`; **Send** reports **Broadcasted** only after `GetTransaction` confirms mempool inclusion.
-- **Instant sync & proto lockstep:** Authenticated `TreeState` checkpoint restore, real birthday clamping, UnifOMR pipelining, and ZKAS caching ([`docs/instant-sync-strategy.md`](instant-sync-strategy.md)). Expects lightwalletd proto `2.2.0`; major-version mismatches surface a warning banner.
-- **Vault & address book:** Local AES-256-GCM vault (`vault.dat`) and encrypted `address_book.db` (fails closed without plaintext fallback; preserves case-sensitive Base58 addresses), keyed via the OS keychain (macOS Keychain / Windows Credential Manager / Linux Secret Service). Auto-unlock without an app PIN is intentional — treat the OS user account and keychain as the unlock boundary.
+- **Instant sync & proto lockstep:** A new wallet starts at a recent checkpoint instead of block 0, and a restored one at its birthday height. Expects lightwalletd proto `3.0.0`; major-version mismatches surface a warning banner.
+- **Vault & address book:** Local AES-256-GCM vault (`vault.dat`) and encrypted `address_book.db` (fails closed without plaintext fallback; preserves case-sensitive Base58 addresses), keyed via the system keychain (macOS Keychain, Windows Credential Manager, or the Secret Service on Linux, which GNOME Keyring, KWallet and KeePassXC provide). Auto-unlock without an app PIN is intentional — treat the OS user account and keychain as the unlock boundary.
 - **Per-wallet isolation:** Separate data directories per `testnet` / `mainnet` and multi-wallet profiles; wallet, chat, and vault commands target the currently open wallet handle.
 
 ## Repository layout & build mirrors
@@ -31,7 +31,7 @@ parent/
   moonshine/
 ```
 
-`src-tauri/Cargo.lock` is committed for reproducible release builds. Cargo git dependencies avoid `git.dark.fi` (HTTP 504):
+`src-tauri/Cargo.lock` is committed for reproducible release builds. Cargo git dependencies use mirrors instead of `git.dark.fi`:
 
 | Crate | Mirror |
 |---|---|
@@ -41,7 +41,6 @@ parent/
 
 Build notes:
 - Without `CI=true`, `bundle_dmg.sh` drives Finder via AppleScript and fails in headless shells; use `CI=true pnpm tauri build` or `pnpm tauri build --bundles app`.
-- Host checks after `blackhawk` FFI updates: `cargo test --manifest-path src-tauri/Cargo.toml --release && cargo build --manifest-path src-tauri/Cargo.toml --release`.
 
 ## `xmrig` sidecar & Mine tab
 
@@ -65,14 +64,29 @@ The script checks each sidecar's linked libraries and, where the host can run it
 
 The Mine tab verifies every binary against the SHA-256 allowlist in `src-tauri/src/commands/mining.rs` and never falls back to a system `xmrig`. After a rebuild, update that list with the hashes the script prints, including the universal macOS one. Payouts go to `primary_deposit_address`; Stratum URL is configurable in Settings (`:18347` testnet / `:8347` mainnet).
 
-## Data paths (macOS)
+## Data folders
 
-`~/Library/Application Support/nighthawk-app-desktop/`:
-- `prefs.json`
-- `{testnet,mainnet}/wallet.db` (turso + aegis256; wipe after DarkFi pin bumps that change wallet format)
-- `{testnet,mainnet}/cache/`
-- `{testnet,mainnet}/darkirc_db/`
-- `vault.meta.json` + `vault.dat` (AES-256-GCM; master key in OS keychain)
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/nighthawk-app-desktop/` |
+| Linux | `~/.local/share/nighthawk-app-desktop/` |
+| Windows | `%APPDATA%\nighthawk-app-desktop\` |
+
+| File | Contents |
+|---|---|
+| `prefs.json`, `wallets.json` | Settings and the list of wallet profiles. No secrets |
+| `vault.dat`, `vault.meta.json` | Recovery phrase, AES-256-GCM. The key is in the system keychain |
+| `{testnet,mainnet}/wallet.db` | Wallet database (turso, AEGIS-256) |
+| `{testnet,mainnet}/cache/`, `{testnet,mainnet}/darkirc_db/` | Block cache and chat history |
+| `address_book.db`, `dm_*.sealed`, `nhid.sealed` | Saved addresses, chat keys and contacts, unsent messages. All encrypted |
+| `wallets/<id>/` | The same files for every further wallet profile |
+| `*.lost-key` | Files from before a recovery, which their lost key would be needed for |
+
+## When the key of the wallet is lost
+
+The app then says so and offers **Restore from seed**. Enter the 22 words of that wallet: the app checks that they open the existing database, and keeps history and settings. Saved addresses cannot be recovered, because their key is lost too.
+
+This affected every Linux user up to 3.3.4. Those versions kept the key in the kernel keyring, which is empty after a restart. A newer version moves a key that is still there to the keyring service.
 
 Changing lightwalletd URL, TLS pin, Tor/Nym mode, or network closes the open wallet handle — reopen the wallet after Save.
 
@@ -82,5 +96,5 @@ Desktop invokes only outbound client paths in `blackhawk` (gRPC lightwallet sync
 
 ## Known issues
 
-1. Experimental UnifOMR is **off** by default (padded trial decryption). Clue-less payments from `drk` or Moonshine sync via trial decrypt; enabling UnifOMR requires both wallets registered on the same lightwalletd.
+1. UnifOMR is **off** by default. With it on, payments from `drk`, Moonshine, or a sender on another server stay invisible until a sync with it off.
 2. git.dark.fi does not publish the Nighthawk DarkFi pin — use the `blackhawk` submodule pin (`5d4ee050f`, `nighthawk24/darkfi` `nighthawk-testnet`) and the mirrors listed above.

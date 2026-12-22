@@ -20,10 +20,12 @@ Nighthawk Desktop is a **Tauri 2** application consisting of:
 Sensitive files are written atomically with mode `0600` on Unix (`src-tauri/src/paths.rs:write_atomic`) and isolated per wallet profile (`wallets.rs`) and per network (`testnet` / `mainnet`):
 
 - **Wallet Vault (`src-tauri/src/secure_store.rs`):**
-  - `vault.dat` stores the wallet mnemonic and deterministic SQLCipher `wallet_pass` encrypted with AES-256-GCM.
-  - The 32-byte master key lives in the OS keychain (`keyring`: macOS Keychain, Windows Credential Manager, Linux Secret Service) under a profile-scoped account (`com.nighthawkapps.desktop.vault` / `master_key:<hash>`), verified via read-back on creation.
+  - `vault.dat` stores the wallet mnemonic and deterministic `wallet_pass` of the wallet database encrypted with AES-256-GCM.
+  - The 32-byte master key lives in the OS keychain (`keychain.rs`: macOS Keychain, Windows Credential Manager, or the Secret Service on Linux) under a profile-scoped account (`com.nighthawkapps.desktop.vault` / `master_key:<hash>`), verified via read-back on creation.
   - Creating or updating a vault **requires** the OS keychain (refusing plaintext `vault.key` fallback beside ciphertext). Legacy PBKDF2 vaults migrate atomically to the keychain on unlock, restoring original bytes on failure.
-  - Missing or locked keychain keys fail closed on read rather than minting a replacement key.
+  - Missing or locked keychain keys fail closed on read rather than minting a replacement key. The app tells the two apart: a locked keychain asks to be unlocked, a lost key asks for the 22 words.
+  - Recovery with the 22 words changes nothing unless they open the wallet database that is already there, and keeps the old vault files as `*.lost-key`.
+  - Linux versions up to 3.3.4 kept the key in kernel memory, where a restart erased it. Such a key is moved to the Secret Service when it is read, and deleting a wallet removes both copies.
   - In-memory session secrets and mnemonic/passphrase buffers use `ZeroizeOnDrop`.
 - **Address Book (`src-tauri/src/address_book.rs`):**
   - `address_book.db` is AES-256-GCM encrypted under a profile-scoped OS keychain key (`com.nighthawkapps.desktop.addressbook`).

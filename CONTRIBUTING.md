@@ -12,14 +12,14 @@ Thank you for your interest in contributing!
 ## Project Structure
 
 - `src/web/`: Lit components and CSS theme variables.
-- `src-tauri/src/`: Rust backend and gRPC proxy logic.
+- `src-tauri/src/`: Rust backend. [docs/Architecture.md](docs/Architecture.md) lists the files.
 - Protobuf types come from `blackhawk/crates/blackhawk`. This repo does not keep a proto copy.
 
 ## Pull Requests
 
 1. Fork the repository and create your branch from `main`.
 2. If you've added code that should be tested, add tests.
-3. Ensure checks and tests pass (`cargo test --manifest-path src-tauri/Cargo.toml`, `npx tsc --noEmit`, and `pnpm test`).
+3. Ensure checks and tests pass (`cargo test --manifest-path src-tauri/Cargo.toml --lib`, `npx tsc --noEmit`, `pnpm test`, and `python3 scripts/check-docs.py`).
 4. Format Rust code with `cargo fmt --manifest-path src-tauri/Cargo.toml`.
 5. Issue that pull request!
 
