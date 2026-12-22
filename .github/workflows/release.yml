@@ -16,9 +16,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Checkout Blackhawk UniFFI core
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
@@ -46,7 +46,7 @@ jobs:
             rpm \
             squashfs-tools \
             protobuf-compiler
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Compile DarkFi event_graph .zk.bin proofs
         run: |
           cd blackhawk/third_party/darkfi
@@ -54,10 +54,10 @@ jobs:
           for zk in src/event_graph/proof/*.zk; do
             ./target/release/zkas "$zk" -o "${zk}.bin"
           done
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 9
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
@@ -89,7 +89,7 @@ jobs:
           test -n "$(find "$OUT" -maxdepth 1 -name '*.AppImage' -print -quit)"
           test -f "$OUT/Nighthawk_${VERSION}_linux_x86_64.tar.gz"
           ls -lh "$OUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-linux
           path: ${{ runner.temp }}/release-linux/*
@@ -138,9 +138,9 @@ jobs:
               exit 1
               ;;
           esac
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Checkout Blackhawk UniFFI core
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
@@ -149,7 +149,7 @@ jobs:
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
         run: ln -sfn "$GITHUB_WORKSPACE/blackhawk" "$(dirname "$GITHUB_WORKSPACE")/blackhawk"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - name: Install protoc
@@ -161,10 +161,10 @@ jobs:
           for zk in src/event_graph/proof/*.zk; do
             ./target/release/zkas "$zk" -o "${zk}.bin"
           done
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 9
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
@@ -325,7 +325,7 @@ jobs:
           cp "$AARCH64_DMG" "$OUT/Nighthawk_${VERSION}_aarch64.dmg"
           cp "$UNIVERSAL_DMG" "$OUT/Nighthawk_${VERSION}_universal.dmg"
           ls -lh "$OUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-macos
           path: ${{ runner.temp }}/release-macos/*
@@ -336,9 +336,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Checkout Blackhawk UniFFI core
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned Blackhawk commit this desktop release builds against.
@@ -353,7 +353,7 @@ jobs:
           $target = Join-Path $env:GITHUB_WORKSPACE "blackhawk"
           if (Test-Path $link) { Remove-Item $link -Force -Recurse }
           New-Item -ItemType Junction -Path $link -Target $target | Out-Null
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: x86_64-pc-windows-msvc
       - name: Install protoc
@@ -373,10 +373,10 @@ jobs:
           } finally {
             Pop-Location
           }
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 9
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
@@ -401,7 +401,7 @@ jobs:
           if (-not $nsisExe) { throw "Missing Windows NSIS .exe bundle" }
           Copy-Item $nsisExe.FullName (Join-Path $out "Nighthawk_${version}_x64.exe")
           Get-ChildItem $out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-windows
           path: ${{ runner.temp }}/release-windows/*
@@ -414,7 +414,7 @@ jobs:
       contents: write
     steps:
       - name: Download all platform artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist-artifacts
           merge-multiple: true
@@ -426,13 +426,13 @@ jobs:
           mv ../SHA256SUMS.txt SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Upload checksummed release bundle artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: nighthawk-desktop-release-bundle
           path: dist-artifacts/*
       - name: Upload draft GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           draft: true
           generate_release_notes: true

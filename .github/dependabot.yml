@@ -1,0 +1,14 @@
+version: 2
+# Note: Cargo updates are intentionally omitted because src-tauri/Cargo.toml
+# uses local sibling path dependencies (../../blackhawk); Rust dependency
+# advisories and license checks are enforced via `cargo deny` in CI.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"

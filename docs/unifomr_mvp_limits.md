@@ -1,6 +1,6 @@
 # UnifOMR limits (nighthawk-app-desktop)
 
-**Current product (Android 3.3.02, iOS 3.3.02, desktop 3.3.2, Moonshine 3.3.2, lightwalletd 0.3.22, `blackhawk` 0.4.7):** wallet sync is padded trial decryption. This document describes the experimental `unifomr` server build and the opt-in client flag (`unifomr-v2`, proto `3.0.0`). The default lightwalletd binary does not advertise UnifOMR. Android and iOS network privacy defaults to Nym (its free quota suits small mobile transactions). Moonshine and desktop default to Tor. DarkFi pin `4567ceb9b`, Arti 0.49.
+**Current product (Android 3.3.03, iOS 3.3.03, desktop 3.3.3, Moonshine 3.3.3, lightwalletd 0.3.23, `blackhawk` 0.4.8):** wallet sync is padded trial decryption. This document describes the experimental `unifomr` server build and the opt-in client flag (`unifomr-v2`, proto `3.0.0`). The default lightwalletd binary does not advertise UnifOMR. Android and iOS network privacy defaults to Nym (its free quota suits small mobile transactions). Moonshine and desktop default to Tor. DarkFi pin `4567ceb9b`, Arti 0.49.
 
 **Active crypto profile:** paper Table-1 **Param2** (ePrint 2026/910) UnifOMR v2:
 discrete Gaussian σ=0.5 errors, single 60-bit `Q_0` seeded raw-NTT det-keys (`~30.03 MiB`), `40 KiB` mod-switched digests, all ℓ=2 plaintext bits
@@ -123,6 +123,8 @@ streams keys in ~1 MiB chunks under the server's 40 MiB per-key / 80 MiB total b
 | Round 2 every window, same shape with or without matches; PIR failure fails closed | n/a | ✓ | ✓ | ✓ | ✓ |
 | Power-of-2 padded digest windows, tip-clamped (min bucket 1024) | n/a | ✓ | ✓ | ✓ | ✓ |
 | Network privacy | n/a | Tor by default | Nym by default; Tor is in-process Arti | Nym by default; Tor is in-process Arti | Tor by default; Nym is optional |
+
+**Contact-card storage parity (deferred):** desktop verifies signed `nighthawk://card?` contact cards and persists their verified DM and ML-KEM-768 keys, while storing per-contact `nhid` and `epoch` metadata (shipped on Android and iOS) is deferred on desktop alongside full Nighthawk ID support.
 
 Malformed UnifOMR clues are rejected at validation; clients fall back to trial decrypt over the window when OMR returns no matches (including unregistered receivers).
 
