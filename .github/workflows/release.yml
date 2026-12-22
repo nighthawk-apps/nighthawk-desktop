@@ -154,8 +154,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      # Homebrew has no prebuilt protobuf for Intel Macs and would compile it.
       - name: Install protoc
-        run: brew install protobuf
+        env:
+          VERSION: "37.1"
+          SHA256: 0dbf9dd5ff09718aff74085866efacea8b9ae96f529f6be077c5b34d339529f1
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/protoc.zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${VERSION}/protoc-${VERSION}-osx-universal_binary.zip"
+          echo "${SHA256}  $RUNNER_TEMP/protoc.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/protoc/bin/protoc" --version
       - name: Compile DarkFi event_graph .zk.bin proofs
         run: |
           cd blackhawk/third_party/darkfi
