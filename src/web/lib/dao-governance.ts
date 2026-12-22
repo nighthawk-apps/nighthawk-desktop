@@ -304,11 +304,11 @@ export function amountExceedsAvailable(f: DaoTxFlowState): boolean {
   return amountGreater(wanted, have);
 }
 
-/** Yes share as a ratio with up to four decimals (51 → 0.51), or null outside (0, 100]. */
+/** Yes share as a ratio (51 → 0.51), or null outside 1–100. The DAO stores whole percents only. */
 export function yesShare(f: DaoTxFlowState): number | null {
   const percent = positiveAmount(f.yesSharePercent);
-  if (!percent || amountGreater(percent, "100")) return null;
-  return Math.round(Number(percent) * 100) / 10_000;
+  if (!percent || percent.includes(".") || amountGreater(percent, "100")) return null;
+  return Number(percent) / 100;
 }
 
 export function quorumValue(f: DaoTxFlowState): string | null {

@@ -134,7 +134,10 @@ eq(canContinue({ ...fund, amountInput: "2" }), true, "fund whole balance");
 // Rules.
 const create = newFlow("create", { step: "rules" });
 eq(yesShare(create), 0.51, "default yes share");
-eq(yesShare({ ...create, yesSharePercent: "66.5" }), 0.665, "fractional share");
+eq(yesShare({ ...create, yesSharePercent: "67.0" }), 0.67, "whole share");
+// The chain keeps whole percents: 66.5 would be reviewed as 66.5 and created as 67.
+eq(yesShare({ ...create, yesSharePercent: "66.5" }), null, "fractional share");
+eq(yesShare({ ...create, yesSharePercent: "0.4" }), null, "share below one percent");
 eq(yesShare({ ...create, yesSharePercent: "150" }), null, "over 100");
 eq(earlyValue(create), "1", "blank early quorum uses quorum");
 eq(earlyValue({ ...create, quorum: "5", earlyQuorum: "3" }), null, "early below quorum");
