@@ -527,6 +527,8 @@ fn darkirc_transport_for_prefs_gates_direct_when_disabled() {
 #[test]
 fn starting_the_miner_proxy_keeps_the_direct_chat_notice() {
     let _t = TransportTestGuard::enter();
+    let _root_guard = crate::paths::test_wallet_root_guard();
+    let _roots = TestAppRoots::enter("nh_miner_proxy");
     let prefs = Prefs {
         use_tor: false,
         use_nym: false,

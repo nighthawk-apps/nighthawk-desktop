@@ -860,7 +860,11 @@ mod tests {
         let first = ensure_identity_with_mnemonic("old-pass", Some(words)).unwrap();
 
         clear();
-        assert_eq!(fs::read_dir(&tmp_dir).unwrap().count(), 0);
+        let left: Vec<_> = fs::read_dir(&tmp_dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert!(left.is_empty(), "left after the wipe: {left:?}");
         let new_words: Vec<String> = (0..22).map(|i| format!("other{i:02}")).collect();
         let second = ensure_identity_with_mnemonic("new-pass", Some(new_words)).unwrap();
         assert_ne!(first.public_b58, second.public_b58);
