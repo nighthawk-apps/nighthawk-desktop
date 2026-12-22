@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { getVersion } from "@tauri-apps/api/app";
+import { askConfirm } from "../lib/confirm";
 import {
   api,
   formatInvokeError,
@@ -304,7 +305,7 @@ export class SettingsScreen extends LitElement {
   }
 
   private async doBackup() {
-    if (!confirm(t("settings.confirm_show_seed"))) {
+    if (!(await askConfirm({ message: t("settings.confirm_show_seed"), action: t("settings.show_seed_backup") }))) {
       return;
     }
     this.error = "";
@@ -321,7 +322,7 @@ export class SettingsScreen extends LitElement {
   }
 
   private async wipe() {
-    if (!confirm(t("settings.confirm_wipe"))) return;
+    if (!(await askConfirm({ message: t("settings.confirm_wipe"), action: t("settings.wipe_wallet"), danger: true }))) return;
     this.error = "";
     try {
       this.clearBackupDisplay();
@@ -415,7 +416,7 @@ export class SettingsScreen extends LitElement {
       this.error = t("settings.wallet_switch_to_remove");
       return;
     }
-    if (!confirm(t("settings.wallet_confirm_remove", { label }))) {
+    if (!(await askConfirm({ message: t("settings.wallet_confirm_remove", { label }), action: t("common.remove"), danger: true }))) {
       return;
     }
     try {
@@ -746,10 +747,11 @@ export class SettingsScreen extends LitElement {
           <input
             type="checkbox"
             .checked=${Boolean(p.disableDirectConnection)}
-            @change=${(e: Event) => {
+            @change=${async (e: Event) => {
               const el = e.target as HTMLInputElement;
               if (el.checked && !p.disableDirectConnection) {
-                if (!window.confirm(t("settings.confirm_disable_direct"))) {
+                const message = t("settings.confirm_disable_direct");
+                if (!(await askConfirm({ message, action: t("settings.disable_direct") }))) {
                   el.checked = false;
                   return;
                 }

@@ -500,3 +500,56 @@ a:hover {
   border: 1px solid rgba(52, 61, 71, 0.4);
   border-radius: var(--border-radius-xl);
 }
+
+/* lib/confirm.ts */
+dialog.nh-confirm {
+  width: min(420px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 20px;
+  background: var(--color-charcoal-raised);
+  color: var(--color-text-header);
+  border: 1px solid var(--color-steel-border);
+  border-radius: var(--border-radius-lg);
+  font-family: var(--font-family-base);
+}
+
+dialog.nh-confirm::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+dialog.nh-confirm p {
+  margin: 0 0 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+dialog.nh-confirm div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+dialog.nh-confirm button {
+  padding: 10px 16px;
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--color-steel-border);
+  background: transparent;
+  color: var(--color-text-header);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+dialog.nh-confirm button.go {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--color-on-accent);
+}
+
+dialog.nh-confirm button.danger {
+  background: transparent;
+  border-color: var(--color-dangerous);
+  color: var(--color-dangerous);
+}

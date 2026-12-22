@@ -1,5 +1,6 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { askConfirm } from "../lib/confirm";
 import { api, formatInvokeError, type ChatMessage, type DmKeypair } from "../lib/api";
 import "./flow-sync-wave";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -966,7 +967,7 @@ export class ChatScreen extends LitElement {
   private async onChatLink(e: Event, url: string) {
     if (!isClearnetHttp(url)) return;
     e.preventDefault();
-    const open = window.confirm(t("chat.confirm_clearnet_link"));
+    const open = await askConfirm({ message: t("chat.confirm_clearnet_link"), action: t("dao.continue") });
     if (open) {
       try {
         await api.openExternalUrl(url);
@@ -1077,7 +1078,10 @@ export class ChatScreen extends LitElement {
   }
 
   private async genDmKeys() {
-    if (this.dmKeys && !window.confirm(t("chat.confirm_rotate_dm"))) {
+    if (
+      this.dmKeys &&
+      !(await askConfirm({ message: t("chat.confirm_rotate_dm"), action: t("chat.rotate_dm_keys"), danger: true }))
+    ) {
       return;
     }
     try {

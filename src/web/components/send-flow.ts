@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import jsQR from "jsqr";
+import { askConfirm } from "../lib/confirm";
 import {
   api,
   formatInvokeError,
@@ -381,7 +382,7 @@ export class SendFlow extends LitElement {
 
       const dest = validated.recipient;
       const amount = `${validated.amount} ${this.tokenName(validated.tokenId)}`;
-      if (!confirm(t("send.confirm_prompt", { amount, dest }))) {
+      if (!(await askConfirm({ message: t("send.confirm_prompt", { amount, dest }), action: t("common.send") }))) {
         return;
       }
       try {

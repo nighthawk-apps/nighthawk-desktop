@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import QRCode from "qrcode";
+import { askConfirm } from "../lib/confirm";
 import {
   api,
   formatInvokeError,
@@ -467,7 +468,7 @@ export class WalletScreen extends LitElement {
   }
 
   private async freezeToken(tokenId: string, label: string) {
-    if (!confirm(t("wallet.confirm_freeze", { label }))) {
+    if (!(await askConfirm({ message: t("wallet.confirm_freeze", { label }), action: t("wallet.freeze"), danger: true }))) {
       return;
     }
     this.error = "";

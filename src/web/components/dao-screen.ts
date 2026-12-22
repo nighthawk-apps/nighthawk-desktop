@@ -12,6 +12,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import QRCode from "qrcode";
+import { askConfirm } from "../lib/confirm";
 import {
   api,
   formatInvokeError,
@@ -91,6 +92,8 @@ export class DaoScreen extends LitElement {
   private onLocale = () => {
     this.localeTick++;
   };
+  /** A token made here whose first issue did not go through yet. */
+  private unissued: { alias: string; tokenId: string } | null = null;
   private scanned = 0;
   private following = false;
   private onSync = (e: Event) => {
@@ -171,10 +174,12 @@ export class DaoScreen extends LitElement {
         api.listProposals(name),
         api.daoTreasury(name).catch((e: unknown) => formatInvokeError(e)),
       ]);
+      // The member may have opened another DAO meanwhile.
+      if (this.selectedDao !== name) return;
       this.proposals = proposals;
       this.treasury = parseTreasury(treasury);
     } catch (e: unknown) {
-      this.error = formatInvokeError(e);
+      if (this.selectedDao === name) this.error = formatInvokeError(e);
     }
   }
 
@@ -318,10 +323,10 @@ export class DaoScreen extends LitElement {
     }, 60_000);
   }
 
-  private freeze(authority: MintAuthority) {
+  private async freeze(authority: MintAuthority) {
     const token = tokenLabel(this.aliases, authority.tokenId);
-    if (!confirm(t("dao.freeze_confirm", { token }))) return;
-    void this.runAction(t("dao.supply_frozen"), () => api.tokenFreeze(authority.tokenId));
+    if (!(await askConfirm({ message: t("dao.freeze_confirm", { token }), action: t("dao.freeze_supply"), danger: true }))) return;
+    await this.runAction(t("dao.supply_frozen"), () => api.tokenFreeze(authority.tokenId));
   }
 
   // ── Render ───────────────────────────────────────────────────────────
@@ -682,8 +687,12 @@ export class DaoScreen extends LitElement {
           enabled: !!amount && !!f.recipient?.trim(),
           run: () =>
             void this.runAction(t("dao.token_issued"), async () => {
-              const tokenId = await api.tokenGenerate(alias || undefined);
-              return api.tokenMint({ tokenId, amount: amount ?? "", recipientAddress: f.recipient.trim() });
+              // Issuing can fail after the token exists. Another try must not make a second token.
+              const made = this.unissued;
+              const tokenId = made?.alias === alias ? made.tokenId : await api.tokenGenerate(alias || undefined);
+              this.unissued = { alias, tokenId };
+              await api.tokenMint({ tokenId, amount: amount ?? "", recipientAddress: f.recipient.trim() });
+              this.unissued = null;
             }),
         };
         break;
