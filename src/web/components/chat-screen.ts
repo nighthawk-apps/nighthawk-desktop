@@ -3,6 +3,7 @@ import { customElement, state } from "lit/decorators.js";
 import { api, formatInvokeError, type ChatMessage, type DmKeypair } from "../lib/api";
 import "./flow-sync-wave";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { ChatOutbox } from "../lib/chat-outbox";
 import { prepareInlineChatRequest } from "../lib/chat-request";
 import { t } from "../i18n";
 import { playNighthawkSound } from "../lib/sounds";
@@ -115,7 +116,9 @@ export class ChatScreen extends LitElement {
   @state() private sessionDirect = false;
   private directFallbackRunning = false;
   /** Messages held until DarkIRC reports connected, matching the mobile outbox. */
-  private outbox: Array<{ channel: string; wire: string }> = [];
+  private outbox = new ChatOutbox();
+  /** Public channels left with /leave. The daemon still delivers them. */
+  private leftChannels = new Set<string>();
   private onChatReceipt = (e: Event) => {
     const detail = (e as CustomEvent<ChatReceiptDetail>).detail;
     if (detail) void this.postPaymentReceipt(detail);
@@ -193,31 +196,27 @@ export class ChatScreen extends LitElement {
   /** Send now, or keep the wire text until DarkIRC is connected. */
   private async deliverChat(channel: string, wire: string) {
     if (!this.chatReady()) {
-      this.outbox.push({ channel, wire });
+      this.outbox.push(channel, wire);
       this.error = t("chat.queued_until_connected");
       return;
     }
     await api.chatSend(channel, wire);
   }
 
-  private flushingOutbox = false;
-
   private async flushOutbox() {
-    if (this.flushingOutbox || !this.chatReady() || this.outbox.length === 0) return;
-    this.flushingOutbox = true;
-    try {
-      while (this.chatReady() && this.outbox.length > 0) {
-        const item = this.outbox[0];
-        try {
-          await api.chatSend(item.channel, item.wire);
-          this.outbox.shift();
-        } catch {
-          return;
-        }
-      }
-      if (this.error === t("chat.queued_until_connected")) this.error = "";
-    } finally {
-      this.flushingOutbox = false;
+    if (this.outbox.size === 0) return;
+    const failed = await this.outbox.flush(
+      (item) => api.chatSend(item.channel, item.wire),
+      () => this.chatReady(),
+    );
+    for (const { item, error } of failed) {
+      this.pushSystem(
+        `${t("chat.not_delivered")}: ${item.wire} (${formatInvokeError(error)})`,
+        item.channel,
+      );
+    }
+    if (this.outbox.size === 0 && this.error === t("chat.queued_until_connected")) {
+      this.error = "";
     }
   }
 
@@ -291,6 +290,9 @@ export class ChatScreen extends LitElement {
   private scheduleReconnect() {
     if (this.reconnectTimer) return;
     if (this.reconnectAttempts >= 5) {
+      // The status poll goes on, so without this it would report the same thing twice a second.
+      this.wasConnected = false;
+      this.reconnectAttempts = 0;
       this.pushSystem(t("chat.reconnect_gave_up"));
       return;
     }
@@ -774,6 +776,7 @@ export class ChatScreen extends LitElement {
     // Decrypting again would show the inner ciphertext.
     const display = m;
     const key = chanKey(m.channel);
+    if (this.leftChannels.has(key)) return;
     let prior = this.channelMessages[key] ?? [];
     if (m.isOutgoing || isOwnNick(m.nick, this.nick)) {
       const optIdx = prior.findIndex(
@@ -808,7 +811,8 @@ export class ChatScreen extends LitElement {
         // Auto-add unknown channels that receive traffic (e.g. /msg targets).
         this.channelsList = [...this.channelsList, key];
       }
-      const matchedContact = this.dmContacts.find(
+      // A public message from someone named like a contact is not a direct message.
+      const matchedContact = key.startsWith("#") ? undefined : this.dmContacts.find(
         (c) =>
           c.label.trim().toLowerCase() === key.toLowerCase() ||
           c.label.trim().toLowerCase() === m.nick.trim().toLowerCase(),
@@ -1325,6 +1329,7 @@ export class ChatScreen extends LitElement {
           }
           const normalized = arg.startsWith("#") ? arg : `#${arg}`;
           const targetChan = chanKey(normalized);
+          this.leftChannels.delete(targetChan);
           if (!this.channelsList.some((c) => sameChannel(c, targetChan))) {
             this.channelsList = [...this.channelsList, targetChan];
           }
@@ -1337,11 +1342,13 @@ export class ChatScreen extends LitElement {
           const leaving = this.channel;
           this.persistActiveChannel();
           delete this.channelMessages[chanKey(leaving)];
+          if (leaving.startsWith("#")) this.leftChannels.add(chanKey(leaving));
           this.channelsList = this.channelsList.filter(
             (c) => !sameChannel(c, leaving),
           );
           if (this.channelsList.length === 0) {
             this.channelsList = [DEFAULT_SELECTED_CHANNEL];
+            this.leftChannels.delete(chanKey(DEFAULT_SELECTED_CHANNEL));
           }
           this.loadChannel(this.channelsList[0]);
           this.pushSystem(`Left channel: ${leaving}`);
@@ -1423,27 +1430,44 @@ export class ChatScreen extends LitElement {
     }
 
     try {
-      const body = text;
-      const displayBody = text;
       if (this.dmMode && this.channel.trim().startsWith("#")) {
+        this.draft = text;
         this.error = t("chat.dm_select_contact_first");
         return;
       }
       if (threadIsEncrypted(this.dmMode, this.channel)) {
         if (!this.dmKeys || !this.peerPublic.trim()) {
+          this.draft = text;
           this.error = t("chat.dm_generate_keys_first");
           return;
         }
       }
       const nick = this.nick || (await api.getChatNick()) || "me";
-      this.pushOptimistic(nick, displayBody);
-      await this.deliverChat(this.channel, body);
+      const channel = this.channel;
+      const shown = this.pushOptimistic(nick, text);
+      try {
+        await this.deliverChat(channel, text);
+      } catch (e: unknown) {
+        // It did not go out: take the bubble back and keep the text for another try.
+        this.removeMessage(channel, shown);
+        if (!this.draft) this.draft = text;
+        throw e;
+      }
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
     }
   }
 
-  private pushOptimistic(nick: string, message: string) {
+  private removeMessage(channel: string, eventId: string) {
+    const key = chanKey(channel);
+    this.channelMessages[key] = (this.channelMessages[key] ?? []).filter(
+      (m) => m.eventId !== eventId,
+    );
+    if (sameChannel(channel, this.channel)) this.messages = this.channelMessages[key];
+  }
+
+  /** Shows an outgoing line at once and returns its local id. */
+  private pushOptimistic(nick: string, message: string): string {
     const m: ChatMessage = {
       eventId: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       channel: this.channel,
@@ -1457,6 +1481,7 @@ export class ChatScreen extends LitElement {
     const prior = this.channelMessages[key] ?? [];
     this.channelMessages[key] = [...prior, m].slice(-500);
     this.messages = this.channelMessages[key];
+    return m.eventId;
   }
 
   private openNewDm() {

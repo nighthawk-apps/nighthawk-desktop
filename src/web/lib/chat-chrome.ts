@@ -91,12 +91,10 @@ export function lexChat(text: string): ChatInlineSpan[] {
     if (match.index > cursor) {
       spans.push({ kind: "text", value: text.slice(cursor, match.index) });
     }
-    if (match[1]) {
-      spans.push({ kind: "fud", value: trimTrailingPunctuation(match[1]) });
-    } else if (match[2]) {
-      spans.push({ kind: "url", value: trimTrailingPunctuation(match[2]) });
-    }
-    cursor = match.index + match[0].length;
+    // The punctuation after a link belongs to the sentence, so it stays as text.
+    const value = trimTrailingPunctuation(match[0]);
+    spans.push({ kind: match[1] ? "fud" : "url", value });
+    cursor = match.index + value.length;
   }
   if (cursor < text.length) {
     spans.push({ kind: "text", value: text.slice(cursor) });

@@ -157,4 +157,15 @@ try {
   }
 }
 
+// Nothing of a message may go missing when links are marked.
+for (const line of ["see https://x.org/a.", "(fud://abcd1234/f.pdf), then https://x.org; ok", "."]) {
+  const spans = lexChat(line);
+  if (spans.map((s) => s.value).join("") !== line) {
+    throw new Error(`lexChat changed the text: ${JSON.stringify(spans)}`);
+  }
+}
+if (lexChat("see https://x.org/a.")[1]?.value !== "https://x.org/a") {
+  throw new Error("the full stop is not part of the link");
+}
+
 console.log("chat-chrome.test.ts ok");

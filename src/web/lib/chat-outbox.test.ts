@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { ChatOutbox } from "./chat-outbox.ts";
+
+const always = () => true;
+
+// A line the daemon refuses must not hold back the ones behind it.
+{
+  const box = new ChatOutbox();
+  box.push("alice", "refused");
+  box.push("#nighthawk", "fine");
+  const sent: string[] = [];
+  const send = async (item: { wire: string }) => {
+    if (item.wire === "refused") throw new Error("no key for alice");
+    sent.push(item.wire);
+  };
+  assert.deepEqual(await box.flush(send, always, 0), []);
+  assert.deepEqual(sent, ["fine"]);
+  assert.equal(box.size, 1);
+
+  // It is tried again after a growing wait, then reported once and dropped.
+  let tries = 0;
+  const count = async () => {
+    tries += 1;
+    throw new Error("no key for alice");
+  };
+  let given: { item: { wire: string }; error: unknown }[] = [];
+  for (let now = 500; now <= 120_000; now += 500) {
+    given = given.concat(await box.flush(count, always, now));
+  }
+  assert.equal(tries, 5);
+  assert.deepEqual(given.map((g) => g.item.wire), ["refused"]);
+  assert.equal(box.size, 0);
+}
+
+// Losing the connection keeps every line, in order, and counts against none.
+{
+  const box = new ChatOutbox();
+  box.push("#a", "1");
+  box.push("#a", "2");
+  let online = true;
+  const drop = async () => {
+    online = false;
+    throw new Error("not running");
+  };
+  for (let i = 0; i < 20; i++) {
+    online = true;
+    assert.deepEqual(await box.flush(drop, () => online, 0), []);
+  }
+  const sent: string[] = [];
+  await box.flush(async (i) => void sent.push(i.wire), always, 0);
+  assert.deepEqual(sent, ["1", "2"]);
+}
+
+console.log("chat-outbox.test.ts ok");
