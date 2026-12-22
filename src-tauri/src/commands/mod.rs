@@ -113,8 +113,13 @@ pub(super) struct TauriChatCb {
     app: AppHandle,
 }
 
-/// Mobile call signaling prefix (`blackhawk_rtc::signaling::PREFIX`).
-const CALL_FRAME_PREFIX: &str = "NHCALL1:";
+/// The version and the fields of a mobile call frame, `NHCALL<version>:<fields>`
+/// (`blackhawk_rtc::signaling`). Every version counts: no frame may show as chat.
+pub(super) fn call_frame(message: &str) -> Option<(&str, &str)> {
+    let (version, fields) = message.trim().strip_prefix("NHCALL")?.split_once(':')?;
+    let valid = !version.is_empty() && version.bytes().all(|b| b.is_ascii_digit());
+    valid.then_some((version, fields))
+}
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -130,11 +135,15 @@ const CALL_OFFER_TTL_S: u64 = 45;
 static DECLINED_CALL_IDS: parking_lot::Mutex<std::collections::VecDeque<String>> =
     parking_lot::Mutex::new(std::collections::VecDeque::new());
 
-/// For a fresh `O|<call_id>|<unix_s>|...` offer (the text after `NHCALL1:`), the
-/// `NHCALL1:X` reject frame to send back; `None` for any other frame, a stale or
-/// malformed offer, or a call id already declined.
-pub(super) fn call_reject_for_offer(rest: &str, now_unix_s: u64) -> Option<String> {
-    let mut parts = rest.split('|');
+/// For a fresh offer, `O|<call_id>|<unix_s>|...`, the reject frame to send back in
+/// the caller's version; `None` for any other frame, a stale or malformed offer, or
+/// a call id already declined.
+pub(super) fn call_reject_for_offer(
+    version: &str,
+    fields: &str,
+    now_unix_s: u64,
+) -> Option<String> {
+    let mut parts = fields.split('|');
     if parts.next()? != "O" {
         return None;
     }
@@ -156,7 +165,9 @@ pub(super) fn call_reject_for_offer(rest: &str, now_unix_s: u64) -> Option<Strin
         seen.pop_front();
     }
     seen.push_back(call_id.to_string());
-    Some(format!("{CALL_FRAME_PREFIX}X|{call_id}|{now_unix_s}|0|-|-"))
+    // Version 1 wants every field filled in; from version 2 on a reject is only the header.
+    let unused = if version == "1" { "|0|-|-" } else { "" };
+    Some(format!("NHCALL{version}:X|{call_id}|{now_unix_s}{unused}"))
 }
 
 impl DarkircEventCallback for TauriChatCb {
@@ -169,10 +180,10 @@ impl DarkircEventCallback for TauriChatCb {
         timestamp: u64,
         is_outgoing: bool,
     ) {
-        // `NHCALL1:` frames are call signaling, not chat text: candidates carry IPs,
-        // ports and ICE credentials. Desktop has no call stack, so never render them
-        // (blackhawk-rtc requires callers to drop them); show one notice per offer.
-        if let Some(rest) = message.trim().strip_prefix(CALL_FRAME_PREFIX) {
+        // Call frames are signaling, not chat text: candidates carry IPs and ports.
+        // Desktop has no call stack, so never render them (blackhawk-rtc requires
+        // callers to drop them); show one notice per offer.
+        if let Some((version, fields)) = call_frame(&message) {
             // Only a contact's DM can carry a real call; `#channel` lines are public.
             if is_outgoing || channel.trim().starts_with('#') {
                 return;
@@ -181,7 +192,7 @@ impl DarkircEventCallback for TauriChatCb {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
-            if let Some(reject) = call_reject_for_offer(rest, now) {
+            if let Some(reject) = call_reject_for_offer(version, fields, now) {
                 let _ = self.app.emit(
                     "chat://call_unsupported",
                     CallNoticeDto {

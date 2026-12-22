@@ -622,7 +622,7 @@ pub async fn mine_start(
                 TransportKind::Direct => false,
             };
             if proxy_missing {
-                apply_transport_for_prefs(None, &prefs_for_proxy)?;
+                start_miner_proxy(&prefs_for_proxy)?;
             }
             Ok(())
         },
@@ -643,6 +643,15 @@ pub async fn mine_start(
         },
     )
     .await
+}
+
+/// Start the proxy the miner needs. The network choice stays as it is, so a chat that runs on
+/// the direct fallback must keep saying so.
+pub(super) fn start_miner_proxy(prefs: &Prefs) -> Result<(), String> {
+    let chat_is_direct = super::chat_session_direct();
+    let started = apply_transport_for_prefs(None, prefs);
+    super::set_chat_session_direct(chat_is_direct);
+    started
 }
 
 pub(super) async fn mine_stop_inner(state: &AppState) -> Result<(), String> {

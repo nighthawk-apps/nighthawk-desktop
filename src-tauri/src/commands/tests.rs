@@ -1,14 +1,14 @@
 use super::{
-    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, call_reject_for_offer, chat_retry_direct_with,
-    chat_session_direct, chat_session_is_direct, chat_start_with, chat_stop_with,
-    check_chat_start_transport, darkirc_transport_for_prefs, dm_contact_card_verify,
-    ensure_chat_direct_allowed, file_sha256_hex, install_miner_handle, is_resend_transport_down,
-    known_xmrig_hashes, mine_start_with, mine_stop_inner, miner_socks5_proxy,
-    parse_contact_card_input, parse_hashrate, resend_due_with, resolve_xmrig_candidate,
-    sanitize_nickname, set_chat_session_direct, transport_kind_for_prefs, validate_host_port,
-    validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
-    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
-    xmrig_triple_filename,
+    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, call_frame, call_reject_for_offer,
+    chat_retry_direct_with, chat_session_direct, chat_session_is_direct, chat_start_with,
+    chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
+    dm_contact_card_verify, ensure_chat_direct_allowed, file_sha256_hex, install_miner_handle,
+    is_resend_transport_down, known_xmrig_hashes, mine_start_with, mine_stop_inner,
+    miner_socks5_proxy, parse_contact_card_input, parse_hashrate, resend_due_with,
+    resolve_xmrig_candidate, sanitize_nickname, set_chat_session_direct, start_miner_proxy,
+    transport_kind_for_prefs, validate_host_port, validate_lwd_url, validate_miner_launch_prefs,
+    validate_prefs_for_save, validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash,
+    wipe_wallet_with, xmrig_sidecar_filename, xmrig_triple_filename,
 };
 use crate::prefs::Prefs;
 use crate::state::{AppState, MinerHandle};
@@ -419,30 +419,50 @@ fn validate_prefs_rejects_remote_darkfid_rpc() {
 }
 
 #[test]
+fn call_frames_of_every_version_are_recognised() {
+    assert_eq!(
+        call_frame("NHCALL1:H|id|1|0|-|-"),
+        Some(("1", "H|id|1|0|-|-"))
+    );
+    assert_eq!(call_frame(" NHCALL2:H|id|1\n"), Some(("2", "H|id|1")));
+    assert_eq!(call_frame("NHCALL12:"), Some(("12", "")));
+    for chat in [
+        "hello",
+        "NHCALL",
+        "NHCALL: later?",
+        "NHCALLx:O",
+        "see NHCALL2:O",
+    ] {
+        assert_eq!(call_frame(chat), None, "{chat}");
+    }
+}
+
+#[test]
 fn fresh_call_offer_is_declined_once_and_stale_or_other_frames_are_not() {
     let now = 1_800_000_000;
-    let offer = format!(
-        "O|aabbccddeeff0011|{}|1|Ab12cd34|{}",
-        now - 3,
-        "ab".repeat(32)
-    );
+    let media = format!("1|Ab12cd34|{}", "ab".repeat(32));
+    let offer = format!("O|aabbccddeeff0011|{}|{media}", now - 3);
     assert_eq!(
-        call_reject_for_offer(&offer, now).as_deref(),
-        Some("NHCALL1:X|aabbccddeeff0011|1800000000|0|-|-")
+        call_reject_for_offer("2", &offer, now).as_deref(),
+        Some("NHCALL2:X|aabbccddeeff0011|1800000000")
     );
     // Re-delivered by the DAG: no second reject.
-    assert_eq!(call_reject_for_offer(&offer, now), None);
+    assert_eq!(call_reject_for_offer("2", &offer, now), None);
+    // Apps before the call rewrite only understand their own version.
+    let older = format!("O|aabbccddeeff0012|{}|{media}", now - 3);
+    assert_eq!(
+        call_reject_for_offer("1", &older, now).as_deref(),
+        Some("NHCALL1:X|aabbccddeeff0012|1800000000|0|-|-")
+    );
     // History replay of an old offer, other frame kinds, and junk ids are ignored.
     let stale = format!("O|0011223344556677|{}|0|-|-", now - 600);
-    assert_eq!(call_reject_for_offer(&stale, now), None);
-    assert_eq!(
-        call_reject_for_offer("H|8899aabbccddeeff|1800000000|0|-|-", now),
-        None
-    );
-    assert_eq!(
-        call_reject_for_offer("O|NOT-HEX-ID-0000|1800000000|0|-|-", now),
-        None
-    );
+    for fields in [
+        stale.as_str(),
+        "H|8899aabbccddeeff|1800000000",
+        "O|NOT-HEX-ID-0000|1800000000|0|-|-",
+    ] {
+        assert_eq!(call_reject_for_offer("2", fields, now), None, "{fields}");
+    }
 }
 
 #[test]
@@ -500,6 +520,24 @@ fn darkirc_transport_for_prefs_gates_direct_when_disabled() {
         darkirc_transport_for_prefs(&prefs),
         (DarkircTransport::Tor, 9150)
     );
+}
+
+/// Chat may be on the clearnet fallback while the user starts mining. The screen that says so
+/// reads this flag.
+#[test]
+fn starting_the_miner_proxy_keeps_the_direct_chat_notice() {
+    let _t = TransportTestGuard::enter();
+    let prefs = Prefs {
+        use_tor: false,
+        use_nym: false,
+        disable_direct_connection: false,
+        ..Default::default()
+    };
+    set_chat_session_direct(true);
+
+    start_miner_proxy(&prefs).unwrap();
+
+    assert!(chat_session_direct());
 }
 
 #[test]

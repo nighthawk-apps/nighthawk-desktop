@@ -72,7 +72,7 @@ Sensitive files are written atomically with mode `0600` on Unix (`src-tauri/src/
   - Pasted `nighthawk://card?` URIs and JSON cards are verified via `blackhawk::parse_contact_card` (Ed25519 signature check) and fail closed on missing or invalid signatures.
   - Unsigned `nighthawk://contact?` links are rejected. Raw 32-byte Base58 keys remain supported only for plain stock DarkIRC contacts.
   - Same-key renames preserve verified ML-KEM-768 keys; a corrupted stored ML-KEM key refuses registration rather than silently downgrading to non-PQ saltbox.
-  - Incoming mobile call signaling frames (`NHCALL1:`) are stripped from chat display; fresh offers are declined once (`NHCALL1:X`).
+  - Incoming mobile call signaling frames (`NHCALL<version>:`) are stripped from chat display; a fresh offer is declined once, in the caller's version.
 - **Known Parity Gap (`nhid` / `epoch` storage):** Desktop verifies signed `nighthawk://card?` contact cards and persists their verified DM public key and ML-KEM-768 public key, but does **not** yet persist per-contact `nhid` and `epoch` metadata (shipped on Android and iOS). Per-contact `nhid`/`epoch` storage is deferred on desktop alongside full Nighthawk ID and voice/video support.
 
 ## 7. Non-Goals & Out-of-Scope Threats
