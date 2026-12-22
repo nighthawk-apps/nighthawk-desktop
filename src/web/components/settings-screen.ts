@@ -10,7 +10,11 @@ import {
 } from "../lib/api";
 import { applyTheme, currentTheme, type NighthawkTheme } from "../lib/theme";
 import { playNighthawkSound, setSoundsEnabled, soundsEnabled } from "../lib/sounds";
-import { fudOffersEnabled, setFudOffersEnabled } from "../lib/chat-chrome";
+import {
+  DELIVERED_IDS_KEY,
+  fudOffersEnabled,
+  setFudOffersEnabled,
+} from "../lib/chat-chrome";
 import {
   getLocale,
   setLocale,
@@ -317,10 +321,15 @@ export class SettingsScreen extends LitElement {
     this.error = "";
     try {
       this.clearBackupDisplay();
-      localStorage.removeItem("nighthawk-fud-queue");
       await api.clearOsClipboard().catch(() => undefined);
       await navigator.clipboard?.writeText("").catch(() => undefined);
       await api.wipeWallet();
+      try {
+        localStorage.removeItem("nighthawk-fud-queue");
+        localStorage.removeItem(DELIVERED_IDS_KEY);
+      } catch {
+        /* ignore storage access errors during wipe */
+      }
       location.reload();
     } catch (e: unknown) {
       this.error = formatInvokeError(e);

@@ -330,7 +330,8 @@ pub(super) fn validate_host_port(raw: &str, label: &str) -> Result<(), String> {
 }
 
 pub(super) fn miner_socks5_proxy(prefs: &Prefs, stratum_loopback: bool) -> Option<String> {
-    if stratum_loopback || transport_manager::session_direct() {
+    let direct_blocked = prefs.disable_direct_connection || transport_manager::direct_disabled();
+    if stratum_loopback || (!direct_blocked && transport_manager::session_direct()) {
         return None;
     }
     match transport_kind_for_prefs(prefs) {
@@ -413,12 +414,74 @@ pub async fn mine_status(state: State<'_, AppState>) -> Result<MineStatusDto, St
     })
 }
 
-#[tauri::command]
-pub async fn mine_start(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    threads: Option<u32>,
+/// Verify current preferences and direct-disabled state still permit launching
+/// the miner with the planned `stratum` endpoint and `expected_proxy`.
+pub(super) fn validate_miner_launch_prefs(
+    prefs: &Prefs,
+    stratum: &str,
+    stratum_loopback: bool,
+    expected_proxy: Option<&str>,
 ) -> Result<(), String> {
+    let current_proxy = miner_socks5_proxy(prefs, stratum_loopback);
+    if !stratum_loopback
+        && current_proxy.is_none()
+        && (prefs.disable_direct_connection || transport_manager::direct_disabled())
+    {
+        return Err(
+            "Direct connections are disabled; enable Tor or Nym before mining on a remote stratum pool."
+                .into(),
+        );
+    }
+    if prefs.stratum_url != stratum || current_proxy.as_deref() != expected_proxy {
+        return Err("Mining transport preferences changed while starting miner; retry".into());
+    }
+    Ok(())
+}
+
+/// Store a newly spawned miner handle in `slot`. If a live miner unexpectedly
+/// occupies `slot`, kill and reap the newly spawned child, reset
+/// `ALLOW_UNAUTH_SOCKS_FOR_MINER`, and return `Err`.
+pub(super) fn install_miner_handle(
+    slot: &parking_lot::Mutex<Option<MinerHandle>>,
+    mut handle: MinerHandle,
+    proxy_used: bool,
+) -> Result<(), String> {
+    let mut miner = slot.lock();
+    if let Some(existing) = miner.as_mut() {
+        if existing.child.try_wait().ok().flatten().is_none() {
+            drop(miner);
+            let _ = handle.child.kill();
+            let _ = handle.child.wait();
+            drop(handle);
+            transport_manager::set_allow_unauth_socks_for_miner(false);
+            return Err("Miner already running".into());
+        }
+        // Reap an already-exited handle before activating the new one so its
+        // Drop cannot clear `ALLOW_UNAUTH_SOCKS_FOR_MINER` after installation.
+        drop(miner.take());
+    }
+    if proxy_used {
+        transport_manager::set_allow_unauth_socks_for_miner(true);
+    }
+    *miner = Some(handle);
+    Ok(())
+}
+
+pub(super) async fn mine_start_with<AddrFut, AddrFn, ProxyFn, PrepareCmdFn>(
+    state: &AppState,
+    threads: Option<u32>,
+    resolve_address: AddrFn,
+    ensure_proxy: ProxyFn,
+    prepare_cmd: PrepareCmdFn,
+) -> Result<(), String>
+where
+    AddrFut: std::future::Future<Output = Result<String, String>>,
+    AddrFn: FnOnce(Option<Arc<DarkfiWalletHandle>>) -> AddrFut,
+    ProxyFn: FnOnce(Prefs) -> Result<(), String> + Send + 'static,
+    PrepareCmdFn:
+        FnOnce(&std::path::Path, &std::path::Path, u32) -> Result<(PathBuf, Command), String>,
+{
+    let _lifecycle = state.lifecycle_lock.lock().await;
     {
         let mut miner = state.miner.lock();
         if let Some(m) = miner.as_mut()
@@ -435,13 +498,10 @@ pub async fn mine_start(
     save_prefs(&prefs).map_err(map_err)?;
     *state.prefs.lock() = prefs.clone();
 
-    let handle = wallet_arc(&state)?;
-    let address = tauri::async_runtime::spawn_blocking(move || {
-        handle.primary_deposit_address().map_err(ffi_err)
-    })
-    .await
-    .map_err(|e| format!("Wallet operation interrupted: {e}"))??;
+    let wallet = state.wallet.lock().clone();
+    let address = resolve_address(wallet).await?;
 
+    let prefs = state.prefs.lock().clone();
     let stratum = prefs.stratum_url.clone();
     validate_host_port(&stratum, "stratum")?;
     let stratum_loopback = endpoint_url(&stratum)
@@ -458,27 +518,17 @@ pub async fn mine_start(
         );
     }
     if proxy.is_some() {
-        transport_manager::set_allow_unauth_socks_for_miner(true);
         let prefs_for_proxy = prefs.clone();
-        if let Err(e) = tauri::async_runtime::spawn_blocking(move || {
-            let desired = transport_kind_for_prefs(&prefs_for_proxy);
-            let proxy_missing = match desired {
-                TransportKind::Nym => !is_nym_running(),
-                TransportKind::Tor => !is_arti_running(),
-                TransportKind::Direct => false,
-            };
-            if proxy_missing {
-                apply_transport_for_prefs(None, &prefs_for_proxy)?;
-            }
-            Ok::<_, String>(())
-        })
-        .await
-        .map_err(|e| format!("Transport start interrupted: {e}"))
-        .and_then(|r| r)
-        {
-            transport_manager::set_allow_unauth_socks_for_miner(false);
-            return Err(e);
-        }
+        tauri::async_runtime::spawn_blocking(move || ensure_proxy(prefs_for_proxy))
+            .await
+            .map_err(|e| format!("Transport start interrupted: {e}"))??;
+    }
+
+    // Re-check current prefs and direct-disabled state right before writing
+    // config, enabling unauthenticated local SOCKS5, and spawning xmrig.
+    {
+        let current_prefs = state.prefs.lock().clone();
+        validate_miner_launch_prefs(&current_prefs, &stratum, stratum_loopback, proxy.as_deref())?;
     }
 
     let root = crate::paths::wallet_data_root();
@@ -491,7 +541,8 @@ pub async fn mine_start(
         "keepalive": true,
         "tls": !stratum_loopback
     });
-    if let Some(socks5) = proxy {
+    let proxy_used = proxy.is_some();
+    if let Some(ref socks5) = proxy {
         pool["socks5"] = serde_json::json!(socks5);
     }
     let cfg = serde_json::json!({
@@ -505,14 +556,8 @@ pub async fn mine_start(
         "pools": [pool],
         "print-time": 15
     });
-    let cfg_bytes = serde_json::to_vec_pretty(&cfg).map_err(|e| {
-        transport_manager::set_allow_unauth_socks_for_miner(false);
-        map_err(e)
-    })?;
-    if let Err(e) = crate::paths::write_atomic(&cfg_path, &cfg_bytes, true) {
-        transport_manager::set_allow_unauth_socks_for_miner(false);
-        return Err(map_err(e));
-    }
+    let cfg_bytes = serde_json::to_vec_pretty(&cfg).map_err(map_err)?;
+    crate::paths::write_atomic(&cfg_path, &cfg_bytes, true).map_err(map_err)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -523,50 +568,95 @@ pub async fn mine_start(
             .open(&log_path);
     }
 
-    let bin = match xmrig_bin(&app) {
-        Ok(b) => b,
-        Err(e) => {
-            transport_manager::set_allow_unauth_socks_for_miner(false);
-            return Err(e);
-        }
-    };
-    let mut cmd = Command::new(&bin);
-    cmd.arg("-c")
-        .arg(&cfg_path)
-        .arg("--log-file")
-        .arg(&log_path)
-        .arg(format!("--threads={threads}"))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-
-    // Verify this path, then spawn it. Do not resolve a different path here.
-    if let Err(e) = verify_xmrig_for_spawn(&bin) {
-        transport_manager::set_allow_unauth_socks_for_miner(false);
-        return Err(e);
+    let (bin, mut cmd) = prepare_cmd(&cfg_path, &log_path, threads)?;
+    {
+        let final_prefs = state.prefs.lock().clone();
+        validate_miner_launch_prefs(&final_prefs, &stratum, stratum_loopback, proxy.as_deref())?;
+    }
+    if proxy_used {
+        transport_manager::set_allow_unauth_socks_for_miner(true);
     }
     let child = cmd.spawn().map_err(|e| {
-        transport_manager::set_allow_unauth_socks_for_miner(false);
+        if proxy_used {
+            transport_manager::set_allow_unauth_socks_for_miner(false);
+        }
         format!("Failed to start xmrig ({bin:?}): {e}")
     })?;
 
-    *state.miner.lock() = Some(MinerHandle {
-        child,
-        threads,
-        stratum_url: stratum,
-        address,
-        log_path,
-    });
+    install_miner_handle(
+        &state.miner,
+        MinerHandle {
+            child,
+            threads,
+            stratum_url: stratum,
+            address,
+            log_path,
+        },
+        proxy_used,
+    )?;
     Ok(())
 }
 
 #[tauri::command]
-pub fn mine_stop(state: State<'_, AppState>) -> Result<(), String> {
-    let mut miner = state.miner.lock();
-    if let Some(mut m) = miner.take() {
-        let _ = m.child.kill();
-        let _ = m.child.wait();
-    }
-    transport_manager::set_allow_unauth_socks_for_miner(false);
+pub async fn mine_start(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    threads: Option<u32>,
+) -> Result<(), String> {
+    mine_start_with(
+        state.inner(),
+        threads,
+        |wallet| async move {
+            let handle = wallet.ok_or_else(|| "Wallet locked".to_string())?;
+            tauri::async_runtime::spawn_blocking(move || {
+                handle.primary_deposit_address().map_err(ffi_err)
+            })
+            .await
+            .map_err(|e| format!("Wallet operation interrupted: {e}"))?
+        },
+        |prefs_for_proxy| {
+            let desired = transport_kind_for_prefs(&prefs_for_proxy);
+            let proxy_missing = match desired {
+                TransportKind::Nym => !is_nym_running(),
+                TransportKind::Tor => !is_arti_running(),
+                TransportKind::Direct => false,
+            };
+            if proxy_missing {
+                apply_transport_for_prefs(None, &prefs_for_proxy)?;
+            }
+            Ok(())
+        },
+        |cfg_path, log_path, threads| {
+            let bin = xmrig_bin(&app)?;
+            let mut cmd = Command::new(&bin);
+            cmd.arg("-c")
+                .arg(cfg_path)
+                .arg("--log-file")
+                .arg(log_path)
+                .arg(format!("--threads={threads}"))
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            // Verify this path, then spawn it. Do not resolve a different path here.
+            verify_xmrig_for_spawn(&bin)?;
+            Ok((bin, cmd))
+        },
+    )
+    .await
+}
+
+pub(super) async fn mine_stop_inner(state: &AppState) -> Result<(), String> {
+    // Kill any running miner immediately before waiting on lifecycle_lock
+    // (e.g., during a slow wallet reopen in set_prefs).
+    stop_miner_if_running(state);
+    // Acquire lifecycle_lock to serialize with any in-flight mine_start and
+    // repeat cleanup cleanly in case a handle was installed while we waited.
+    let _lifecycle = state.lifecycle_lock.lock().await;
+    stop_miner_if_running(state);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn mine_stop(state: State<'_, AppState>) -> Result<(), String> {
+    mine_stop_inner(state.inner()).await
 }

@@ -1,11 +1,16 @@
 import {
   CHAT_CHROME,
+  DELIVERED_IDS_KEY,
+  MAX_DELIVERED_IDS,
   decideFud,
   hasFud,
   isOwnNick,
   lexChat,
+  loadDeliveredIds,
+  parseDeliveredIds,
   parseFud,
   peerNickIndex,
+  saveDeliveredIds,
   threadIsEncrypted,
 } from "./chat-chrome.ts";
 
@@ -66,6 +71,90 @@ if (decideFud(false, true, offer) !== "disabled") {
 }
 if (decideFud(true, false, offer) !== "needsPrivateTransport") {
   throw new Error("clearnet should be rejected");
+}
+
+// Delivered IDs parsing: corrupt JSON, non-array payloads, mixed element types, and cap.
+for (const bad of [null, undefined, "", "{not-json", "[1,2", "null", "{}", "42", '"str"', "true"]) {
+  const parsed = parseDeliveredIds(bad);
+  if (parsed.size !== 0) {
+    throw new Error(`expected empty Set for ${JSON.stringify(bad)}, got ${parsed.size}`);
+  }
+}
+
+const filtered = parseDeliveredIds(JSON.stringify(["id1", 42, null, { a: 1 }, true, "id2", "id1"]));
+if (filtered.size !== 2 || !filtered.has("id1") || !filtered.has("id2")) {
+  throw new Error(`expected only unique strings, got ${JSON.stringify([...filtered])}`);
+}
+
+const many = Array.from({ length: MAX_DELIVERED_IDS + 5 }, (_, i) => `msg-${i}`);
+const capped = parseDeliveredIds(JSON.stringify(many));
+if (capped.size !== MAX_DELIVERED_IDS || capped.has("msg-0") || !capped.has(`msg-${MAX_DELIVERED_IDS + 4}`)) {
+  throw new Error(`expected last ${MAX_DELIVERED_IDS} ids retained, got size=${capped.size}`);
+}
+
+// loadDeliveredIds / saveDeliveredIds tolerate corrupt storage and storage access exceptions.
+const store = new Map<string, string>();
+const originalStorage = (globalThis as { localStorage?: Storage }).localStorage;
+try {
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    },
+  });
+
+  store.set(DELIVERED_IDS_KEY, "{corrupt");
+  if (loadDeliveredIds().size !== 0) {
+    throw new Error("loadDeliveredIds must recover from corrupt JSON");
+  }
+
+  store.set(DELIVERED_IDS_KEY, '{"not":"array"}');
+  if (loadDeliveredIds().size !== 0) {
+    throw new Error("loadDeliveredIds must recover from non-array JSON");
+  }
+
+  const saved = saveDeliveredIds(["aaa", "bbb", "aaa"]);
+  if (saved.size !== 2 || !saved.has("aaa") || !saved.has("bbb")) {
+    throw new Error("saveDeliveredIds must return deduplicated Set");
+  }
+  const reloaded = loadDeliveredIds();
+  if (reloaded.size !== 2 || !reloaded.has("aaa") || !reloaded.has("bbb")) {
+    throw new Error("loadDeliveredIds must round-trip saved ids");
+  }
+
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    },
+  });
+  if (loadDeliveredIds().size !== 0) {
+    throw new Error("loadDeliveredIds must return empty Set when localStorage throws");
+  }
+  const fallbackSaved = saveDeliveredIds(["ccc"]);
+  if (fallbackSaved.size !== 1 || !fallbackSaved.has("ccc")) {
+    throw new Error("saveDeliveredIds must still return Set when setItem throws");
+  }
+} finally {
+  if (originalStorage === undefined) {
+    delete (globalThis as { localStorage?: Storage }).localStorage;
+  } else {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: originalStorage,
+    });
+  }
 }
 
 console.log("chat-chrome.test.ts ok");

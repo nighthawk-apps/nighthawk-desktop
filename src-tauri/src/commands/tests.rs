@@ -1,16 +1,56 @@
 use super::{
-    XMRIG_SHA256_ALLOWLIST, call_reject_for_offer, darkirc_transport_for_prefs,
-    dm_contact_card_verify, file_sha256_hex, known_xmrig_hashes, miner_socks5_proxy,
-    parse_contact_card_input, parse_hashrate, resolve_xmrig_candidate, sanitize_nickname,
-    transport_kind_for_prefs, validate_host_port, validate_lwd_url, validate_prefs_for_save,
-    validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash, xmrig_sidecar_filename,
+    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, call_reject_for_offer, chat_retry_direct_with,
+    chat_session_direct, chat_session_is_direct, chat_start_with, chat_stop_with,
+    check_chat_start_transport, darkirc_transport_for_prefs, dm_contact_card_verify,
+    ensure_chat_direct_allowed, file_sha256_hex, install_miner_handle, is_resend_transport_down,
+    known_xmrig_hashes, mine_start_with, mine_stop_inner, miner_socks5_proxy,
+    parse_contact_card_input, parse_hashrate, resend_due_with, resolve_xmrig_candidate,
+    sanitize_nickname, set_chat_session_direct, transport_kind_for_prefs, validate_host_port,
+    validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
+    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
     xmrig_triple_filename,
 };
 use crate::prefs::Prefs;
-use blackhawk::{DarkircTransport, transport_manager::TransportKind};
+use crate::state::{AppState, MinerHandle};
+use blackhawk::{
+    DarkircTransport, dm_retry_delay_secs,
+    transport_manager::{self, TransportKind},
+};
+use std::future::Future;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::task::{Context, Poll, Waker};
+use std::time::Duration;
+
+struct TransportTestGuard {
+    _lock: parking_lot::MutexGuard<'static, ()>,
+}
+
+impl TransportTestGuard {
+    fn enter() -> Self {
+        static LOCK: std::sync::OnceLock<parking_lot::Mutex<()>> = std::sync::OnceLock::new();
+        let lock = LOCK.get_or_init(|| parking_lot::Mutex::new(())).lock();
+        Self::reset_flags();
+        Self { _lock: lock }
+    }
+
+    fn reset_flags() {
+        transport_manager::set_direct_disabled(false);
+        transport_manager::clear_session_override();
+        set_chat_session_direct(false);
+        transport_manager::set_allow_unauth_socks_for_miner(false);
+    }
+}
+
+impl Drop for TransportTestGuard {
+    fn drop(&mut self) {
+        Self::reset_flags();
+    }
+}
 
 #[test]
 fn transport_selection_prefers_nym_then_tor_then_direct() {
+    let _t = TransportTestGuard::enter();
     let mut prefs = Prefs::default();
     assert!(prefs.use_tor);
     assert!(!prefs.use_nym);
@@ -108,6 +148,7 @@ fn validate_host_port_allows_loopback_and_public_and_blocks_private() {
 
 #[test]
 fn miner_socks5_proxy_routes_nym_and_tor_for_remote_stratum() {
+    let _t = TransportTestGuard::enter();
     let mut prefs = Prefs {
         use_nym: true,
         use_tor: false,
@@ -259,8 +300,11 @@ fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
     assert!(bad_pin.contains("TLS pin"));
 
     prefs.lightwallet_tls_pin_sha256 = None;
-    prefs.birthday_height = -1;
+    prefs.birthday_height = -2;
     assert!(validate_prefs_for_save(&prefs).is_err());
+
+    prefs.birthday_height = -1;
+    assert!(validate_prefs_for_save(&prefs).is_ok());
 
     prefs.birthday_height = 0;
     assert!(validate_prefs_for_save(&prefs).is_ok());
@@ -399,4 +443,814 @@ fn fresh_call_offer_is_declined_once_and_stale_or_other_frames_are_not() {
         call_reject_for_offer("O|NOT-HEX-ID-0000|1800000000|0|-|-", now),
         None
     );
+}
+
+#[test]
+fn darkirc_transport_for_prefs_gates_direct_when_disabled() {
+    let _t = TransportTestGuard::enter();
+    let mut prefs = Prefs {
+        use_tor: true,
+        use_nym: false,
+        tor_socks_port: 9150,
+        disable_direct_connection: false,
+        ..Default::default()
+    };
+
+    // Session-direct overrides Tor only when direct connections are allowed.
+    set_chat_session_direct(true);
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Direct, 0)
+    );
+
+    // prefs.disable_direct_connection blocks Direct even while CHAT_SESSION_DIRECT is set.
+    prefs.disable_direct_connection = true;
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Tor, 9150)
+    );
+
+    // Global transport_manager::direct_disabled() also blocks Direct.
+    prefs.disable_direct_connection = false;
+    transport_manager::set_direct_disabled(true);
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Tor, 9150)
+    );
+    transport_manager::set_direct_disabled(false);
+
+    // transport_manager::session_direct() is likewise blocked by prefs.disable_direct_connection.
+    set_chat_session_direct(false);
+    transport_manager::continue_without_nym();
+    assert!(transport_manager::session_direct());
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Direct, 0)
+    );
+    prefs.disable_direct_connection = true;
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Tor, 9150)
+    );
+
+    // Even if both Tor and Nym are off in prefs, direct_blocked fails closed to Tor.
+    prefs.use_tor = false;
+    prefs.use_nym = false;
+    assert_eq!(
+        darkirc_transport_for_prefs(&prefs),
+        (DarkircTransport::Tor, 9150)
+    );
+}
+
+#[test]
+fn chat_start_and_retry_direct_reject_when_direct_disabled() {
+    let _t = TransportTestGuard::enter();
+    let mut prefs = Prefs {
+        use_tor: true,
+        use_nym: false,
+        disable_direct_connection: true,
+        ..Default::default()
+    };
+
+    // Guard chat_start on prefs.disable_direct_connection && chat_session_direct().
+    set_chat_session_direct(true);
+    assert!(check_chat_start_transport(&prefs).is_err());
+    assert!(!chat_session_direct());
+    // Once cleared, Tor start succeeds.
+    assert_eq!(check_chat_start_transport(&prefs), Ok(TransportKind::Tor));
+
+    // Guard chat_start on prefs.disable_direct_connection && transport_manager::session_direct().
+    transport_manager::continue_without_nym();
+    assert!(transport_manager::session_direct());
+    assert!(check_chat_start_transport(&prefs).is_err());
+    transport_manager::clear_session_override();
+
+    // Guard chat_start when desired transport itself is Direct.
+    prefs.use_tor = false;
+    assert!(check_chat_start_transport(&prefs).is_err());
+    prefs.use_tor = true;
+
+    // Guard chat_start and chat_session_is_direct when global direct_disabled() is set.
+    prefs.disable_direct_connection = false;
+    set_chat_session_direct(true);
+    assert!(chat_session_is_direct());
+    transport_manager::set_direct_disabled(true);
+    assert!(!chat_session_is_direct());
+    assert!(ensure_chat_direct_allowed(&prefs).is_err());
+    assert!(!chat_session_direct());
+
+    set_chat_session_direct(true);
+    assert!(check_chat_start_transport(&prefs).is_err());
+    assert!(!chat_session_direct());
+
+    transport_manager::set_direct_disabled(false);
+    assert!(ensure_chat_direct_allowed(&prefs).is_ok());
+    prefs.disable_direct_connection = true;
+    set_chat_session_direct(true);
+    assert!(ensure_chat_direct_allowed(&prefs).is_err());
+    assert!(!chat_session_direct());
+}
+
+#[test]
+fn validate_miner_launch_prefs_enforces_direct_disabled_and_drift() {
+    let _t = TransportTestGuard::enter();
+    let mut prefs = Prefs {
+        use_tor: true,
+        use_nym: false,
+        tor_socks_port: 9150,
+        stratum_url: "pool.example.com:18347".into(),
+        disable_direct_connection: true,
+        ..Default::default()
+    };
+
+    // Even with session_direct set in transport_manager, disable_direct_connection forces proxy.
+    transport_manager::continue_without_nym();
+    assert!(transport_manager::session_direct());
+    assert_eq!(
+        miner_socks5_proxy(&prefs, false).as_deref(),
+        Some("127.0.0.1:9150")
+    );
+    assert!(
+        validate_miner_launch_prefs(
+            &prefs,
+            "pool.example.com:18347",
+            false,
+            Some("127.0.0.1:9150")
+        )
+        .is_ok()
+    );
+
+    // Reject stratum URL drift or proxy drift.
+    assert!(
+        validate_miner_launch_prefs(
+            &prefs,
+            "other.example.com:18347",
+            false,
+            Some("127.0.0.1:9150")
+        )
+        .is_err()
+    );
+    assert!(
+        validate_miner_launch_prefs(
+            &prefs,
+            "pool.example.com:18347",
+            false,
+            Some("127.0.0.1:1080")
+        )
+        .is_err()
+    );
+
+    // Remote stratum without Tor/Nym is refused when disable_direct_connection is true.
+    prefs.use_tor = false;
+    let err =
+        validate_miner_launch_prefs(&prefs, "pool.example.com:18347", false, None).unwrap_err();
+    assert!(err.contains("Direct connections are disabled"), "{err}");
+
+    // Loopback stratum stays allowed with no proxy even when direct connections are disabled.
+    prefs.stratum_url = "127.0.0.1:18347".into();
+    assert!(validate_miner_launch_prefs(&prefs, "127.0.0.1:18347", true, None).is_ok());
+
+    // Global transport_manager::direct_disabled() also blocks remote direct mining.
+    prefs.stratum_url = "pool.example.com:18347".into();
+    prefs.disable_direct_connection = false;
+    transport_manager::set_direct_disabled(true);
+    assert!(validate_miner_launch_prefs(&prefs, "pool.example.com:18347", false, None).is_err());
+}
+
+fn spawn_test_sleep_child() -> std::process::Child {
+    #[cfg(unix)]
+    {
+        std::process::Command::new("sleep")
+            .arg("30")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("spawn sleep")
+    }
+    #[cfg(windows)]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "ping", "-n", "30", "127.0.0.1"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("spawn ping")
+    }
+}
+
+fn spawn_test_exited_child() -> std::process::Child {
+    #[cfg(unix)]
+    let mut child = std::process::Command::new("true")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("spawn true");
+    #[cfg(windows)]
+    let mut child = std::process::Command::new("cmd")
+        .args(["/C", "exit", "0"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("spawn exit 0");
+    let _ = child.wait();
+    child
+}
+
+fn test_miner_handle(child: std::process::Child) -> MinerHandle {
+    MinerHandle {
+        child,
+        threads: 1,
+        stratum_url: "pool.example.com:18347".into(),
+        address: "drk1test".into(),
+        log_path: std::env::temp_dir().join("nh_test_xmrig.log"),
+    }
+}
+
+struct MinerSlotCleanup(parking_lot::Mutex<Option<MinerHandle>>);
+
+impl Drop for MinerSlotCleanup {
+    fn drop(&mut self) {
+        if let Some(mut m) = self.0.lock().take() {
+            let _ = m.child.kill();
+            let _ = m.child.wait();
+        }
+    }
+}
+
+#[test]
+fn install_miner_handle_kills_duplicate_child_and_resets_proxy_flag() {
+    let _t = TransportTestGuard::enter();
+    let slot = MinerSlotCleanup(parking_lot::Mutex::new(Some(test_miner_handle(
+        spawn_test_sleep_child(),
+    ))));
+
+    transport_manager::set_allow_unauth_socks_for_miner(true);
+    assert_eq!(transport_manager::socks_method(&[0x00]), 0x00);
+
+    let dup = test_miner_handle(spawn_test_sleep_child());
+    let dup_pid = dup.child.id();
+    let err = install_miner_handle(&slot.0, dup, true).unwrap_err();
+    assert!(err.contains("Miner already running"), "{err}");
+
+    // Proxy flag must be reset on duplicate collision.
+    assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
+
+    // Existing miner handle stays alive; duplicate child was killed and reaped.
+    assert!(
+        slot.0
+            .lock()
+            .as_mut()
+            .unwrap()
+            .child
+            .try_wait()
+            .unwrap()
+            .is_none()
+    );
+    #[cfg(unix)]
+    {
+        let alive = std::process::Command::new("kill")
+            .args(["-0", &dup_pid.to_string()])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        assert!(!alive, "duplicate child pid {dup_pid} should be dead");
+    }
+    #[cfg(not(unix))]
+    let _ = dup_pid;
+}
+
+#[test]
+fn install_miner_handle_reaps_exited_handle_before_enabling_proxy_flag() {
+    let _t = TransportTestGuard::enter();
+    let slot = MinerSlotCleanup(parking_lot::Mutex::new(Some(test_miner_handle(
+        spawn_test_exited_child(),
+    ))));
+
+    let live = test_miner_handle(spawn_test_sleep_child());
+    install_miner_handle(&slot.0, live, true).expect("install over exited handle");
+    // Exited handle's Drop must have run before re-enabling ALLOW_UNAUTH_SOCKS_FOR_MINER.
+    assert_eq!(transport_manager::socks_method(&[0x00]), 0x00);
+
+    // Dropping the installed live handle clears the proxy flag again.
+    if let Some(mut m) = slot.0.lock().take() {
+        let _ = m.child.kill();
+        let _ = m.child.wait();
+    }
+    assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
+}
+
+#[test]
+fn resend_due_distinguishes_transport_down_from_per_item_backoff_and_failure() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let tmp_dir = std::env::temp_dir().join(format!("nh_resend_test_{}", rand::random::<u64>()));
+    std::fs::create_dir_all(&tmp_dir).unwrap();
+    struct ResetRoot(std::path::PathBuf);
+    impl Drop for ResetRoot {
+        fn drop(&mut self) {
+            crate::dm_outbox::clear();
+            crate::paths::set_wallet_data_root(None);
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+    let _reset = ResetRoot(tmp_dir);
+
+    assert!(is_resend_transport_down("darkirc daemon is not running"));
+    assert!(is_resend_transport_down(
+        "darkirc DAG is not synced yet; wait until connected"
+    ));
+    assert!(is_resend_transport_down(
+        "EventGraph or P2P not initialized"
+    ));
+    assert!(is_resend_transport_down("peer not connected"));
+    assert!(!is_resend_transport_down(
+        "DM contact is not registered; refusing plaintext channel/nick on the wire"
+    ));
+    assert!(!is_resend_transport_down(
+        "this contact cannot acknowledge delivery; nothing to resend"
+    ));
+
+    let pass = "resend-test-pass";
+    let now = 1_700_000_000_000u64;
+    let dm_a = crate::dm_outbox::PendingDm {
+        delivery_id: "0123456789abcdef".into(),
+        channel: "alice".into(),
+        text: "hello alice".into(),
+        attempts: 0,
+        next_attempt_ms: now,
+        failed: false,
+    };
+    let dm_b = crate::dm_outbox::PendingDm {
+        delivery_id: "fedcba9876543210".into(),
+        channel: "bob".into(),
+        text: "hello bob".into(),
+        attempts: 0,
+        next_attempt_ms: now,
+        failed: false,
+    };
+    crate::dm_outbox::add(pass, dm_a.clone()).unwrap();
+    crate::dm_outbox::add(pass, dm_b.clone()).unwrap();
+
+    // 1. Transport-down errors leave schedules untouched and do not emit failure.
+    let mut failed_ids = Vec::new();
+    resend_due_with(
+        pass,
+        now,
+        |_| Err("darkirc DAG is not synced yet; wait until connected".into()),
+        |item| failed_ids.push(item.delivery_id.clone()),
+    );
+    assert!(failed_ids.is_empty());
+    let loaded = crate::dm_outbox::load(pass).unwrap();
+    for item in &loaded {
+        assert_eq!(item.attempts, 0);
+        assert_eq!(item.next_attempt_ms, now);
+        assert!(!item.failed);
+    }
+
+    // 2. Per-item failure on dm_a advances its backoff via dm_retry_delay_secs
+    //    without stalling dm_b.
+    let expected_delay_1 = dm_retry_delay_secs(1).expect("attempt 1 delay");
+    resend_due_with(
+        pass,
+        now,
+        |item| {
+            if item.delivery_id == dm_a.delivery_id {
+                Err(
+                    "DM contact is not registered; refusing plaintext channel/nick on the wire"
+                        .into(),
+                )
+            } else {
+                Ok(())
+            }
+        },
+        |item| failed_ids.push(item.delivery_id.clone()),
+    );
+    assert!(failed_ids.is_empty());
+    let loaded = crate::dm_outbox::load(pass).unwrap();
+    for id in [&dm_a.delivery_id, &dm_b.delivery_id] {
+        let item = loaded.iter().find(|i| &i.delivery_id == id).unwrap();
+        assert_eq!(item.attempts, 1);
+        assert_eq!(item.next_attempt_ms, now + expected_delay_1 * 1000);
+        assert!(!item.failed);
+    }
+
+    // 3. Exhausting the schedule on a per-item error marks failed = true and notifies on_failed.
+    let last_attempt = (0u32..)
+        .take_while(|&n| dm_retry_delay_secs(n).is_some())
+        .last()
+        .expect("finite retry budget");
+    assert!(dm_retry_delay_secs(last_attempt + 1).is_none());
+    let later = now + 10_000;
+    crate::dm_outbox::update(pass, &dm_a.delivery_id, |p| {
+        p.attempts = last_attempt;
+        p.next_attempt_ms = later;
+    })
+    .unwrap();
+
+    resend_due_with(
+        pass,
+        later,
+        |item| {
+            assert_eq!(item.delivery_id, dm_a.delivery_id);
+            Err("this contact cannot acknowledge delivery; nothing to resend".into())
+        },
+        |item| failed_ids.push(item.delivery_id.clone()),
+    );
+    assert_eq!(failed_ids, vec![dm_a.delivery_id.clone()]);
+    let loaded = crate::dm_outbox::load(pass).unwrap();
+    let item_a = loaded
+        .iter()
+        .find(|i| i.delivery_id == dm_a.delivery_id)
+        .unwrap();
+    assert_eq!(item_a.attempts, last_attempt + 1);
+    assert!(item_a.failed);
+
+    // 4. Failed items are skipped on future resend ticks.
+    let mut attempted = Vec::new();
+    resend_due_with(
+        pass,
+        later + 10_000_000,
+        |item| {
+            attempted.push(item.delivery_id.clone());
+            Ok(())
+        },
+        |_| {},
+    );
+    assert!(!attempted.contains(&dm_a.delivery_id));
+
+    // 5. Fast-ACK race: if the item was already removed before update runs,
+    //    advance_outbox_attempt does not report exhaustion.
+    let dm_c = crate::dm_outbox::PendingDm {
+        delivery_id: "1122334455667788".into(),
+        channel: "carol".into(),
+        text: "fast ack".into(),
+        attempts: last_attempt,
+        next_attempt_ms: later,
+        failed: false,
+    };
+    crate::dm_outbox::add(pass, dm_c.clone()).unwrap();
+    assert!(crate::dm_outbox::remove(pass, &dm_c.delivery_id).unwrap());
+    assert!(!advance_outbox_attempt(pass, &dm_c, later));
+}
+
+struct TestAppRoots {
+    dir: std::path::PathBuf,
+}
+
+impl TestAppRoots {
+    fn enter(prefix: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("{prefix}_{}", rand::random::<u64>()));
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::paths::set_app_root_override(Some(dir.clone()));
+        crate::paths::set_wallet_data_root(Some(dir.clone()));
+        Self { dir }
+    }
+}
+
+impl Drop for TestAppRoots {
+    fn drop(&mut self) {
+        crate::dm_store::clear();
+        crate::dm_outbox::clear();
+        crate::paths::set_wallet_data_root(None);
+        crate::paths::set_app_root_override(None);
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+#[cfg(unix)]
+fn assert_pid_dead(pid: u32) {
+    let alive = std::process::Command::new("kill")
+        .args(["-0", &pid.to_string()])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    assert!(!alive, "child pid {pid} should be dead");
+}
+
+#[cfg(not(unix))]
+fn assert_pid_dead(_pid: u32) {}
+
+#[test]
+fn chat_start_blocks_on_lifecycle_lock_and_refuses_prefs_changed_while_waiting() {
+    let _t = TransportTestGuard::enter();
+    let _root_guard = crate::paths::test_wallet_root_guard();
+    let _roots = TestAppRoots::enter("nh_chat_start_lock");
+
+    tauri::async_runtime::block_on(async {
+        let prefs = Prefs {
+            use_tor: false,
+            use_nym: false,
+            disable_direct_connection: false,
+            ..Default::default()
+        };
+        let state = AppState::new(prefs);
+        set_chat_session_direct(true);
+
+        let guard = state.lifecycle_lock.lock().await;
+        let launched = Arc::new(AtomicBool::new(false));
+        let launched_cb = Arc::clone(&launched);
+        let mut fut = std::pin::pin!(chat_start_with(&state, move |_, _, _, _| {
+            launched_cb.store(true, Ordering::SeqCst);
+            Ok(())
+        }));
+
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(
+            matches!(fut.as_mut().poll(&mut cx), Poll::Pending),
+            "chat_start_with must wait for lifecycle_lock"
+        );
+        assert!(!launched.load(Ordering::SeqCst));
+
+        // Simulate set_prefs enabling disable_direct_connection while holding lifecycle_lock.
+        state.prefs.lock().disable_direct_connection = true;
+        drop(guard);
+
+        let err = fut.await.unwrap_err();
+        assert!(err.contains("Direct connections are disabled"), "{err}");
+        assert!(!launched.load(Ordering::SeqCst));
+        assert!(!chat_session_direct());
+    });
+}
+
+#[test]
+fn chat_retry_direct_blocks_on_lifecycle_lock_and_refuses_prefs_changed_while_waiting() {
+    let _t = TransportTestGuard::enter();
+    let _root_guard = crate::paths::test_wallet_root_guard();
+    let _roots = TestAppRoots::enter("nh_chat_retry_lock");
+
+    tauri::async_runtime::block_on(async {
+        let prefs = Prefs {
+            use_tor: true,
+            use_nym: false,
+            disable_direct_connection: false,
+            ..Default::default()
+        };
+        let state = AppState::new(prefs);
+
+        // 1. Blocked on lifecycle_lock while set_prefs flips disable_direct_connection.
+        let guard = state.lifecycle_lock.lock().await;
+        let stopped = Arc::new(AtomicBool::new(false));
+        let launched = Arc::new(AtomicBool::new(false));
+        let stopped_cb = Arc::clone(&stopped);
+        let launched_cb = Arc::clone(&launched);
+        let mut fut = std::pin::pin!(chat_retry_direct_with(
+            &state,
+            move || {
+                stopped_cb.store(true, Ordering::SeqCst);
+            },
+            move |_, _, _, _| {
+                launched_cb.store(true, Ordering::SeqCst);
+                Ok(())
+            },
+        ));
+
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(
+            matches!(fut.as_mut().poll(&mut cx), Poll::Pending),
+            "chat_retry_direct_with must wait for lifecycle_lock"
+        );
+        assert!(!stopped.load(Ordering::SeqCst));
+        assert!(!launched.load(Ordering::SeqCst));
+
+        state.prefs.lock().disable_direct_connection = true;
+        drop(guard);
+
+        let err = fut.await.unwrap_err();
+        assert!(err.contains("Direct connections are disabled"), "{err}");
+        assert!(!stopped.load(Ordering::SeqCst));
+        assert!(!launched.load(Ordering::SeqCst));
+        assert!(!chat_session_direct());
+
+        // 2. If global direct_disabled flips during the stop gap, the second guard still refuses.
+        state.prefs.lock().disable_direct_connection = false;
+        let launched2 = Arc::new(AtomicBool::new(false));
+        let launched2_cb = Arc::clone(&launched2);
+        let err2 = chat_retry_direct_with(
+            &state,
+            || {
+                transport_manager::set_direct_disabled(true);
+            },
+            move |_, _, _, _| {
+                launched2_cb.store(true, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(err2.contains("Direct connections are disabled"), "{err2}");
+        assert!(!launched2.load(Ordering::SeqCst));
+        assert!(!chat_session_direct());
+    });
+}
+
+#[test]
+fn mine_start_blocks_on_lifecycle_lock_and_refuses_prefs_changed_while_waiting() {
+    let _t = TransportTestGuard::enter();
+    let _root_guard = crate::paths::test_wallet_root_guard();
+    let _roots = TestAppRoots::enter("nh_mine_start_lock");
+
+    tauri::async_runtime::block_on(async {
+        let prefs = Prefs {
+            use_tor: false,
+            use_nym: false,
+            disable_direct_connection: false,
+            stratum_url: "pool.example.com:18347".into(),
+            ..Default::default()
+        };
+        let state = AppState::new(prefs);
+
+        let guard = state.lifecycle_lock.lock().await;
+        let resolved = Arc::new(AtomicBool::new(false));
+        let prepared = Arc::new(AtomicBool::new(false));
+        let resolved_cb = Arc::clone(&resolved);
+        let prepared_cb = Arc::clone(&prepared);
+        let mut fut = std::pin::pin!(mine_start_with(
+            &state,
+            Some(2),
+            move |_| {
+                resolved_cb.store(true, Ordering::SeqCst);
+                async { Ok("drk1testaddr".to_string()) }
+            },
+            |_| Ok(()),
+            move |_, _, _| {
+                prepared_cb.store(true, Ordering::SeqCst);
+                Err("should not prepare xmrig".into())
+            },
+        ));
+
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(
+            matches!(fut.as_mut().poll(&mut cx), Poll::Pending),
+            "mine_start_with must wait for lifecycle_lock"
+        );
+        assert!(!resolved.load(Ordering::SeqCst));
+        assert!(!prepared.load(Ordering::SeqCst));
+
+        // Simulate set_prefs enabling disable_direct_connection while holding lifecycle_lock.
+        state.prefs.lock().disable_direct_connection = true;
+        drop(guard);
+
+        let err = fut.await.unwrap_err();
+        assert!(err.contains("Direct connections are disabled"), "{err}");
+        assert!(!prepared.load(Ordering::SeqCst));
+        assert!(state.miner.lock().is_none());
+        assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
+    });
+}
+
+#[test]
+fn wipe_wallet_helper_clears_chat_session_direct_and_serializes_on_lifecycle_lock() {
+    let _t = TransportTestGuard::enter();
+    let _root_guard = crate::paths::test_wallet_root_guard();
+    let roots = TestAppRoots::enter("nh_wipe_wallet");
+
+    tauri::async_runtime::block_on(async {
+        let state = AppState::new(Prefs::default());
+        let child = spawn_test_sleep_child();
+        let pid = child.id();
+        *state.miner.lock() = Some(test_miner_handle(child));
+        transport_manager::set_allow_unauth_socks_for_miner(true);
+        set_chat_session_direct(true);
+        assert!(chat_session_direct());
+        assert!(chat_session_is_direct());
+
+        let vault_file = roots.dir.join("vault.dat");
+        let xmrig_cfg = roots.dir.join("xmrig.json");
+        std::fs::write(&vault_file, b"sealed").unwrap();
+        std::fs::write(&xmrig_cfg, b"{}").unwrap();
+
+        let guard = state.lifecycle_lock.lock().await;
+        let stop_called = Arc::new(AtomicBool::new(false));
+        let secrets_wiped = Arc::new(AtomicBool::new(false));
+        let stop_cb = Arc::clone(&stop_called);
+        let secrets_cb = Arc::clone(&secrets_wiped);
+        let gen_before = state.lifecycle_gen.load(Ordering::SeqCst);
+
+        let mut fut = std::pin::pin!(wipe_wallet_with(
+            &state,
+            move || {
+                stop_cb.store(true, Ordering::SeqCst);
+            },
+            move || {
+                secrets_cb.store(true, Ordering::SeqCst);
+                Ok(())
+            },
+        ));
+
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(
+            matches!(fut.as_mut().poll(&mut cx), Poll::Pending),
+            "wipe_wallet_with must wait for lifecycle_lock"
+        );
+        assert!(chat_session_direct());
+        assert!(!stop_called.load(Ordering::SeqCst));
+
+        drop(guard);
+        fut.await.expect("wipe_wallet_with should succeed");
+
+        assert!(stop_called.load(Ordering::SeqCst));
+        assert!(secrets_wiped.load(Ordering::SeqCst));
+        assert!(!chat_session_direct());
+        assert!(!chat_session_is_direct());
+        assert!(state.miner.lock().is_none());
+        assert_pid_dead(pid);
+        assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
+        assert_eq!(state.lifecycle_gen.load(Ordering::SeqCst), gen_before + 1);
+        assert!(!vault_file.exists());
+        assert!(!xmrig_cfg.exists());
+    });
+}
+
+#[test]
+fn mine_stop_kills_child_before_lifecycle_lock_and_finalizes_after_lock() {
+    let _t = TransportTestGuard::enter();
+
+    tauri::async_runtime::block_on(async {
+        let state = AppState::new(Prefs::default());
+        let first_child = spawn_test_sleep_child();
+        let first_pid = first_child.id();
+        *state.miner.lock() = Some(test_miner_handle(first_child));
+        transport_manager::set_allow_unauth_socks_for_miner(true);
+
+        // Hold lifecycle_lock to simulate a slow set_prefs wallet reopen.
+        let guard = state.lifecycle_lock.lock().await;
+        let mut fut = std::pin::pin!(mine_stop_inner(&state));
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(
+            matches!(fut.as_mut().poll(&mut cx), Poll::Pending),
+            "mine_stop_inner should still wait on lifecycle_lock for final cleanup"
+        );
+
+        // First miner must ALREADY be killed and proxy flag reset while lifecycle_lock is held.
+        assert!(state.miner.lock().is_none());
+        assert_pid_dead(first_pid);
+        assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
+
+        // Simulate a concurrent start installing another miner before releasing lifecycle_lock.
+        let second_child = spawn_test_sleep_child();
+        let second_pid = second_child.id();
+        *state.miner.lock() = Some(test_miner_handle(second_child));
+        transport_manager::set_allow_unauth_socks_for_miner(true);
+
+        drop(guard);
+        fut.await.expect("mine_stop_inner should finish cleanly");
+
+        // Final cleanup under lifecycle_lock must have killed the second miner too.
+        assert!(state.miner.lock().is_none());
+        assert_pid_dead(second_pid);
+        assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
+    });
+}
+
+#[test]
+fn chat_stop_signals_before_lifecycle_lock_and_finalizes_after_lock() {
+    let _t = TransportTestGuard::enter();
+
+    tauri::async_runtime::block_on(async {
+        let state = Arc::new(AppState::new(Prefs::default()));
+        set_chat_session_direct(true);
+
+        // Hold lifecycle_lock to simulate a slow set_prefs wallet reopen.
+        let guard = state.lifecycle_lock.lock().await;
+        let (tx, rx) = std::sync::mpsc::channel::<usize>();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let state_task = Arc::clone(&state);
+        let calls_cb = Arc::clone(&calls);
+
+        let task = tauri::async_runtime::spawn(async move {
+            chat_stop_with(&state_task, move || {
+                let n = calls_cb.fetch_add(1, Ordering::SeqCst) + 1;
+                let _ = tx.send(n);
+                Ok(())
+            })
+            .await
+        });
+
+        // First stop signal must arrive IMMEDIATELY while lifecycle_lock is still held.
+        let first_call = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("chat_stop must signal DarkIRC before acquiring lifecycle_lock");
+        assert_eq!(first_call, 1);
+        assert!(!chat_session_direct());
+
+        // Simulate a concurrent lifecycle step re-enabling chat_session_direct before unlocking.
+        set_chat_session_direct(true);
+        drop(guard);
+
+        task.await
+            .expect("chat_stop task join")
+            .expect("chat_stop should succeed");
+        let second_call = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("chat_stop must repeat cleanup under lifecycle_lock");
+        assert_eq!(second_call, 2);
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        assert!(!chat_session_direct());
+    });
 }

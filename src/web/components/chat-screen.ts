@@ -19,6 +19,8 @@ import {
   hasFud,
   isOwnNick,
   lexChat,
+  loadDeliveredIds,
+  saveDeliveredIds,
   threadIsEncrypted,
   parseFud,
   peerNickIndex,
@@ -45,8 +47,6 @@ import {
 const CHANNELS: string[] = [...DEFAULT_PUBLIC_CHANNELS];
 /** Event-id prefix blackhawk gives every copy of an acknowledged DM. */
 const ACKED_EVENT_PREFIX = "nhmsg:";
-const DELIVERED_IDS_KEY = "nh.chat.deliveredIds";
-const MAX_DELIVERED_IDS = 2000;
 
 /** Canonical thread key: lowercased `#channel` for public rooms, exact-case nick for DMs. */
 function chanKey(channel: string): string {
@@ -97,9 +97,7 @@ export class ChatScreen extends LitElement {
   private unlistenDelivered?: UnlistenFn;
   private unlistenDeliveryFailed?: UnlistenFn;
   /** Delivery ids contacts acknowledged; ids are random, so they may persist. */
-  @state() private deliveredIds = new Set<string>(
-    JSON.parse(localStorage.getItem(DELIVERED_IDS_KEY) ?? "[]") as string[],
-  );
+  @state() private deliveredIds = loadDeliveredIds();
   @state() private undeliveredIds = new Set<string>();
   private toastTimer?: number;
   private touchTimer?: number;
@@ -752,9 +750,7 @@ export class ChatScreen extends LitElement {
     });
     this.unlistenDelivered = await api.onChatDelivered(({ messageId }) => {
       const next = new Set(this.deliveredIds).add(messageId);
-      const kept = [...next].slice(-MAX_DELIVERED_IDS);
-      localStorage.setItem(DELIVERED_IDS_KEY, JSON.stringify(kept));
-      this.deliveredIds = new Set(kept);
+      this.deliveredIds = saveDeliveredIds(next);
     });
     this.unlistenDeliveryFailed = await api.onChatDeliveryFailed(({ messageId }) => {
       this.undeliveredIds = new Set(this.undeliveredIds).add(messageId);

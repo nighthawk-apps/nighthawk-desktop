@@ -174,3 +174,37 @@ export function listQueuedFud(): FudUri[] {
     return [];
   }
 }
+
+export const DELIVERED_IDS_KEY = "nh.chat.deliveredIds";
+export const MAX_DELIVERED_IDS = 2000;
+
+/** Parse persisted DM delivery ids, returning an empty Set on corrupt or non-array data. */
+export function parseDeliveredIds(raw: string | null | undefined): Set<string> {
+  if (!raw) return new Set<string>();
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set<string>();
+    const strings = parsed.filter((item): item is string => typeof item === "string");
+    return new Set<string>([...new Set(strings)].slice(-MAX_DELIVERED_IDS));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export function loadDeliveredIds(): Set<string> {
+  try {
+    return parseDeliveredIds(localStorage.getItem(DELIVERED_IDS_KEY));
+  } catch {
+    return new Set<string>();
+  }
+}
+
+export function saveDeliveredIds(ids: Iterable<string>): Set<string> {
+  const kept = [...new Set(ids)].slice(-MAX_DELIVERED_IDS);
+  try {
+    localStorage.setItem(DELIVERED_IDS_KEY, JSON.stringify(kept));
+  } catch {
+    /* ignore storage quota or privacy-mode errors */
+  }
+  return new Set<string>(kept);
+}

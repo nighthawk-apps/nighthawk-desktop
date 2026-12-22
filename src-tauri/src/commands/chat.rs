@@ -327,72 +327,163 @@ pub fn wallets_remove(wallet_id: String) -> Result<Vec<wallets::WalletProfile>, 
     wallets::remove_profile(&wallet_id).map_err(map_err)
 }
 
-#[tauri::command]
-pub async fn chat_start(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+pub(super) fn check_chat_start_transport(prefs: &Prefs) -> Result<TransportKind, String> {
+    let desired = transport_kind_for_prefs(prefs);
+    let direct_blocked = prefs.disable_direct_connection || transport_manager::direct_disabled();
+    if direct_blocked
+        && (desired == TransportKind::Direct
+            || super::chat_session_direct()
+            || transport_manager::session_direct())
+    {
+        super::set_chat_session_direct(false);
+        return Err("Direct connections are disabled in Advanced settings".into());
+    }
+    Ok(desired)
+}
+
+fn launch_darkirc_for_app(
+    app: AppHandle,
+    network: Network,
+    prefs: Prefs,
+    path: String,
+    desired: TransportKind,
+) -> Result<(), String> {
+    set_network_storage_dir(cache_path(network).to_string_lossy().to_string());
+    if !transport_manager::session_direct() && !super::chat_session_direct() {
+        let proxy_missing = match desired {
+            TransportKind::Tor => !is_arti_running(),
+            TransportKind::Nym => !is_nym_running(),
+            TransportKind::Direct => false,
+        };
+        if transport_manager::effective_kind() != desired || proxy_missing {
+            transport_manager::apply(desired, prefs.nym_socks_port, prefs.tor_socks_port)?;
+        }
+    }
+    sync_dm_contacts_if_unlocked();
+    spawn_resend_task(app.clone());
+    let cb: Option<Box<dyn DarkircEventCallback>> = Some(Box::new(TauriChatCb { app }));
+    let (transport, socks_port) = darkirc_transport_for_prefs(&prefs);
+    start_darkirc(path, transport, socks_port, cb).map_err(ffi_err)
+}
+
+pub(super) async fn chat_start_locked_with<F>(state: &AppState, launch: F) -> Result<(), String>
+where
+    F: FnOnce(Network, Prefs, String, TransportKind) -> Result<(), String> + Send + 'static,
+{
     let network = *state.network.lock();
     let prefs = state.prefs.lock().clone();
+    let desired = check_chat_start_transport(&prefs)?;
     ensure_dirs(network).map_err(map_err)?;
     let path = darkirc_path(network).to_string_lossy().to_string();
-    let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        set_network_storage_dir(cache_path(network).to_string_lossy().to_string());
-        let desired = transport_kind_for_prefs(&prefs);
-        if prefs.disable_direct_connection && desired == TransportKind::Direct {
-            return Err("Direct connections are disabled in Advanced settings".into());
-        }
-        if !transport_manager::session_direct() && !super::chat_session_direct() {
-            let proxy_missing = match desired {
-                TransportKind::Tor => !is_arti_running(),
-                TransportKind::Nym => !is_nym_running(),
-                TransportKind::Direct => false,
-            };
-            if transport_manager::effective_kind() != desired || proxy_missing {
-                transport_manager::apply(desired, prefs.nym_socks_port, prefs.tor_socks_port)?;
-            }
-        }
-        sync_dm_contacts_if_unlocked();
-        spawn_resend_task(app.clone());
-        let cb: Option<Box<dyn DarkircEventCallback>> = Some(Box::new(TauriChatCb { app }));
-        let (transport, socks_port) = darkirc_transport_for_prefs(&prefs);
-        start_darkirc(path, transport, socks_port, cb).map_err(ffi_err)
+    tauri::async_runtime::spawn_blocking(move || launch(network, prefs, path, desired))
+        .await
+        .map_err(|e| format!("Chat start interrupted: {e}"))?
+}
+
+pub(super) async fn chat_start_with<F>(state: &AppState, launch: F) -> Result<(), String>
+where
+    F: FnOnce(Network, Prefs, String, TransportKind) -> Result<(), String> + Send + 'static,
+{
+    let _lifecycle = state.lifecycle_lock.lock().await;
+    chat_start_locked_with(state, launch).await
+}
+
+#[tauri::command]
+pub async fn chat_start(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    chat_start_with(state.inner(), move |network, prefs, path, desired| {
+        launch_darkirc_for_app(app, network, prefs, path, desired)
     })
     .await
-    .map_err(|e| format!("Chat start interrupted: {e}"))?
+}
+
+pub(super) fn ensure_chat_direct_allowed(prefs: &Prefs) -> Result<(), String> {
+    if prefs.disable_direct_connection || transport_manager::direct_disabled() {
+        super::set_chat_session_direct(false);
+        return Err("Direct connections are disabled in Advanced settings".into());
+    }
+    Ok(())
+}
+
+pub(super) async fn chat_retry_direct_with<S, L>(
+    state: &AppState,
+    stop_before_retry: S,
+    launch: L,
+) -> Result<(), String>
+where
+    S: FnOnce() + Send + 'static,
+    L: FnOnce(Network, Prefs, String, TransportKind) -> Result<(), String> + Send + 'static,
+{
+    let _lifecycle = state.lifecycle_lock.lock().await;
+    {
+        let prefs = state.prefs.lock();
+        ensure_chat_direct_allowed(&prefs)?;
+    }
+    tauri::async_runtime::spawn_blocking(stop_before_retry)
+        .await
+        .map_err(|e| format!("Chat stop interrupted: {e}"))?;
+    {
+        let prefs = state.prefs.lock();
+        ensure_chat_direct_allowed(&prefs)?;
+    }
+    super::set_chat_session_direct(true);
+    if let Err(e) = chat_start_locked_with(state, launch).await {
+        super::set_chat_session_direct(false);
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// Nym accepted the local proxy but never reached the darkirc seeds.
 /// Restart this process's chat on direct without writing preferences.
 #[tauri::command]
 pub async fn chat_retry_direct(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    let prefs = state.prefs.lock().clone();
-    if prefs.disable_direct_connection || transport_manager::direct_disabled() {
-        return Err("Direct connections are disabled in Advanced settings".into());
-    }
-    super::set_chat_session_direct(true);
-    tauri::async_runtime::spawn_blocking(|| {
-        super::stop_darkirc_if_active();
-        // One quiet gap so Fjall releases the directory lock. Tight retries
-        // open the same path again and stay locked.
-        std::thread::sleep(std::time::Duration::from_secs(4));
-    })
+    chat_retry_direct_with(
+        state.inner(),
+        || {
+            super::stop_darkirc_if_active();
+            // One quiet gap so Fjall releases the directory lock. Tight retries
+            // open the same path again and stay locked.
+            std::thread::sleep(std::time::Duration::from_secs(4));
+        },
+        move |network, prefs, path, desired| {
+            launch_darkirc_for_app(app, network, prefs, path, desired)
+        },
+    )
     .await
-    .map_err(|e| format!("Chat stop interrupted: {e}"))?;
-    chat_start(app, state).await
+}
+
+pub(super) async fn chat_stop_with<F>(state: &AppState, stop_chat: F) -> Result<(), String>
+where
+    F: Fn() -> Result<(), String> + Send + Sync + 'static,
+{
+    // A manual stop ends the clearnet fallback and signals DarkIRC immediately
+    // before waiting on lifecycle_lock (e.g., during a slow set_prefs wallet reopen).
+    super::set_chat_session_direct(false);
+    let stop_chat = Arc::new(stop_chat);
+    let first_stop = Arc::clone(&stop_chat);
+    let first_res = tauri::async_runtime::spawn_blocking(move || first_stop())
+        .await
+        .map_err(|e| format!("Chat stop interrupted: {e}"))?;
+    // Acquire lifecycle_lock to serialize with any concurrent chat_start or
+    // set_prefs restart and repeat cleanup cleanly.
+    let _lifecycle = state.lifecycle_lock.lock().await;
+    super::set_chat_session_direct(false);
+    let second_res = tauri::async_runtime::spawn_blocking(move || stop_chat())
+        .await
+        .map_err(|e| format!("Chat stop interrupted: {e}"))?;
+    first_res.and(second_res)
 }
 
 #[tauri::command]
-pub async fn chat_stop() -> Result<(), String> {
-    // A manual stop ends the clearnet fallback; the next Connect tries Nym/Tor again.
-    super::set_chat_session_direct(false);
-    tauri::async_runtime::spawn_blocking(|| stop_darkirc().map_err(ffi_err))
-        .await
-        .map_err(|e| format!("Chat stop interrupted: {e}"))?
+pub async fn chat_stop(state: State<'_, AppState>) -> Result<(), String> {
+    chat_stop_with(state.inner(), || stop_darkirc().map_err(ffi_err)).await
 }
 
 /// True when this chat session runs on clearnet even though saved prefs pick Nym/Tor.
 #[tauri::command]
 pub fn chat_session_is_direct() -> bool {
-    super::chat_session_direct() || transport_manager::session_direct()
+    !transport_manager::direct_disabled()
+        && (super::chat_session_direct() || transport_manager::session_direct())
 }
 
 #[tauri::command]
@@ -562,11 +653,87 @@ struct DeliveryFailedDto {
     message_id: String,
 }
 
+/// True when `resend_chat_message` failed because the DarkIRC daemon or DAG
+/// is not ready yet (a transient transport-down state that affects all pending
+/// DMs, so individual retry budgets should not be consumed).
+pub(super) fn is_resend_transport_down(err: &str) -> bool {
+    let lower = err.to_ascii_lowercase();
+    lower.contains("daemon is not running")
+        || lower.contains("dag is not synced")
+        || lower.contains("not initialized")
+        || lower.contains("not connected")
+}
+
+/// Advance a pending DM's retry schedule in the sealed outbox.
+/// Returns `true` when the entry was still present, updated, and its retry
+/// budget is exhausted (`failed = true`).
+pub(super) fn advance_outbox_attempt(
+    pass: &str,
+    item: &crate::dm_outbox::PendingDm,
+    now: u64,
+) -> bool {
+    let attempt = item.attempts.saturating_add(1);
+    let next = dm_retry_delay_secs(attempt);
+    let mut updated = false;
+    match crate::dm_outbox::update(pass, &item.delivery_id, |p| {
+        updated = true;
+        p.attempts = attempt;
+        match next {
+            Some(secs) => p.next_attempt_ms = now.saturating_add(secs.saturating_mul(1000)),
+            None => p.failed = true,
+        }
+    }) {
+        Ok(()) => updated && next.is_none(),
+        Err(e) => {
+            tracing::warn!("dm outbox: failed to update {}: {e}", item.delivery_id);
+            false
+        }
+    }
+}
+
+/// Process due pending DMs using `send` and notify `on_failed` when an entry
+/// exhausts its retry schedule. Transport-down errors leave the schedule untouched;
+/// per-item send errors advance backoff and eventually mark the entry `failed`.
+pub(super) fn resend_due_with(
+    pass: &str,
+    now: u64,
+    mut send: impl FnMut(&crate::dm_outbox::PendingDm) -> Result<(), String>,
+    mut on_failed: impl FnMut(&crate::dm_outbox::PendingDm),
+) {
+    let items = match crate::dm_outbox::load(pass) {
+        Ok(items) => items,
+        Err(e) => {
+            tracing::warn!("dm outbox: failed to load pending DMs: {e}");
+            return;
+        }
+    };
+    // One unreachable contact must not stall every other pending DM.
+    crate::dm_outbox::resend_each_due(&items, now, |item| match send(item) {
+        Ok(()) => {
+            if advance_outbox_attempt(pass, item, now) {
+                on_failed(item);
+            }
+            Ok(())
+        }
+        Err(err) => {
+            if is_resend_transport_down(&err) {
+                tracing::debug!("dm outbox: deferring resend while darkirc is unavailable: {err}");
+            } else {
+                tracing::warn!(
+                    "dm outbox: per-item resend failed for {}: {err}",
+                    item.delivery_id
+                );
+                if advance_outbox_attempt(pass, item, now) {
+                    on_failed(item);
+                }
+            }
+            Err(err)
+        }
+    });
+}
+
 fn resend_due(app: &AppHandle) {
     let Ok(pass) = secure_store::load_wallet_pass() else {
-        return;
-    };
-    let Ok(items) = crate::dm_outbox::load(&pass) else {
         return;
     };
     let nick = app
@@ -574,25 +741,19 @@ fn resend_due(app: &AppHandle) {
         .map(|s| s.prefs.lock().chat_nick.clone())
         .unwrap_or_default();
     let now = now_ms();
-    // One unreachable contact must not stall every other pending DM.
-    crate::dm_outbox::resend_each_due(&items, now, |item| {
-        resend_chat_message(
-            item.channel.clone(),
-            nick.clone(),
-            item.text.clone(),
-            item.delivery_id.clone(),
-        )
-        .map_err(ffi_err)?;
-        let attempt = item.attempts + 1;
-        let next = dm_retry_delay_secs(attempt);
-        let _ = crate::dm_outbox::update(&pass, &item.delivery_id, |p| {
-            p.attempts = attempt;
-            match next {
-                Some(secs) => p.next_attempt_ms = now.saturating_add(secs.saturating_mul(1000)),
-                None => p.failed = true,
-            }
-        });
-        if next.is_none() {
+    resend_due_with(
+        &pass,
+        now,
+        |item| {
+            resend_chat_message(
+                item.channel.clone(),
+                nick.clone(),
+                item.text.clone(),
+                item.delivery_id.clone(),
+            )
+            .map_err(ffi_err)
+        },
+        |item| {
             let _ = app.emit(
                 "chat://delivery_failed",
                 DeliveryFailedDto {
@@ -600,7 +761,6 @@ fn resend_due(app: &AppHandle) {
                     message_id: item.delivery_id.clone(),
                 },
             );
-        }
-        Ok::<(), String>(())
-    });
+        },
+    );
 }

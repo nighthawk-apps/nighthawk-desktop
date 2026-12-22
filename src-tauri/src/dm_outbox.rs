@@ -155,13 +155,18 @@ where
     sent
 }
 
-/// Run `f` on the stored list and save the result.
-fn modify<T>(wallet_pass: &str, f: impl FnOnce(&mut Vec<PendingDm>) -> T) -> Result<T> {
+/// Run `f` on the stored list and save the result only when `f` reports a change.
+fn modify_if_changed(
+    wallet_pass: &str,
+    f: impl FnOnce(&mut Vec<PendingDm>) -> bool,
+) -> Result<bool> {
     let _guard = OUTBOX_LOCK.lock();
     let mut items = load_unlocked(wallet_pass)?;
-    let out = f(&mut items);
-    save_unlocked(wallet_pass, &items)?;
-    Ok(out)
+    let changed = f(&mut items);
+    if changed {
+        save_unlocked(wallet_pass, &items)?;
+    }
+    Ok(changed)
 }
 
 pub fn load(wallet_pass: &str) -> Result<Vec<PendingDm>> {
@@ -170,13 +175,15 @@ pub fn load(wallet_pass: &str) -> Result<Vec<PendingDm>> {
 }
 
 pub fn add(wallet_pass: &str, item: PendingDm) -> Result<()> {
-    modify(wallet_pass, |items| {
+    modify_if_changed(wallet_pass, |items| {
         if was_delivered_locked(&item.delivery_id) {
-            return;
+            return false;
         }
         items.retain(|i| i.delivery_id != item.delivery_id);
         items.push(item);
-    })
+        true
+    })?;
+    Ok(())
 }
 
 /// Drop the DM the contact acknowledged; true if it was pending.
@@ -195,11 +202,15 @@ pub fn remove(wallet_pass: &str, delivery_id: &str) -> Result<bool> {
 }
 
 pub fn update(wallet_pass: &str, delivery_id: &str, f: impl FnOnce(&mut PendingDm)) -> Result<()> {
-    modify(wallet_pass, |items| {
+    modify_if_changed(wallet_pass, |items| {
         if let Some(item) = items.iter_mut().find(|i| i.delivery_id == delivery_id) {
             f(item);
+            true
+        } else {
+            false
         }
-    })
+    })?;
+    Ok(())
 }
 
 pub fn clear() {
@@ -317,5 +328,43 @@ mod tests {
         });
         assert_eq!(sent, 1);
         assert_eq!(seen, vec!["down".to_string(), "up".to_string()]);
+    }
+
+    #[test]
+    fn update_and_noop_add_do_not_write_when_nothing_matched() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let _tmp = TempOutbox::new();
+
+        // After wipe/clear (no file on disk), a late resend calling update with a stale
+        // password must not create a new dm_outbox.sealed encrypted under the old password.
+        clear();
+        assert!(!path().exists());
+        update("stale-wallet-pass", "missing-id", |item| {
+            item.attempts += 1;
+        })
+        .unwrap();
+        assert!(
+            !path().exists(),
+            "update for missing id must not create dm_outbox.sealed"
+        );
+
+        // An add for an already-acknowledged delivery id must also not create a file.
+        let acked = format!("already-acked-{}", rand::random::<u64>());
+        assert!(!remove("stale-wallet-pass", &acked).unwrap());
+        add("stale-wallet-pass", pending(&acked, false, 0)).unwrap();
+        assert!(
+            !path().exists(),
+            "no-op add for delivered id must not create dm_outbox.sealed"
+        );
+
+        // When a file exists, updating a non-matching id must not rewrite it.
+        let pass = "active-wallet-pass";
+        add(pass, pending("keep-me", false, 10)).unwrap();
+        let bytes_before = fs::read(path()).unwrap();
+        update(pass, "not-present", |item| {
+            item.attempts = 99;
+        })
+        .unwrap();
+        assert_eq!(fs::read(path()).unwrap(), bytes_before);
     }
 }

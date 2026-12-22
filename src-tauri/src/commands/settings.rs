@@ -48,8 +48,8 @@ pub(super) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
     // and negatives. `0` is the in-range value this check still has to refuse.
     validate_socks_port(u32::from(prefs.tor_socks_port), "Tor SOCKS port")?;
     validate_socks_port(u32::from(prefs.nym_socks_port), "Nym SOCKS port")?;
-    if prefs.birthday_height < 0 {
-        return Err("birthday height must be zero or positive".into());
+    if prefs.birthday_height < -1 {
+        return Err("birthday height must be -1 (unknown/full scan), 0, or positive".into());
     }
     if let Some(pin) = &prefs.lightwallet_tls_pin_sha256
         && !pin.trim().is_empty()
@@ -65,8 +65,8 @@ pub(super) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
 }
 
 pub(super) fn stop_miner_if_running(state: &AppState) {
-    let mut miner = state.miner.lock();
-    if let Some(mut m) = miner.take() {
+    let taken = state.miner.lock().take();
+    if let Some(mut m) = taken {
         let _ = m.child.kill();
         let _ = m.child.wait();
     }
@@ -106,6 +106,9 @@ pub async fn set_prefs(
             || transport_changed;
         let stop_miner_needed = transport_changed || old.stratum_url != prefs.stratum_url;
         transport_manager::set_direct_disabled(prefs.disable_direct_connection);
+        if prefs.disable_direct_connection {
+            super::set_chat_session_direct(false);
+        }
         save_prefs(&prefs).map_err(map_err)?;
         *guard = prefs.clone();
         (
@@ -257,14 +260,23 @@ pub fn backup_mnemonic() -> Result<Vec<String>, String> {
     secure_store::backup_mnemonic().map_err(map_err)
 }
 
-#[tauri::command]
-pub async fn wipe_wallet(state: State<'_, AppState>) -> Result<(), String> {
+pub(super) async fn wipe_wallet_with<S, W>(
+    state: &AppState,
+    stop_chat: S,
+    wipe_secrets: W,
+) -> Result<(), String>
+where
+    S: FnOnce() + Send + 'static,
+    W: FnOnce() -> Result<(), String>,
+{
     let _lifecycle = state.lifecycle_lock.lock().await;
-    stop_miner_if_running(&state);
-    tauri::async_runtime::spawn_blocking(stop_darkirc_if_active)
+    stop_miner_if_running(state);
+    tauri::async_runtime::spawn_blocking(stop_chat)
         .await
         .map_err(|e| format!("Chat stop interrupted: {e}"))?;
-    close_wallet_and_clear_session(&state);
+    // A wiped wallet starts fresh on its saved transport, never an earlier clearnet fallback.
+    super::set_chat_session_direct(false);
+    close_wallet_and_clear_session(state);
     state
         .lifecycle_gen
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -282,9 +294,18 @@ pub async fn wipe_wallet(state: State<'_, AppState>) -> Result<(), String> {
     let _ = std::fs::remove_file(dir.join("vault.key"));
     crate::dm_store::clear();
     crate::dm_outbox::clear();
-    address_book::delete_key_for_root(&dir);
-    secure_store::wipe_secrets().map_err(map_err)?;
+    wipe_secrets()?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn wipe_wallet(state: State<'_, AppState>) -> Result<(), String> {
+    wipe_wallet_with(state.inner(), stop_darkirc_if_active, || {
+        let dir = crate::paths::wallet_data_root();
+        address_book::delete_key_for_root(&dir);
+        secure_store::wipe_secrets().map_err(map_err)
+    })
+    .await
 }
 
 #[tauri::command]

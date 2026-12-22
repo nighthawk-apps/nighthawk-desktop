@@ -346,20 +346,24 @@ pub(super) fn transport_kind_for_prefs(prefs: &Prefs) -> TransportKind {
 static CHAT_SESSION_DIRECT: AtomicBool = AtomicBool::new(false);
 
 pub(super) fn set_chat_session_direct(on: bool) {
-    CHAT_SESSION_DIRECT.store(on, Ordering::Relaxed);
+    CHAT_SESSION_DIRECT.store(on, Ordering::Release);
 }
 
 pub(super) fn chat_session_direct() -> bool {
-    CHAT_SESSION_DIRECT.load(Ordering::Relaxed)
+    CHAT_SESSION_DIRECT.load(Ordering::Acquire)
 }
 
 pub(super) fn darkirc_transport_for_prefs(prefs: &Prefs) -> (DarkircTransport, u16) {
-    if transport_manager::session_direct() || CHAT_SESSION_DIRECT.load(Ordering::Relaxed) {
+    let direct_blocked = prefs.disable_direct_connection || transport_manager::direct_disabled();
+    if !direct_blocked
+        && (transport_manager::session_direct() || CHAT_SESSION_DIRECT.load(Ordering::Acquire))
+    {
         return (DarkircTransport::Direct, 0);
     }
     match transport_kind_for_prefs(prefs) {
         TransportKind::Nym => (DarkircTransport::Nym, prefs.nym_socks_port),
         TransportKind::Tor => (DarkircTransport::Tor, prefs.tor_socks_port),
+        TransportKind::Direct if direct_blocked => (DarkircTransport::Tor, prefs.tor_socks_port),
         TransportKind::Direct => (DarkircTransport::Direct, 0),
     }
 }
@@ -393,7 +397,7 @@ pub(super) fn stop_darkirc_if_active() {
 
 pub(super) fn apply_transport_for_prefs(old: Option<&Prefs>, prefs: &Prefs) -> Result<(), String> {
     // A saved network choice replaces the chat-only direct fallback.
-    CHAT_SESSION_DIRECT.store(false, Ordering::Relaxed);
+    CHAT_SESSION_DIRECT.store(false, Ordering::Release);
     ensure_dirs(prefs.network).map_err(map_err)?;
     set_network_storage_dir(cache_path(prefs.network).to_string_lossy().to_string());
     if let Some(prev) = old {
