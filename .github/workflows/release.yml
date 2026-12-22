@@ -93,7 +93,7 @@ jobs:
 
           find src-tauri/target/release/bundle/deb -maxdepth 2 -name "*.deb" -exec cp {} "$OUT/" \;
           find src-tauri/target/release/bundle/rpm -maxdepth 2 -name "*.rpm" -exec cp {} "$OUT/" \;
-          find src-tauri/target/release/bundle/appimage -maxdepth 2 -name "*.AppImage" -exec cp {} "$OUT/" \;
+          find src-tauri/target/release/bundle/appimage -maxdepth 2 -name "Nighthawk*.AppImage" -exec cp {} "$OUT/" \;
           test -n "$(find "$OUT" -maxdepth 1 -name '*.deb' -print -quit)"
           test -n "$(find "$OUT" -maxdepth 1 -name '*.rpm' -print -quit)"
           test -n "$(find "$OUT" -maxdepth 1 -name '*.AppImage' -print -quit)"
