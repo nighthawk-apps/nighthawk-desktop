@@ -70,12 +70,12 @@ export function phaseDetail(phase: ProposalPhase): string {
   }
 }
 
-/** "Pay 2.5 DRK", or "1 payment" when the summary has no transfer. */
+/** "Pay 2.5 DRK", or "1 payment · 7db3Bx…" when this wallet cannot read the transfer. */
 export function paymentTitle(p: DaoProposalSummary, aliases: TokenAliases): string {
   const pay = parsePayment(p.summaryLine);
   return pay
     ? t("dao.pay_title", { amount: trimDecimal(pay.amount), token: tokenLabel(aliases, pay.tokenId) })
-    : t("dao.one_payment");
+    : `${t("dao.one_payment")} · ${p.proposalBullaB58.slice(0, 6)}…`;
 }
 
 /** "You can propose, vote and pay out", or "View only". */
