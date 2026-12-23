@@ -37,6 +37,8 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 blake3 = "=1.8.3"
 url = "2"
 zeroize = { version = "1.9", features = ["derive"] }
+# Find a miner that a crashed app left running; DarkFi pulls the same version.
+sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
 
 # Shared UniFFI + Rust core crate (`nighthawk-apps/blackhawk`).
 blackhawk = { path = "../../blackhawk/crates/blackhawk", default-features = false, features = ["wallet", "darkirc", "nym"] }
@@ -46,6 +48,10 @@ blackhawk-pq = { path = "../../blackhawk/crates/blackhawk-pq" }
 # To delete a keychain entry without reading it first; keyring pulls the same version.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
+
+# A logout or `kill` ends the app like Quit does.
+[target.'cfg(unix)'.dependencies]
+signal-hook = "0.4"
 
 [patch.crates-io]
 halo2_proofs = { git = "https://github.com/parazyd/halo2", branch = "v050" }

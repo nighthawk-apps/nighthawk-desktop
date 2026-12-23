@@ -2,9 +2,9 @@ use super::{
     XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, build_bootstrap, call_frame,
     call_reject_for_offer, chat_retry_direct_with, chat_session_direct, chat_session_is_direct,
     chat_start_with, chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
-    dm_contact_card_verify, ensure_chat_direct_allowed, file_sha256_hex, install_miner_handle,
-    is_resend_transport_down, known_xmrig_hashes, mine_start_with, mine_stop_inner,
-    miner_socks5_proxy, open_handle, parse_contact_card_input, parse_hashrate,
+    dm_contact_card_verify, end_leftover_miners, ensure_chat_direct_allowed, file_sha256_hex,
+    install_miner_handle, is_resend_transport_down, known_xmrig_hashes, mine_start_with,
+    mine_stop_inner, miner_socks5_proxy, open_handle, parse_contact_card_input, parse_hashrate,
     recover_vault_checked, resend_due_with, resolve_xmrig_candidate, sanitize_nickname,
     set_chat_session_direct, set_wallet_network, start_miner_proxy, transport_kind_for_prefs,
     validate_host_port, validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save,
@@ -1485,4 +1485,47 @@ fn reopening_waits_for_the_old_handle() {
     });
     drop(open_handle(cfg).unwrap());
     slow_command.join().unwrap();
+}
+
+/// After a crash the miner runs on without a page to stop it. The next start ends it, and only it.
+#[cfg(unix)]
+#[test]
+fn the_next_start_ends_only_a_miner_without_an_app() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::Command;
+    let root = std::env::temp_dir().join(format!("nh_test_miner_{}", rand::random::<u64>()));
+    std::fs::create_dir_all(&root).unwrap();
+    let miner = root.join("xmrig");
+    std::fs::write(&miner, "#!/bin/sh\nsleep 20\n").unwrap();
+    std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let config = root.join("xmrig.json");
+    let alive = |pid: &str| {
+        let out = Command::new("ps").args(["-o", "stat=", "-p", pid]).output();
+        let state = String::from_utf8(out.unwrap().stdout).unwrap();
+        !state.trim().is_empty() && !state.contains('Z')
+    };
+
+    let mut with_app = Command::new(&miner).arg("-c").arg(&config).spawn().unwrap();
+    let orphan = Command::new("sh")
+        .arg("-c")
+        .arg("\"$0\" -c \"$1\" >/dev/null 2>&1 & echo $!")
+        .args([&miner, &config])
+        .output()
+        .unwrap();
+    let orphan = String::from_utf8(orphan.stdout).unwrap().trim().to_string();
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(alive(&orphan));
+
+    end_leftover_miners(&root.join("other"));
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(alive(&orphan));
+
+    end_leftover_miners(&root);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!alive(&orphan));
+    assert!(alive(&with_app.id().to_string()));
+
+    with_app.kill().unwrap();
+    with_app.wait().unwrap();
+    let _ = std::fs::remove_dir_all(&root);
 }

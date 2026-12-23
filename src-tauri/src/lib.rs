@@ -13,6 +13,25 @@ mod wallets;
 use state::AppState;
 use tauri::Manager;
 
+/// End the app like Quit does when the system asks for it, so the miner does not run on alone.
+#[cfg(unix)]
+fn quit_on_signal(app: tauri::AppHandle) {
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+    let Ok(mut signals) = signal_hook::iterator::Signals::new([SIGHUP, SIGINT, SIGTERM]) else {
+        return;
+    };
+    std::thread::spawn(move || {
+        let mut signals = signals.forever();
+        if signals.next().is_some() {
+            app.exit(0);
+        }
+        // Asked again: the window does not answer.
+        if signals.next().is_some() {
+            std::process::exit(1);
+        }
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // A normal launch stays quiet. Stderr from a desktop app is collected by
@@ -36,8 +55,17 @@ pub fn run() {
     commands::maybe_e2e_restore_from_file();
     let state = AppState::new(prefs);
 
+    std::thread::spawn(|| commands::end_leftover_miners(&paths::app_root()));
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            #[cfg(unix)]
+            quit_on_signal(app.handle().clone());
+            #[cfg(not(unix))]
+            let _ = app;
+            Ok(())
+        })
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             commands::app_status,

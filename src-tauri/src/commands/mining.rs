@@ -467,6 +467,32 @@ pub(super) fn install_miner_handle(
     Ok(())
 }
 
+/// End the miners that a crashed or killed app left running. They are known by their config
+/// file under `app_root`, so no other xmrig is touched, nor one of a second running app.
+pub(crate) fn end_leftover_miners(app_root: &std::path::Path) {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+    let mut system = System::new();
+    let what = ProcessRefreshKind::nothing()
+        .with_cmd(UpdateKind::Always)
+        .with_exe(UpdateKind::Always);
+    system.refresh_processes_specifics(ProcessesToUpdate::All, true, what);
+    let own_exe = std::env::current_exe().ok();
+    for process in system.processes().values() {
+        let uses_our_config = process.cmd().windows(2).any(|args| {
+            let config = std::path::Path::new(&args[1]);
+            args[0] == "-c" && config.starts_with(app_root) && config.ends_with("xmrig.json")
+        });
+        let app_runs = process
+            .parent()
+            .and_then(|pid| system.process(pid))
+            .is_some_and(|parent| parent.exe().is_some() && parent.exe() == own_exe.as_deref());
+        if uses_our_config && !app_runs {
+            tracing::warn!("ending a miner that an earlier run left behind");
+            process.kill();
+        }
+    }
+}
+
 pub(super) async fn mine_start_with<AddrFut, AddrFn, ProxyFn, PrepareCmdFn>(
     state: &AppState,
     threads: Option<u32>,
