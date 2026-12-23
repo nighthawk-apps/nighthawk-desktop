@@ -86,6 +86,11 @@ eq(
   { balances: [], note: { kind: "pending" } },
   "pending treasury",
 );
+eq(
+  parseTreasury("No key to see the treasury"),
+  { balances: [], note: { kind: "noKey" } },
+  "member without the treasury key",
+);
 eq(parseTreasury("Database locked"), { balances: [], note: { kind: "text", text: "Database locked" } }, "error text");
 eq(
   treasuryChoices(parseTreasury("3 VOTE"), {}).map((c) => c.label),
@@ -109,7 +114,10 @@ eq(positiveAmount("1e3"), null, "exponent");
 let flow = newFlow("propose", { tokens: [{ tokenArg: null, label: "DRK", available: "1" }] });
 eq(canContinue(flow), false, "empty amount");
 flow = { ...flow, amountInput: "5" };
-eq(canContinue(flow), true, "proposal may exceed the treasury");
+eq(canContinue(flow), false, "drk refuses a proposal above the treasury");
+eq(canContinue(newFlow("propose", { amountInput: "1" })), false, "nothing to propose from an empty treasury");
+flow = { ...flow, amountInput: "1" };
+eq(canContinue(flow), true, "all of the treasury");
 flow = nextStep(flow);
 eq(flow.step, "recipient", "to recipient");
 eq(nextStep(flow).step, "recipient", "blocked without an address");

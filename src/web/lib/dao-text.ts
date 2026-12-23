@@ -109,6 +109,8 @@ export function treasuryNoteText(note: TreasuryNote): string {
       return t("dao.treasury_empty");
     case "pending":
       return t("dao.treasury_pending");
+    case "noKey":
+      return t("dao.treasury_no_key");
     case "text":
       return note.text;
   }

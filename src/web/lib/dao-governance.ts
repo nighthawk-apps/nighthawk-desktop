@@ -140,7 +140,7 @@ export interface TreasuryBalance {
   token: string;
 }
 
-export type TreasuryNote = { kind: "empty" } | { kind: "pending" } | { kind: "text"; text: string };
+export type TreasuryNote = { kind: "empty" } | { kind: "pending" } | { kind: "noKey" } | { kind: "text"; text: string };
 
 export interface DaoTreasury {
   balances: TreasuryBalance[];
@@ -156,10 +156,10 @@ export function parseTreasury(text: string): DaoTreasury {
     const amount = space > 0 ? trimmed.slice(0, space) : "";
     if (space < 0 || !/^\d+(\.\d+)?$/.test(amount)) {
       const sentence = text.trim();
-      // blackhawk reports an unconfirmed DAO with this fixed English sentence.
-      const note: TreasuryNote = sentence.startsWith("Waiting for the group")
-        ? { kind: "pending" }
-        : { kind: "text", text: sentence };
+      // blackhawk reports these two states with fixed English sentences.
+      let note: TreasuryNote = { kind: "text", text: sentence };
+      if (sentence.startsWith("Waiting for the group")) note = { kind: "pending" };
+      if (sentence.startsWith("No key to see the treasury")) note = { kind: "noKey" };
       return { balances: [], note };
     }
     if (/[1-9]/.test(amount)) balances.push({ amount: trimDecimal(amount), token: trimmed.slice(space + 1).trim() });
@@ -291,11 +291,13 @@ export function selectedToken(f: DaoTxFlowState): TokenChoice | null {
   return f.tokens.find((t) => t.label === f.tokenLabel) ?? null;
 }
 
-/** Funding cannot exceed the wallet balance. A proposal may ask for more than the treasury holds today. */
+/** Funding cannot exceed the wallet balance, a proposal cannot exceed what the treasury holds: drk refuses both. */
 export function amountExceedsAvailable(f: DaoTxFlowState): boolean {
   const wanted = positiveAmount(f.amountInput);
   const have = selectedToken(f)?.available;
-  if (!wanted || !have || !/^\d+(\.\d+)?$/.test(have)) return false;
+  if (!wanted) return false;
+  if (!have) return f.kind === "propose";
+  if (!/^\d+(\.\d+)?$/.test(have)) return false;
   return amountGreater(wanted, have);
 }
 
@@ -326,7 +328,7 @@ export function earlyValue(f: DaoTxFlowState): string | null {
 export function canContinue(f: DaoTxFlowState): boolean {
   switch (f.step) {
     case "amount":
-      return positiveAmount(f.amountInput) !== null && (f.kind === "propose" || !amountExceedsAvailable(f));
+      return positiveAmount(f.amountInput) !== null && !amountExceedsAvailable(f);
     case "recipient":
       return addressLooksValid(f.recipient);
     case "duration":

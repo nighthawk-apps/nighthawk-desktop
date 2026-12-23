@@ -394,7 +394,7 @@ export class DaoTxFlow extends LitElement {
   private renderAmount() {
     const f = this.flow;
     const token = selectedToken(f);
-    const over = f.kind === "fund" && amountExceedsAvailable(f);
+    const over = amountExceedsAvailable(f);
     let balance = "";
     if (f.kind === "propose") {
       balance = token?.available
@@ -429,8 +429,8 @@ export class DaoTxFlow extends LitElement {
         />
         <span class="unit">${f.tokenLabel}</span>
       </div>
-      ${balance ? html`<p class="hint center">${balance}</p>` : nothing}
-      ${over ? html`<p class="err center">${t("dao.more_than_you_have")}</p>` : nothing}
+      ${balance ? html`<p class="${over && f.kind === "propose" ? "err" : "hint"} center">${balance}</p>` : nothing}
+      ${over && f.kind === "fund" ? html`<p class="err center">${t("dao.more_than_you_have")}</p>` : nothing}
       ${f.kind === "fund" ? html`<p class="hint">${t("dao.fund_hint")}</p>` : nothing}
     `;
   }
@@ -672,12 +672,8 @@ export class DaoTxFlow extends LitElement {
   private reviewNotes(): string[] {
     const f = this.flow;
     switch (f.kind) {
-      case "propose": {
-        const short = amountExceedsAvailable(f) || !selectedToken(f)?.available;
-        return [short ? t("dao.treasury_short_note") : null, t("dao.propose_note")].filter(
-          (n): n is string => n !== null,
-        );
-      }
+      case "propose":
+        return [t("dao.propose_note")];
       case "fund":
         return [t("dao.fund_note")];
       case "vote":
