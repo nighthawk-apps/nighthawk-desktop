@@ -360,18 +360,17 @@ fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
 
 #[test]
 fn unsigned_contact_uris_are_rejected_and_raw_darkirc_keys_remain() {
-    let android = parse_contact_card_input("", "nighthawk://contact?k=PkTest123&name=Alice&dr=1");
+    let android = parse_contact_card_input("nighthawk://contact?k=PkTest123&name=Alice&dr=1");
     assert!(android.is_err(), "{android:?}");
-    let ios = parse_contact_card_input("", "nighthawk://contact?nick=Alice&dm=PkIos123&dr=1");
+    let ios = parse_contact_card_input("nighthawk://contact?nick=Alice&dm=PkIos123&dr=1");
     assert!(ios.is_err(), "{ios:?}");
     let err = android.unwrap_err();
     assert!(err.contains("nighthawk://card?"), "{err}");
     assert!(err.contains("base58"), "{err}");
 
-    let (lbl2, pk2, pq2) = parse_contact_card_input("Bob", "PkRawLegacy").unwrap();
-    assert_eq!(lbl2, "Bob");
-    assert_eq!(pk2, "PkRawLegacy");
-    assert_eq!(pq2, None);
+    let raw = parse_contact_card_input("PkRawLegacy").unwrap();
+    assert_eq!(raw.public_b58, "PkRawLegacy");
+    assert_eq!((raw.nick, raw.pq_public_b64, raw.nhid), (None, None, None));
 }
 
 #[test]
@@ -386,13 +385,15 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
     )
     .expect("card");
 
-    let (lbl, pk, pq) = parse_contact_card_input("", &card.uri).expect("valid card");
-    assert_eq!(lbl, "Alice");
-    assert_eq!(pk, card.dm_public_b58);
-    assert_eq!(pq.as_deref(), Some(card.pq_public_b64.as_str()));
-    let (_, pk_json, pq_json) = parse_contact_card_input("", &card.json).expect("json card");
-    assert_eq!(pk_json, card.dm_public_b58);
-    assert_eq!(pq_json, pq);
+    let parsed = parse_contact_card_input(&card.uri).expect("valid card");
+    assert_eq!(parsed.nick.as_deref(), Some("Alice"));
+    assert_eq!(parsed.public_b58, card.dm_public_b58);
+    assert_eq!(
+        parsed.pq_public_b64.as_deref(),
+        Some(card.pq_public_b64.as_str())
+    );
+    assert_eq!(parsed.nhid.as_deref(), Some(card.nhid.as_str()));
+    assert_eq!(parse_contact_card_input(&card.json), Ok(parsed));
 
     // A card whose `k=` was swapped for an attacker key must be refused, not saved.
     let other = blackhawk::format_contact_card(vec![9u8; 32], 0, 0, None, Vec::new(), 1)
@@ -402,7 +403,7 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
         &format!("k={}", other.dm_public_b58),
     );
     assert_ne!(forged, card.uri);
-    assert!(parse_contact_card_input("", &forged).is_err());
+    assert!(parse_contact_card_input(&forged).is_err());
     assert!(dm_contact_card_verify(forged).is_err());
     assert_eq!(dm_contact_card_verify("PkRawLegacy".into()), Ok(None));
 }
@@ -423,18 +424,19 @@ fn signed_pq_contact_rename_via_raw_key_preserves_pq_and_unsigned_link_is_refuse
         1_710_000_456,
     )
     .expect("card");
-    let (lbl, pk, pq) = parse_contact_card_input("", &card.uri).expect("valid card");
-    let saved = crate::dm_store::upsert_contact(pass, &lbl, &pk, pq.as_deref()).unwrap();
+    let parsed = parse_contact_card_input(&card.uri).expect("valid card");
+    let (pk, pq) = (parsed.public_b58, parsed.pq_public_b64);
+    let saved = crate::dm_store::upsert_contact(pass, "Alice", &pk, pq.as_deref()).unwrap();
     assert_eq!(
         saved[0].pq_public_b64.as_deref(),
         Some(card.pq_public_b64.as_str())
     );
 
     // Rename using the raw DM key (what chat-screen.ts sends on Save Contact).
-    let (new_lbl, same_pk, no_pq) = parse_contact_card_input("Alice Work", &pk).unwrap();
-    assert_eq!(no_pq, None);
+    let raw = parse_contact_card_input(&pk).unwrap();
+    assert_eq!(raw.pq_public_b64, None);
     let renamed =
-        crate::dm_store::upsert_contact(pass, &new_lbl, &same_pk, no_pq.as_deref()).unwrap();
+        crate::dm_store::upsert_contact(pass, "Alice Work", &raw.public_b58, None).unwrap();
     assert_eq!(renamed[0].label, "Alice Work");
     assert_eq!(
         renamed[0].pq_public_b64.as_deref(),
@@ -442,9 +444,7 @@ fn signed_pq_contact_rename_via_raw_key_preserves_pq_and_unsigned_link_is_refuse
     );
 
     // Unsigned contact link carrying the same key is refused outright.
-    assert!(
-        parse_contact_card_input("", &format!("nighthawk://contact?k={pk}&name=Alice")).is_err()
-    );
+    assert!(parse_contact_card_input(&format!("nighthawk://contact?k={pk}&name=Alice")).is_err());
     crate::dm_store::clear();
     crate::paths::set_wallet_data_root(None);
     let _ = std::fs::remove_dir_all(&tmp_dir);

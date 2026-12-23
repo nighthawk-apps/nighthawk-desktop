@@ -1274,7 +1274,8 @@ export class ChatScreen extends LitElement {
       this.error = t("chat.enter_peer_key");
       return;
     }
-    const label = this.dmContactLabel.trim() || parsed.label || "";
+    // The backend names a contact without a label: as before, or as on the card.
+    const label = this.dmContactLabel.trim();
     try {
       // Send the whole signed card, so the backend verifies it again and stores its
       // ML-KEM key; a raw key or legacy URI is sent as typed.

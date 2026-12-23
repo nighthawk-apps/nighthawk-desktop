@@ -66,6 +66,8 @@ pub struct VerifiedContactCard {
     /// ML-KEM-768 key the card signs: post-quantum Double Ratchet DMs.
     pub pq_public_b64: Option<String>,
     pub nhid: Option<String>,
+    /// Which of its DM keys the NHID signed: it counts up when the contact changes keys.
+    pub dm_epoch: u64,
 }
 
 /// `None` when `raw` is not a signed card. Signed cards fail closed: a missing or
@@ -82,6 +84,7 @@ pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedCon
                 nick: card.nick.filter(|n| !n.trim().is_empty()),
                 pq_public_b64: card.pq_public_b64,
                 nhid: card.nhid,
+                dm_epoch: card.dm_epoch.unwrap_or(0),
             }),
             None => Err("This contact card has no chat key.".into()),
         },
@@ -148,28 +151,26 @@ pub fn dm_my_contact_card(nick: Option<String>) -> Result<MyContactCardDto, Stri
     })
 }
 
-/// Label, peer DM key and, for a signed card, its ML-KEM-768 key.
-/// Raw 32-byte base58 keys stay plain DarkIRC contacts. `nighthawk://contact?` is refused.
-pub(super) fn parse_contact_card_input(
-    label: &str,
-    public_b58_or_card: &str,
-) -> Result<(String, String, Option<String>), String> {
-    let raw = public_b58_or_card.trim();
+/// A verified signed card, or a raw 32-byte base58 key, which stays a plain DarkIRC contact.
+/// `nighthawk://contact?` is refused.
+pub(super) fn parse_contact_card_input(raw: &str) -> Result<VerifiedContactCard, String> {
+    let raw = raw.trim();
     if let Some(card) = verify_signed_contact_card(raw) {
-        let card = card?;
-        let final_label = if label.trim().is_empty() {
-            card.nick.unwrap_or_default()
-        } else {
-            label.trim().to_string()
-        };
-        return Ok((final_label, card.public_b58, card.pq_public_b64));
+        return card;
     }
     if raw.to_ascii_lowercase().starts_with("nighthawk://") {
         return Err(UNSIGNED_CONTACT_URI_ERROR.into());
     }
-    Ok((label.to_string(), raw.to_string(), None))
+    Ok(VerifiedContactCard {
+        public_b58: raw.to_string(),
+        nick: None,
+        pq_public_b64: None,
+        nhid: None,
+        dm_epoch: 0,
+    })
 }
 
+/// Save a contact. An empty `label` keeps the name of a known contact.
 #[tauri::command]
 pub fn dm_contacts_upsert(
     label: String,
@@ -177,22 +178,18 @@ pub fn dm_contacts_upsert(
 ) -> Result<Vec<crate::dm_store::DmContactStored>, String> {
     let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
     let _identity = crate::dm_store::ensure_identity(&wallet_pass).map_err(map_err)?;
-    let (clean_label, clean_pk, pq_public_b64) = parse_contact_card_input(&label, &public_b58)?;
-    let previous_label = crate::dm_store::load_contacts(&wallet_pass)
-        .ok()
-        .and_then(|list| {
-            list.into_iter()
-                .find(|c| c.public_b58 == clean_pk)
-                .map(|c| c.label)
-        });
-    let contacts = crate::dm_store::upsert_contact(
-        &wallet_pass,
-        &clean_label,
-        &clean_pk,
-        pq_public_b64.as_deref(),
-    )
-    .map_err(map_err)?;
-    if let Some(updated) = contacts.iter().find(|c| c.public_b58 == clean_pk)
+    let card = parse_contact_card_input(&public_b58)?;
+    let new = crate::dm_store::NewContact {
+        label: &label,
+        nick: card.nick.as_deref(),
+        public_b58: &card.public_b58,
+        pq_public_b64: card.pq_public_b64.as_deref(),
+        nhid: card.nhid.as_deref(),
+        dm_epoch: card.dm_epoch,
+    };
+    let (contacts, previous_label) =
+        crate::dm_store::save_contact(&wallet_pass, new).map_err(map_err)?;
+    if let Some(updated) = contacts.iter().find(|c| c.public_b58 == card.public_b58)
         && let Some(old_label) = previous_label
         && old_label != updated.label
     {

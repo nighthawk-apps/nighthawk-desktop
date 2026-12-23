@@ -50,6 +50,25 @@ pub struct DmContactStored {
     /// Ratchet DMs. None for a stock DarkIRC contact (plain saltbox DMs).
     #[serde(default)]
     pub pq_public_b64: Option<String>,
+    /// Who the signed card was from, and which of their DM keys it carried. A later card of
+    /// the same NHID moves this contact to its new key. None for a raw key.
+    #[serde(default)]
+    pub nhid: Option<String>,
+    #[serde(default)]
+    pub dm_epoch: u64,
+}
+
+/// A contact to save: from a verified signed card, or a raw key with only [`Self::public_b58`].
+#[derive(Default)]
+pub struct NewContact<'a> {
+    /// What the user typed. Empty keeps the name of a known contact.
+    pub label: &'a str,
+    /// The name on the card, for a new contact without a typed label.
+    pub nick: Option<&'a str>,
+    pub public_b58: &'a str,
+    pub pq_public_b64: Option<&'a str>,
+    pub nhid: Option<&'a str>,
+    pub dm_epoch: u64,
 }
 
 impl DmContactStored {
@@ -490,14 +509,29 @@ pub fn load_contacts(wallet_pass: &str) -> Result<Vec<DmContactStored>> {
     load_contacts_unlocked(wallet_pass)
 }
 
+#[cfg(test)]
 pub fn upsert_contact(
     wallet_pass: &str,
     label: &str,
     public_b58: &str,
     pq_public_b64: Option<&str>,
 ) -> Result<Vec<DmContactStored>> {
+    let new = NewContact {
+        label,
+        public_b58,
+        pq_public_b64,
+        ..NewContact::default()
+    };
+    save_contact(wallet_pass, new).map(|(contacts, _)| contacts)
+}
+
+/// Returns the contacts, and the name this contact had before if it was known.
+pub fn save_contact(
+    wallet_pass: &str,
+    new: NewContact<'_>,
+) -> Result<(Vec<DmContactStored>, Option<String>)> {
     let _guard = DM_STORE_LOCK.lock();
-    let pk = public_b58.trim();
+    let pk = new.public_b58.trim();
     if pk.is_empty() {
         return Err(anyhow!("Peer public key cannot be empty"));
     }
@@ -510,8 +544,32 @@ pub fn upsert_contact(
             decoded.len()
         ));
     }
+    let mut contacts = load_contacts_unlocked(wallet_pass)?;
+    // A card of a known NHID with another key: the contact changed their DM keys.
+    let known = contacts
+        .iter()
+        .position(|c| c.public_b58 == pk)
+        .or_else(|| {
+            contacts
+                .iter()
+                .position(|c| c.nhid.is_some() && c.nhid.as_deref() == new.nhid)
+        });
+    let previous = known.map(|i| contacts[i].clone());
+    if previous
+        .as_ref()
+        .is_some_and(|c| c.public_b58 != pk && new.dm_epoch < c.dm_epoch)
+    {
+        return Err(anyhow!(
+            "This contact card is older than the saved one. Ask your contact for the current card."
+        ));
+    }
     let clean_label: String = {
-        let t = label.trim();
+        let typed = new.label.trim();
+        let t = match (&previous, new.nick) {
+            (Some(known), _) if typed.is_empty() => known.label.as_str(),
+            (None, Some(nick)) if typed.is_empty() => nick.trim(),
+            _ => typed,
+        };
         if t.starts_with('#') {
             return Err(anyhow!("DM contact label cannot start with '#'"));
         }
@@ -521,21 +579,28 @@ pub fn upsert_contact(
             t.chars().take(64).collect()
         }
     };
-    let mut contacts = load_contacts_unlocked(wallet_pass)?;
     if contacts
         .iter()
-        .any(|c| c.public_b58 != pk && c.label.eq_ignore_ascii_case(&clean_label))
+        .enumerate()
+        .any(|(i, c)| Some(i) != known && c.label.eq_ignore_ascii_case(&clean_label))
     {
         return Err(anyhow!(
-            "A DM contact named '{clean_label}' already exists — choose a unique label"
+            "'{clean_label}' is already a contact with another key. Choose another name, or remove that contact first if they changed their keys."
         ));
     }
-    let pq_normalized = normalize_pq_public_b64(pq_public_b64)?;
+    let pq_normalized = normalize_pq_public_b64(new.pq_public_b64)?;
     let now = now_millis();
     // Saving a known contact again says nothing about which of our keys it
     // encrypts to, so it stays on the one it has until it is removed.
-    let is_new = !contacts.iter().any(|c| c.public_b58 == pk);
-    if let Some(existing) = contacts.iter_mut().find(|c| c.public_b58 == pk) {
+    // A changed key counts as a new contact.
+    let is_new = previous.as_ref().is_none_or(|c| c.public_b58 != pk);
+    if let Some(i) = known {
+        let existing = &mut contacts[i];
+        existing.public_b58 = pk.to_string();
+        if let Some(nhid) = new.nhid {
+            existing.nhid = Some(nhid.to_string());
+            existing.dm_epoch = new.dm_epoch;
+        }
         existing.label = clean_label;
         existing.last_seen_at = now;
         // H8/M5: preserve an existing verified ML-KEM key on same-key rename or
@@ -554,6 +619,8 @@ pub fn upsert_contact(
                 last_seen_at: now,
                 unread: 0,
                 pq_public_b64: pq_normalized,
+                nhid: new.nhid.map(str::to_string),
+                dm_epoch: new.dm_epoch,
             },
         );
         contacts.truncate(MAX_DM_CONTACTS);
@@ -561,8 +628,11 @@ pub fn upsert_contact(
     save_contacts_unlocked(wallet_pass, &contacts)?;
     if is_new {
         forget_legacy_contact_unlocked(wallet_pass, pk)?;
+        if let Some(old) = &previous {
+            forget_legacy_contact_unlocked(wallet_pass, &old.public_b58)?;
+        }
     }
-    Ok(contacts)
+    Ok((contacts, previous.map(|c| c.label)))
 }
 
 pub fn remove_contact(
@@ -917,5 +987,45 @@ mod tests {
         clear();
         crate::paths::set_wallet_data_root(None);
         let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn a_newer_card_of_a_contact_moves_it_to_the_new_key() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let dir = std::env::temp_dir().join(format!("nh_dm_move_{}", rand::random::<u64>()));
+        fs::create_dir_all(&dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(dir.clone()));
+        let pass = "move-pass";
+        let key = |n: u8| bs58::encode([n; 32]).into_string();
+        let save = |label: &str, k: u8, nhid: Option<&str>, dm_epoch: u64| {
+            let new = NewContact {
+                label,
+                nick: Some("bob"),
+                public_b58: &key(k),
+                nhid,
+                dm_epoch,
+                ..NewContact::default()
+            };
+            save_contact(pass, new)
+        };
+        save("", 1, Some("nhid1bob"), 3).unwrap();
+        let (list, before) = save("Bob from work", 1, Some("nhid1bob"), 3).unwrap();
+        assert_eq!(before.as_deref(), Some("bob"), "named by the card first");
+        let id = list[0].id.clone();
+
+        let (list, _) = save("", 2, Some("nhid1bob"), 4).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!((&list[0].id, &list[0].public_b58), (&id, &key(2)));
+        assert_eq!(list[0].label, "Bob from work", "the name stays");
+
+        assert!(save("", 1, Some("nhid1bob"), 3).is_err(), "an old card");
+        // Someone else, or a key without a card, cannot take over the name.
+        assert!(save("Bob from work", 5, Some("nhid1eve"), 9).is_err());
+        assert!(save("Bob from work", 5, None, 0).is_err());
+        assert_eq!(load_contacts(pass).unwrap()[0].public_b58, key(2));
+
+        clear();
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&dir);
     }
 }
