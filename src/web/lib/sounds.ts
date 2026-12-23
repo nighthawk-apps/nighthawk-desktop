@@ -3,7 +3,7 @@ import connected from "../assets/sounds/sound_connected.wav";
 import sent from "../assets/sounds/sound_sent.wav";
 import receive from "../assets/sounds/sound_receive.wav";
 
-/** Kenney Interface Sounds, CC0. Chat, connect, send, and receive stay distinct. */
+/** Own sounds, CC0, made by scripts/make-sounds.py. Each one is a part of the same four notes. */
 const files = { chat, connected, sent, receive } as const;
 
 export type NighthawkSound = keyof typeof files;
