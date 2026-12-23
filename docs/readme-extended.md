@@ -77,8 +77,8 @@ The Mine tab verifies every binary against the SHA-256 allowlist in `src-tauri/s
 | `prefs.json`, `wallets.json` | Settings and the list of wallet profiles. No secrets |
 | `vault.dat`, `vault.meta.json` | Recovery phrase, AES-256-GCM. The key is in the system keychain |
 | `{testnet,mainnet}/wallet.db` | Wallet database (turso, AEGIS-256) |
-| `{testnet,mainnet}/cache/`, `{testnet,mainnet}/darkirc_db/` | Block cache and chat history |
-| `address_book.db`, `dm_*.sealed`, `nhid.sealed` | Saved addresses, chat keys and contacts, unsent messages. All encrypted |
+| `{testnet,mainnet}/cache/`, `{testnet,mainnet}/darkirc_db/` | Block cache and public chat messages |
+| `address_book.db`, `dm_*.sealed`, `nhid.sealed` | Saved addresses, chat keys and contacts, private messages (the last 200 per contact, and unsent ones). All encrypted |
 | `wallets/<id>/` | The same files for every further wallet profile |
 | `*.lost-key` | Files from before a recovery, which their lost key would be needed for |
 

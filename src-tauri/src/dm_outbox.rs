@@ -53,7 +53,7 @@ fn derive_key(wallet_pass: &str) -> [u8; 32] {
     h.finalize().into()
 }
 
-fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("{e}"))?;
     let mut nonce_bytes = [0u8; 12];
     rand::thread_rng().fill_bytes(&mut nonce_bytes);
@@ -61,20 +61,20 @@ fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>> {
     out.extend(
         cipher
             .encrypt(Nonce::from_slice(&nonce_bytes), plaintext)
-            .map_err(|e| anyhow!("encrypt dm outbox: {e}"))?,
+            .map_err(|e| anyhow!("encrypt private messages: {e}"))?,
     );
     Ok(out)
 }
 
-fn open_seal(key: &[u8; 32], blob: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn open_seal(key: &[u8; 32], blob: &[u8]) -> Result<Vec<u8>> {
     if blob.len() < 13 {
-        return Err(anyhow!("corrupt dm outbox"));
+        return Err(anyhow!("corrupt file of private messages"));
     }
     let (nonce_bytes, ct) = blob.split_at(12);
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("{e}"))?;
     cipher
         .decrypt(Nonce::from_slice(nonce_bytes), ct)
-        .map_err(|_| anyhow!("Failed to decrypt the DM outbox (wrong wallet session?)"))
+        .map_err(|_| anyhow!("Failed to decrypt the private messages (wrong wallet session?)"))
 }
 
 fn load_unlocked(wallet_pass: &str) -> Result<Vec<PendingDm>> {

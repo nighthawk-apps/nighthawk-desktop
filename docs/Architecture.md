@@ -35,7 +35,7 @@ The interface has no network access of its own; the content security policy allo
 | `commands/` | One file per topic: wallet, chat, DAO, mining, settings |
 | `secure_store.rs` | The vault with the recovery phrase |
 | `keychain.rs` | macOS Keychain, Windows Credential Manager, or Secret Service on Linux |
-| `address_book.rs`, `dm_store.rs`, `dm_outbox.rs` | Saved addresses, chat keys and contacts, unsent messages |
+| `address_book.rs`, `dm_store.rs`, `dm_outbox.rs`, `dm_history.rs` | Saved addresses, chat keys and contacts, unsent and kept private messages |
 | `prefs.rs`, `wallets.rs`, `paths.rs` | Settings, wallet profiles, folders |
 
 Commands that can take long run on a worker thread. Opening, closing and switching wallets, networks and routes take one lock, so they cannot overlap.

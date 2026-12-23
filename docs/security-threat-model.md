@@ -30,8 +30,8 @@ Sensitive files are written atomically with mode `0600` on Unix (`src-tauri/src/
 - **Address Book (`src-tauri/src/address_book.rs`):**
   - `address_book.db` is AES-256-GCM encrypted under a profile-scoped OS keychain key (`com.nighthawkapps.desktop.addressbook`).
   - Reads never create or overwrite keychain entries; locked or missing keychain state fails closed without plaintext fallback.
-- **DM Keys, Contacts & Outbox (`src-tauri/src/dm_store.rs`, `src-tauri/src/dm_outbox.rs`):**
-  - `dm_keypair.sealed`, `dm_contacts.sealed`, `nhid.sealed`, `dm_legacy.sealed`, and `dm_outbox.sealed` are AES-256-GCM encrypted under domain-separated SHA-256 keys derived from the unlocked `wallet_pass`.
+- **DM Keys, Contacts, Outbox & History (`src-tauri/src/dm_store.rs`, `src-tauri/src/dm_outbox.rs`, `src-tauri/src/dm_history.rs`):**
+  - `dm_keypair.sealed`, `dm_contacts.sealed`, `nhid.sealed`, `dm_legacy.sealed`, `dm_outbox.sealed` and `dm_history.sealed` are AES-256-GCM encrypted under domain-separated SHA-256 keys derived from the unlocked `wallet_pass`.
   - DM contacts are registered in-memory via `register_dm_contact` and cleared on wallet close/switch/wipe (`clear_dm_contacts`).
 - **Multi-Wallet Profiles (`src-tauri/src/wallets.rs`):**
   - Profile IDs are strictly validated (`default` or `w<digits>[_<hex>]`); profile removal canonicalizes paths and verifies containment under `wallets/` before deleting profile directories and profile-scoped keychain entries.

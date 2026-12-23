@@ -353,6 +353,10 @@ export const api = {
       nhid: string | null;
     } | null>("dm_contact_card_verify", { raw }),
   /** `publicB58` may be the raw key or the whole card: blackhawk verifies a signed card and keeps its ML-KEM key. */
+  /** Private messages kept on this computer, oldest first. */
+  dmHistory: () => invokeCmd<ChatMessage[]>("dm_history"),
+  dmHistoryClear: (contact: string) =>
+    invokeCmd<void>("dm_history_clear", { contact }),
   dmContactsUpsert: (label: string, publicB58: string) =>
     invokeCmd<DmContactRecord[]>("dm_contacts_upsert", { label, publicB58 }),
   dmContactsRemove: (id: string) =>

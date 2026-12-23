@@ -304,6 +304,7 @@ where
     let _ = std::fs::remove_file(dir.join("vault.key"));
     crate::dm_store::clear();
     crate::dm_outbox::clear();
+    crate::dm_history::clear();
     wipe_secrets()?;
     Ok(())
 }

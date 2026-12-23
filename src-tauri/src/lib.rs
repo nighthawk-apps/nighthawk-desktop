@@ -1,5 +1,6 @@
 mod address_book;
 mod commands;
+mod dm_history;
 mod dm_outbox;
 mod dm_store;
 mod keychain;
@@ -85,6 +86,8 @@ pub fn run() {
             commands::dm_contacts_remove,
             commands::dm_contacts_clear_unread,
             commands::dm_contacts_bump_unread,
+            commands::dm_history,
+            commands::dm_history_clear,
             commands::address_book_list,
             commands::address_book_upsert,
             commands::address_book_remove,

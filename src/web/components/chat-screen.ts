@@ -748,6 +748,7 @@ export class ChatScreen extends LitElement {
     } catch {
       this.dmContacts = [];
     }
+    await this.restorePrivateMessages();
     window.addEventListener(CHAT_RECEIPT_EVENT, this.onChatReceipt);
     this.unlisten = await api.onChatMessage(async (m) => {
       await this.ingestMessage(m);
@@ -763,6 +764,51 @@ export class ChatScreen extends LitElement {
       this.showToast(t("chat.call_unsupported", { name: nick || channel }));
     });
     this.loadChannel(this.channel);
+  }
+
+  /** The network cannot give private messages back after a restart, so the app keeps them. */
+  private async restorePrivateMessages() {
+    try {
+      for (const m of await api.dmHistory()) {
+        if (this.seenEventIds.has(m.eventId)) continue;
+        this.seenEventIds.add(m.eventId);
+        const key = chanKey(m.channel);
+        this.channelMessages[key] = [...(this.channelMessages[key] ?? []), m];
+        if (!this.channelsList.some((c) => sameChannel(c, key))) {
+          this.channelsList = [...this.channelsList, key];
+        }
+      }
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
+  }
+
+  /** `/clear` and `/leave` in a private chat also forget what the app keeps of it. */
+  private async forgetThread(channel: string) {
+    delete this.channelMessages[chanKey(channel)];
+    if (channel.startsWith("#")) return;
+    try {
+      await api.dmHistoryClear(channel);
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
+  }
+
+  /** The picker: a contact opens the encrypted chat, a #channel the public one. */
+  private openThread(name: string) {
+    const contact = this.dmContacts.find((c) => sameChannel(c.label.trim(), name));
+    if (contact && !name.startsWith("#")) void this.selectContact(contact);
+    else this.switchChannel(name);
+  }
+
+  private setDmMode(on: boolean) {
+    this.dmMode = on;
+    // Never leave a private chat open under the label "Public channel".
+    if (!on && !this.channel.startsWith("#")) {
+      this.switchChannel(
+        this.channelsList.find((c) => c.startsWith("#")) ?? DEFAULT_SELECTED_CHANNEL,
+      );
+    }
   }
 
   private async ingestMessage(m: ChatMessage) {
@@ -838,9 +884,7 @@ export class ChatScreen extends LitElement {
   private loadChannel(channel: string) {
     const key = chanKey(channel);
     this.channel = key;
-    if (key.startsWith("#")) {
-      this.dmMode = false;
-    }
+    this.dmMode = !key.startsWith("#");
     this.messages = [...(this.channelMessages[key] ?? [])];
     this.prevMessageCount = -1; // force scroll after switch
     // Clear unread for the channel we're switching to.
@@ -1269,7 +1313,14 @@ export class ChatScreen extends LitElement {
 
   private async deleteContact(id: string) {
     try {
+      const label = this.dmContacts.find((c) => c.id === id)?.label.trim();
       this.dmContacts = await api.dmContactsRemove(id);
+      if (label) {
+        // The messages went with the contact.
+        if (sameChannel(label, this.channel)) this.setDmMode(false);
+        delete this.channelMessages[chanKey(label)];
+        this.channelsList = this.channelsList.filter((c) => !sameChannel(c, label));
+      }
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
     }
@@ -1345,8 +1396,7 @@ export class ChatScreen extends LitElement {
         case "/part":
         case "/leave": {
           const leaving = this.channel;
-          this.persistActiveChannel();
-          delete this.channelMessages[chanKey(leaving)];
+          await this.forgetThread(leaving);
           if (leaving.startsWith("#")) this.leftChannels.add(chanKey(leaving));
           this.channelsList = this.channelsList.filter(
             (c) => !sameChannel(c, leaving),
@@ -1360,8 +1410,7 @@ export class ChatScreen extends LitElement {
           return;
         }
         case "/clear": {
-          const key = chanKey(this.channel);
-          this.channelMessages[key] = [];
+          await this.forgetThread(this.channel);
           this.messages = [];
           return;
         }
@@ -1532,14 +1581,13 @@ export class ChatScreen extends LitElement {
     return html`
       <div class="top">
         <select
-          .value=${this.channel}
           @change=${(e: Event) => {
-            this.switchChannel((e.target as HTMLSelectElement).value);
+            this.openThread((e.target as HTMLSelectElement).value);
           }}
         >
           ${this.channelsList.map((c) => {
             const badge = this.unreadCounts[chanKey(c)] ?? 0;
-            return html`<option value=${c}>${c}${badge > 0 ? ` (${badge})` : ""}</option>`;
+            return html`<option value=${c} .selected=${sameChannel(c, this.channel)}>${c}${badge > 0 ? ` (${badge})` : ""}</option>`;
           })}
         </select>
         <button class="primary" @click=${this.start}>${this.connectLabel}</button>
@@ -1556,7 +1604,7 @@ export class ChatScreen extends LitElement {
             type="checkbox"
             .checked=${this.dmMode}
             @change=${(e: Event) =>
-              (this.dmMode = (e.target as HTMLInputElement).checked)}
+              this.setDmMode((e.target as HTMLInputElement).checked)}
           />
           ${t("chat.e2e_dm")}
         </label>

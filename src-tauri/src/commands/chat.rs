@@ -196,6 +196,8 @@ pub fn dm_contacts_upsert(
         && let Some(old_label) = previous_label
         && old_label != updated.label
     {
+        crate::dm_history::rename_thread(&wallet_pass, &old_label, &updated.label)
+            .map_err(map_err)?;
         unregister_dm_contact(old_label);
     }
     sync_dm_contacts_to_ffi(&wallet_pass)?;
@@ -208,9 +210,23 @@ pub fn dm_contacts_remove(id: String) -> Result<Vec<crate::dm_store::DmContactSt
     let (contacts, removed) =
         crate::dm_store::remove_contact(&wallet_pass, &id).map_err(map_err)?;
     if let Some(c) = removed {
+        crate::dm_history::remove_thread(&wallet_pass, &c.label).map_err(map_err)?;
         unregister_dm_contact(c.label);
     }
     Ok(contacts)
+}
+
+/// The private messages kept on this computer, oldest first.
+#[tauri::command]
+pub fn dm_history() -> Result<Vec<super::ChatMessageDto>, String> {
+    let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
+    crate::dm_history::load(&wallet_pass).map_err(map_err)
+}
+
+#[tauri::command]
+pub fn dm_history_clear(contact: String) -> Result<(), String> {
+    let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
+    crate::dm_history::remove_thread(&wallet_pass, &contact).map_err(map_err)
 }
 
 #[tauri::command]

@@ -14,7 +14,7 @@ use blackhawk::{
     transport_manager::{self, TransportKind},
     unregister_dm_contact, validate_darkfi_mnemonic,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -101,7 +101,7 @@ pub struct MineStatusDto {
     pub last_log: String,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatMessageDto {
     pub event_id: String,
@@ -216,17 +216,22 @@ impl DarkircEventCallback for TauriChatCb {
             }
             return;
         }
-        let _ = self.app.emit(
-            "chat://message",
-            ChatMessageDto {
-                event_id,
-                channel,
-                nick,
-                message,
-                timestamp,
-                is_outgoing,
-            },
-        );
+        let message = ChatMessageDto {
+            event_id,
+            channel,
+            nick,
+            message,
+            timestamp,
+            is_outgoing,
+        };
+        if !message.channel.trim().starts_with('#') {
+            let kept = secure_store::load_wallet_pass()
+                .and_then(|pass| crate::dm_history::add(&pass, message.clone()));
+            if let Err(e) = kept {
+                tracing::warn!("a private message could not be kept: {e}");
+            }
+        }
+        let _ = self.app.emit("chat://message", message);
     }
 
     fn on_delivered(&self, channel: String, message_id: String) {
