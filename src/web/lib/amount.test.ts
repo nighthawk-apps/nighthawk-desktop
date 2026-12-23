@@ -3,6 +3,7 @@ import {
   formatDrkAtomic,
   isValidDrkAmount,
   parseDrkAtomic,
+  formatNetDrk,
 } from "./amount.ts";
 
 // Type-checked compile-time fixtures (tsc --noEmit). Run with:
@@ -96,4 +97,15 @@ const drkRow = evaluateSendBalance({
 });
 if (drkRow.ok || drkRow.code !== "insufficient_drk_amount_and_fee") {
   throw new Error("a DRK portfolio row must reserve the fee");
+}
+
+const NET: [string | undefined, string][] = [
+  ["1250000000", "+12.5 DRK"],
+  ["-1255420000", "-12.5542 DRK"],
+  ["0", ""],
+  [undefined, ""],
+  ["", ""],
+];
+for (const [atomic, shown] of NET) {
+  if (formatNetDrk(atomic) !== shown) throw new Error(`net ${atomic}: ${formatNetDrk(atomic)}`);
 }

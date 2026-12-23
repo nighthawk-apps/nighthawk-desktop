@@ -37,6 +37,14 @@ export function formatDrkAtomic(atomic: number | bigint): string {
   return neg ? `-${body}` : body;
 }
 
+/** "+12.5 DRK" or "-0.0542 DRK"; "" when a transaction moved no DRK. */
+export function formatNetDrk(atomic: string | undefined): string {
+  if (!atomic || !/^-?\d+$/.test(atomic)) return "";
+  const net = BigInt(atomic);
+  if (net === 0n) return "";
+  return `${net > 0n ? "+" : ""}${formatDrkAtomic(net)} DRK`;
+}
+
 export function isValidDrkAmount(amount: string): boolean {
   return parseDrkAtomic(amount) !== null;
 }

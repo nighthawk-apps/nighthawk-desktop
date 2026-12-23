@@ -109,6 +109,11 @@ export function parsePaymentUri(raw: string): PaymentUri | null {
   }
 }
 
+/** The shape of a DarkFi address. The wallet core checks the checksum. */
+export function addressLooksValid(address: string): boolean {
+  return /^[1-9A-HJ-NP-Za-km-z]{40,64}$/.test(address.trim());
+}
+
 /** Build a `drk:` invoice. Memo is UTF-8 then standard base64, matching {@link parsePaymentUri}. */
 export function buildPaymentUri(
   address: string,

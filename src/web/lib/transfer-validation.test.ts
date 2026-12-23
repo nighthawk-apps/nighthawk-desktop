@@ -56,6 +56,13 @@ const missingRecipient = validateFeeEstimate({
 if (missingRecipient.ok || missingRecipient.code !== "missing_recipient") {
   throw new Error(`expected missing_recipient, got ${JSON.stringify(missingRecipient)}`);
 }
+// Caught before the confirm dialog: text, a cut-off address, an Ethereum address.
+for (const recipient of ["notanaddress", ADDR.slice(0, 30), `0x${"ab".repeat(20)}`, "drk1qqqqqqqq"]) {
+  const bad = validateFeeEstimate({ sync: syncedSnap(), recipient, amount: "1" });
+  if (bad.ok || bad.code !== "invalid_recipient") {
+    throw new Error(`expected invalid_recipient for ${recipient}, got ${JSON.stringify(bad)}`);
+  }
+}
 
 for (const bad of ["", "0", "-1", "1.123456789", "abc", "21000001"]) {
   const res = validateFeeEstimate({

@@ -1,5 +1,4 @@
 import {
-  addressLooksValid,
   blockWindow,
   canContinue,
   closeHeightIfProposedAfter,
@@ -105,8 +104,6 @@ eq(positiveAmount("0.000000001"), null, "nine decimals");
 eq(positiveAmount("0"), null, "zero");
 eq(positiveAmount(".5"), "0.5", "leading dot");
 eq(positiveAmount("1e3"), null, "exponent");
-eq(addressLooksValid("drk1qqq"), true, "drk prefix");
-eq(addressLooksValid("short"), false, "too short");
 
 // Flow: propose walks amount → recipient → duration → review.
 let flow = newFlow("propose", { tokens: [{ tokenArg: null, label: "DRK", available: "1" }] });
@@ -116,7 +113,7 @@ eq(canContinue(flow), true, "proposal may exceed the treasury");
 flow = nextStep(flow);
 eq(flow.step, "recipient", "to recipient");
 eq(nextStep(flow).step, "recipient", "blocked without an address");
-flow = nextStep({ ...flow, recipient: "drk1qqqqqqqq" });
+flow = nextStep({ ...flow, recipient: "fRGoBKrJuxKutPqQVGu6Mpp94uEREg6yDG9MZponXoJ1KzMGEeSAtjxm" });
 eq(flow.step, "duration", "to duration");
 flow = nextStep(flow);
 eq(flow.step, "review", "to review");

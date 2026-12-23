@@ -2,28 +2,7 @@ import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { api, formatInvokeError, type MineStatus, type Prefs } from "../lib/api";
 import { t } from "../i18n";
-
-function mineErrorHint(log: string, err: string): string {
-  const blob = `${err}\n${log}`.toLowerCase();
-  if (blob.includes("wallet configuration is invalid")) {
-    return t("mine.hint_invalid_wallet");
-  }
-  if (blob.includes("connection refused") || blob.includes("connect")) {
-    return t("mine.hint_stratum_refused");
-  }
-  if (
-    blob.includes("failed to start xmrig") ||
-    blob.includes("bundled xmrig") ||
-    blob.includes("not a known nighthawk build") ||
-    blob.includes("no such file")
-  ) {
-    return t("mine.hint_xmrig_missing");
-  }
-  if (blob.includes("unlock wallet")) {
-    return t("mine.hint_unlock_wallet");
-  }
-  return "";
-}
+import { mineErrorHint } from "../lib/mine-hint";
 
 @customElement("mine-screen")
 export class MineScreen extends LitElement {
@@ -32,6 +11,11 @@ export class MineScreen extends LitElement {
   @state() private error = "";
   @state() private hint = "";
   @state() private localeTick = 0;
+  private hintFor(log: string): string {
+    const key = mineErrorHint(log, this.error);
+    return key ? t(key) : "";
+  }
+
   private timer?: number;
   private persistTimer?: number;
   private onLocale = () => {
@@ -185,9 +169,9 @@ export class MineScreen extends LitElement {
       this.threads = this.status.threads || this.threads;
       const log = this.status.lastLog || "";
       if (this.status.running) {
-        this.hint = mineErrorHint(log, "");
+        this.hint = this.hintFor(log);
       } else if (log) {
-        this.hint = mineErrorHint(log, this.error);
+        this.hint = this.hintFor(log);
       }
       const h =
         this.status.hashrateHs != null
@@ -202,7 +186,7 @@ export class MineScreen extends LitElement {
       );
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
-      this.hint = mineErrorHint(this.status?.lastLog || "", this.error);
+      this.hint = this.hintFor(this.status?.lastLog || "");
     }
   }
 
@@ -218,7 +202,7 @@ export class MineScreen extends LitElement {
       this.startRefreshTimer = window.setTimeout(() => this.refresh(), 2500);
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
-      this.hint = mineErrorHint(this.status?.lastLog || "", this.error);
+      this.hint = this.hintFor(this.status?.lastLog || "");
     }
   }
 

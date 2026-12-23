@@ -54,6 +54,38 @@ async fn fresh_checkpoint_birthday_off_thread(
         .map_err(|e| format!("chain tip task failed: {e}"))?
 }
 
+/// Point `prefs` at the network of a new or restored wallet.
+///
+/// The server a person chose stays in place: these settings are shared by all
+/// wallets of the app. Another network gets its own default server and pin, so
+/// a mainnet wallet never starts on a testnet server.
+pub(super) fn set_wallet_network(
+    prefs: &mut Prefs,
+    network: Network,
+    lightwallet_url: Option<&str>,
+) -> Result<(), String> {
+    let network_changed = prefs.network != network;
+    prefs.network = network;
+    match lightwallet_url.map(str::trim) {
+        Some(url) if !url.is_empty() => {
+            validate_lwd_url(url)?;
+            if prefs.lightwallet_url != url {
+                prefs.lightwallet_tls_pin_sha256 = None;
+            }
+            prefs.lightwallet_url = url.to_string();
+        }
+        _ if network_changed || prefs.lightwallet_url.trim().is_empty() => {
+            prefs.lightwallet_url = network.default_lwd().to_string();
+            prefs.lightwallet_tls_pin_sha256 = network.default_lwd_tls_pin().map(str::to_string);
+        }
+        _ => {}
+    }
+    if network_changed || prefs.stratum_url.trim().is_empty() {
+        prefs.stratum_url = network.default_stratum().to_string();
+    }
+    Ok(())
+}
+
 /// Chain-tip checkpoint for a new wallet. Fails instead of returning 0 when the tip cannot be read.
 /// `async` so Tauri runs it off the main thread and the window stays responsive.
 #[tauri::command]
@@ -113,27 +145,8 @@ pub(super) async fn persist_and_open(
     }
     let overwrite = false;
     let mut prefs = state.prefs.lock().clone();
-    let network_changed = prefs.network != network;
-    prefs.network = network;
     prefs.birthday_height = birthday_height;
-    match lightwallet_url.as_deref().map(str::trim) {
-        Some(url) if !url.is_empty() => {
-            validate_lwd_url(url)?;
-            if prefs.lightwallet_url != url {
-                prefs.lightwallet_tls_pin_sha256 = None;
-            }
-            prefs.lightwallet_url = url.to_string();
-        }
-        _ => {
-            // Reset URL + leaf TLS pin to the target network's defaults when omitted/blank
-            // (prevents a new Mainnet wallet from inheriting Testnet's default LWD/pin).
-            prefs.lightwallet_url = network.default_lwd().to_string();
-            prefs.lightwallet_tls_pin_sha256 = network.default_lwd_tls_pin().map(str::to_string);
-        }
-    }
-    if network_changed || prefs.stratum_url.trim().is_empty() {
-        prefs.stratum_url = network.default_stratum().to_string();
-    }
+    set_wallet_network(&mut prefs, network, lightwallet_url.as_deref())?;
     let wallet_pass = secure_store::wallet_pass_for_mnemonic(&mnemonic);
     secure_store::create_vault(&mnemonic, &wallet_pass, overwrite).map_err(map_err)?;
     save_prefs(&prefs).map_err(map_err)?;
@@ -369,6 +382,7 @@ pub async fn generate_address(state: State<'_, AppState>) -> Result<String, Stri
 #[tauri::command]
 pub async fn wallet_refresh(state: State<'_, AppState>) -> Result<SyncSnapshotDto, String> {
     with_wallet_blocking(&state, |w| {
+        w.sync_now();
         let s = w.sync_snapshot().map_err(ffi_err)?;
         Ok(SyncSnapshotDto {
             scanned_blocks: s.scanned_blocks,
@@ -412,6 +426,7 @@ pub async fn wallet_list_txs(state: State<'_, AppState>) -> Result<Vec<TxDto>, S
                 status: t.status,
                 summary: t.contract_summary,
                 is_sent: t.is_sent,
+                net_atomic: t.net_value_atomic.to_string(),
             })
             .collect())
     })

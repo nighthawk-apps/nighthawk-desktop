@@ -5,6 +5,7 @@
  */
 
 import { NATIVE_DRK_TOKEN_ID } from "./amount.ts";
+import { addressLooksValid } from "./payment-uri.ts";
 
 /* ── Voting clock ─────────────────────────────────────────────────────────
  * DarkFi's DAO contract counts voting time in block windows of 4 hours. The
@@ -209,12 +210,6 @@ function units(plain: string): bigint {
 
 export function amountGreater(a: string, b: string): boolean {
   return units(a) > units(b);
-}
-
-/** Same check as the mobile apps: a `drk…` address or a 32+ character receive address. */
-export function addressLooksValid(address: string): boolean {
-  const a = address.trim();
-  return /^drk/i.test(a) || a.length >= 32;
 }
 
 /* ── Transaction flow ─────────────────────────────────────────────────────

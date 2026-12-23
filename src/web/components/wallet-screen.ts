@@ -12,7 +12,7 @@ import {
   type TxRecord,
 } from "../lib/api";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { formatDrkAtomic, isValidDrkAmount, parseAtomicDecimal } from "../lib/amount";
+import { formatDrkAtomic, formatNetDrk, isValidDrkAmount, parseAtomicDecimal } from "../lib/amount";
 import {
   formatLightSyncBanner,
   formatLightSyncMethod,
@@ -186,6 +186,15 @@ export class WalletScreen extends LitElement {
       padding: 10px 0;
       border-bottom: 1px solid var(--color-steel-border-muted);
       font-size: var(--font-size-sm);
+    }
+    .tx-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tx-net {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     .err {
       color: var(--color-dangerous);
@@ -714,8 +723,13 @@ export class WalletScreen extends LitElement {
             const x = this.txExtra[tx.txHash];
             return html`
               <div class="tx">
-                <div>${tx.summary || `${tx.txHash.slice(0, 16)}…`}</div>
-                <div class="sub">h${tx.height} · ${tx.status}</div>
+                <div class="tx-head">
+                  <span>${tx.summary || `${tx.txHash.slice(0, 16)}…`}</span>
+                  ${this.discreet || !formatNetDrk(tx.netAtomic)
+                    ? null
+                    : html`<span class="tx-net">${formatNetDrk(tx.netAtomic)}</span>`}
+                </div>
+                <div class="sub">${tx.height >= 0 ? `h${tx.height} · ` : ""}${tx.status}</div>
                 ${x?.memo
                   ? html`<div class="sub">${t("wallet.memo_prefix")} ${x.memo}</div>`
                   : null}

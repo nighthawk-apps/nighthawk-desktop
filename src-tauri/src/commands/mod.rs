@@ -85,6 +85,8 @@ pub struct TxDto {
     pub status: String,
     pub summary: String,
     pub is_sent: bool,
+    /// DRK this wallet gained or paid (fee included), as a decimal string.
+    pub net_atomic: String,
 }
 
 #[derive(Serialize)]

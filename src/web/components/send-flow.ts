@@ -39,6 +39,8 @@ function sendErrorText(code: SendValidationErrorCode): string {
       return t("send.wait_error");
     case "missing_recipient":
       return t("wallet.recipient_required");
+    case "invalid_recipient":
+      return t("dao.recipient_invalid");
     case "invalid_amount":
       return t("send.invalid_amount");
     case "insufficient_drk_amount_and_fee":

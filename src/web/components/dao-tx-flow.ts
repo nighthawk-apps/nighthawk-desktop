@@ -21,11 +21,11 @@ import {
   type LightSyncState,
 } from "../lib/api";
 import { formatDrkAtomic, parseAtomicDecimal } from "../lib/amount";
+import { addressLooksValid } from "../lib/payment-uri";
 import {
   DURATION_PRESETS,
   MAX_WINDOWS,
   NATIVE,
-  addressLooksValid,
   amountExceedsAvailable,
   canContinue,
   earlyValue,

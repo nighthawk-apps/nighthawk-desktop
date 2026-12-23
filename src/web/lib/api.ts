@@ -108,6 +108,8 @@ export interface TxRecord {
   status: string;
   summary: string;
   isSent?: boolean;
+  /** DRK gained or paid, fee included, in atomic units; negative when paid. */
+  netAtomic?: string;
 }
 
 export interface TokenBalance {

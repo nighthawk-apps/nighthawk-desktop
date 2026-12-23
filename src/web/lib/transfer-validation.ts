@@ -6,6 +6,7 @@ import {
 } from "./amount.ts";
 import { spendReady, type LightSyncState, type TokenBalance } from "./api.ts";
 import {
+  addressLooksValid,
   applyRecipientPaste,
   MAX_PAYMENT_MEMO_BYTES,
   truncateUtf8Bytes,
@@ -17,6 +18,7 @@ export const DEFAULT_SCHEDULE_FEE_ATOMIC = 5_420_000n;
 export type SendValidationErrorCode =
   | "not_spend_ready"
   | "missing_recipient"
+  | "invalid_recipient"
   | "invalid_amount"
   | "insufficient_drk_amount_and_fee"
   | "unknown_token"
@@ -54,6 +56,9 @@ export function validateFeeEstimate(input: {
   const recipient = (parsed?.address ?? rawRecipient).trim();
   if (!recipient) {
     return { ok: false, code: "missing_recipient" };
+  }
+  if (!addressLooksValid(recipient)) {
+    return { ok: false, code: "invalid_recipient" };
   }
   const amount = input.amount.trim();
   if (!isValidDrkAmount(amount)) {

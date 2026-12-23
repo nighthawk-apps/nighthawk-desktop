@@ -6,11 +6,12 @@ use super::{
     is_resend_transport_down, known_xmrig_hashes, mine_start_with, mine_stop_inner,
     miner_socks5_proxy, open_handle, parse_contact_card_input, parse_hashrate,
     recover_vault_checked, resend_due_with, resolve_xmrig_candidate, sanitize_nickname,
-    set_chat_session_direct, start_miner_proxy, transport_kind_for_prefs, validate_host_port,
-    validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
-    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
-    xmrig_triple_filename,
+    set_chat_session_direct, set_wallet_network, start_miner_proxy, transport_kind_for_prefs,
+    validate_host_port, validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save,
+    validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with,
+    xmrig_sidecar_filename, xmrig_triple_filename,
 };
+use crate::paths::Network;
 use crate::prefs::Prefs;
 use crate::secure_store;
 use crate::state::{AppState, MinerHandle};
@@ -121,6 +122,35 @@ fn validate_lwd_url_rejects_ssrf_and_cleartext_remote() {
     assert!(validate_lwd_url("https://[fc00::1]:443").is_err());
     assert!(validate_lwd_url("https://[::ffff:192.168.0.1]:443").is_err());
     assert!(validate_lwd_url("https://[::ffff:127.0.0.1]:443").is_ok());
+}
+
+/// Adding a second wallet moved every wallet from a person's own server to the
+/// public one.
+#[test]
+fn a_new_wallet_keeps_the_chosen_server() {
+    let mut prefs = Prefs {
+        lightwallet_url: "https://my.server.example:9067".into(),
+        lightwallet_tls_pin_sha256: Some("ab".repeat(32)),
+        stratum_url: "127.0.0.1:1234".into(),
+        ..Prefs::default()
+    };
+    for blank in [None, Some("  ")] {
+        set_wallet_network(&mut prefs, Network::Testnet, blank).unwrap();
+        assert_eq!(prefs.lightwallet_url, "https://my.server.example:9067");
+        assert_eq!(prefs.lightwallet_tls_pin_sha256, Some("ab".repeat(32)));
+        assert_eq!(prefs.stratum_url, "127.0.0.1:1234");
+    }
+
+    set_wallet_network(&mut prefs, Network::Mainnet, None).unwrap();
+    assert_eq!(prefs.lightwallet_url, Network::Mainnet.default_lwd());
+    assert_eq!(prefs.lightwallet_tls_pin_sha256, None);
+    assert_eq!(prefs.stratum_url, Network::Mainnet.default_stratum());
+
+    // A server given with the wallet wins, and the pin of the old one goes.
+    prefs.lightwallet_tls_pin_sha256 = Some("ab".repeat(32));
+    set_wallet_network(&mut prefs, Network::Mainnet, Some("http://127.0.0.1:9068")).unwrap();
+    assert_eq!(prefs.lightwallet_url, "http://127.0.0.1:9068");
+    assert_eq!(prefs.lightwallet_tls_pin_sha256, None);
 }
 
 #[test]
