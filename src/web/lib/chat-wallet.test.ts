@@ -6,6 +6,7 @@ import {
   encodeReceiptForChat,
   findInvoice,
   isClearnetHttp,
+  isOnlyPayment,
   parseReceipt,
   stageChatPayContext,
 } from "./chat-wallet.ts";
@@ -71,4 +72,14 @@ const compact = encodeReceiptForChat({
 const compactParsed = parseReceipt(compact);
 if (!compactParsed || compactParsed.memo !== undefined || compactParsed.txId !== "a".repeat(64)) {
   throw new Error(`expected long memo stripped to fit 512B limit: ${compact}`);
+}
+
+const link = "drk:fRGoBKrJuxKutPqQVGu6Mpp94uEREg6yDG9MZponXoJ1KzMGEeSAtjxm?amount=2";
+for (const [text, only] of [
+  [compact, true],
+  [` ${link} `, true],
+  [`for the coffee ${link}`, false],
+  ["no payment here", false],
+] as const) {
+  if (isOnlyPayment(text) !== only) throw new Error(`isOnlyPayment(${text}) should be ${only}`);
 }

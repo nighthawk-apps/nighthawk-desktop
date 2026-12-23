@@ -35,6 +35,7 @@ import {
 import {
   CHAT_RECEIPT_EVENT,
   findInvoice,
+  isOnlyPayment,
   isClearnetHttp,
   parseReceipt,
   stageChatPayContext,
@@ -1713,7 +1714,7 @@ export class ChatScreen extends LitElement {
                 <span class="nick-slot">
                   <span class=${nickClass}>&lt;${m.nick}&gt;</span>
                 </span>
-                <span class="content">${this.renderChatBody(m.message)}</span>
+                <span class="content">${isOnlyPayment(m.message) ? null : this.renderChatBody(m.message)}</span>
                 <span class="time">${this.chatClock(m.timestamp)}</span>
                 ${own ? this.deliveryMark(m.eventId) : null}
                 ${hasFud(m.message)
@@ -1733,15 +1734,17 @@ export class ChatScreen extends LitElement {
                   return html`<div class="pay-card">
                     <div class="pay-title">${t("chat.payment_request")}${invoice.amount ? html` · ${invoice.amount} DRK` : ""}</div>
                     ${invoice.memo ? html`<div class="status">${invoice.memo}</div>` : null}
-                    <button
-                      class="primary"
-                      @click=${(e: Event) => {
-                        e.stopPropagation();
-                        this.payInvoice(invoice.raw);
-                      }}
-                    >
-                      ${t("chat.pay")}
-                    </button>
+                    ${own
+                      ? null
+                      : html`<button
+                          class="primary"
+                          @click=${(e: Event) => {
+                            e.stopPropagation();
+                            this.payInvoice(invoice.raw);
+                          }}
+                        >
+                          ${t("chat.pay")}
+                        </button>`}
                   </div>`;
                 })()}
                 ${(() => {

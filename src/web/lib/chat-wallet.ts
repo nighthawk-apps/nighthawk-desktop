@@ -85,6 +85,11 @@ export function parseReceipt(text: string): ChatReceipt | null {
   };
 }
 
+/** The card says all of it, so the raw link or receipt line need not be shown as well. */
+export function isOnlyPayment(text: string): boolean {
+  return parseReceipt(text) !== null || (!/\s/.test(text.trim()) && findInvoice(text) !== null);
+}
+
 export function isClearnetHttp(url: string): boolean {
   const lower = url.trim().toLowerCase();
   return lower.startsWith("http://") || lower.startsWith("https://");
