@@ -206,3 +206,23 @@ export function saveDeliveredIds(ids: Iterable<string>): Set<string> {
   }
   return new Set<string>(kept);
 }
+
+/**
+ * The target and the text of `/msg`. A contact's name may have spaces: the longest name in
+ * `contacts` that `arg` starts with is the target. Any other target is one word, or in quotes.
+ */
+export function splitMessageTarget(
+  arg: string,
+  contacts: string[],
+): { target: string; text: string } {
+  const quoted = arg.match(/^"([^"]+)"\s+(.*)$/s);
+  if (quoted) return { target: quoted[1].trim(), text: quoted[2].trim() };
+  const name = contacts
+    .filter((c) => {
+      const next = arg.charAt(c.length);
+      return c && arg.slice(0, c.length).toLowerCase() === c.toLowerCase() && !next.trim();
+    })
+    .sort((a, b) => b.length - a.length)[0];
+  const target = name ?? arg.split(/\s+/)[0];
+  return { target, text: arg.slice(target.length).trim() };
+}

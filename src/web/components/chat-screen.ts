@@ -23,6 +23,7 @@ import {
   lexChat,
   loadDeliveredIds,
   saveDeliveredIds,
+  splitMessageTarget,
   threadIsEncrypted,
   parseFud,
   peerNickIndex,
@@ -1430,13 +1431,19 @@ export class ChatScreen extends LitElement {
           return;
         }
         case "/msg": {
-          const msgParts = arg.split(/\s+/);
-          if (msgParts.length < 2) {
+          const labels = this.dmContacts.map((c) => c.label.trim());
+          const { target: name, text: msgContent } = splitMessageTarget(arg, labels);
+          if (!msgContent) {
             this.pushSystem("Usage: /msg <target> <message>");
             return;
           }
-          const target = msgParts[0];
-          const msgContent = arg.substring(target.length).trim();
+          const target =
+            labels.find((l) => l.toLowerCase() === name.toLowerCase()) ?? name;
+          if (!target.startsWith("#") && !labels.includes(target)) {
+            this.draft = text;
+            this.error = t("chat.dm_select_contact_first");
+            return;
+          }
           try {
             await this.deliverChat(target, msgContent);
             this.pushSystem(`→ ${target}: ${msgContent}`);

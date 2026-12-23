@@ -11,6 +11,7 @@ import {
   parseFud,
   peerNickIndex,
   saveDeliveredIds,
+  splitMessageTarget,
   threadIsEncrypted,
 } from "./chat-chrome.ts";
 
@@ -166,6 +167,21 @@ for (const line of ["see https://x.org/a.", "(fud://abcd1234/f.pdf), then https:
 }
 if (lexChat("see https://x.org/a.")[1]?.value !== "https://x.org/a") {
   throw new Error("the full stop is not part of the link");
+}
+
+// A contact's name may have spaces.
+for (const [arg, target, text] of [
+  ["Friend B via msg", "Friend B", "via msg"],
+  ['"Friend B" via msg', "Friend B", "via msg"],
+  ["friend b\nvia msg", "Friend B", "via msg"],
+  ["Friend Bob hi", "Friend", "Bob hi"],
+  ["#dev  two  words", "#dev", "two  words"],
+  ["Friend B", "Friend B", ""],
+]) {
+  const got = splitMessageTarget(arg, ["Friend", "Friend B", ""]);
+  if (got.target !== target || got.text !== text) {
+    throw new Error(`splitMessageTarget(${JSON.stringify(arg)}): ${JSON.stringify(got)}`);
+  }
 }
 
 console.log("chat-chrome.test.ts ok");
