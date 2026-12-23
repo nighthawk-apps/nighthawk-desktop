@@ -26,8 +26,18 @@ pub(super) fn validate_socks_port(port: u32, label: &str) -> Result<(), String> 
 }
 
 pub(super) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
-    if !prefs.lightwallet_url.trim().is_empty() {
-        validate_lwd_url(&prefs.lightwallet_url)?;
+    // The wallet closes to change its server, so an address that cannot open it
+    // again must be refused here, before anything is saved.
+    if prefs.lightwallet_url.trim().is_empty() {
+        return Err("Enter the address of a lightwalletd server".into());
+    }
+    let lwd = validate_lwd_url(&prefs.lightwallet_url)?;
+    let has_pin = prefs
+        .lightwallet_tls_pin_sha256
+        .as_deref()
+        .is_some_and(|pin| !pin.trim().is_empty());
+    if !url_host_loopback(&lwd) && !has_pin {
+        return Err("This server needs its TLS certificate pin (SHA-256)".into());
     }
     if !prefs.stratum_url.trim().is_empty() {
         validate_host_port(&prefs.stratum_url, "stratum")?;
@@ -230,7 +240,7 @@ pub async fn set_network(
     Ok(())
 }
 
-pub(super) fn validate_lwd_url(url: &str) -> Result<(), String> {
+pub(super) fn validate_lwd_url(url: &str) -> Result<url::Url, String> {
     let parsed = url::Url::parse(url.trim()).map_err(|e| format!("invalid LWD URL: {e}"))?;
     let scheme = parsed.scheme();
     let port = parsed.port_or_known_default().unwrap_or(0);
@@ -252,7 +262,7 @@ pub(super) fn validate_lwd_url(url: &str) -> Result<(), String> {
     if !loopback && url_host_blocked(&parsed) {
         return Err("private/loopback host not allowed for remote LWD".into());
     }
-    Ok(())
+    Ok(parsed)
 }
 
 #[tauri::command]

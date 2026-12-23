@@ -327,6 +327,15 @@ fn validate_prefs_for_save_rejects_bad_port_and_pin_and_allows_loopback() {
     assert!(bad_port.contains("Tor SOCKS port"));
 
     prefs.tor_socks_port = 9150;
+    for url in ["https://example.com", " "] {
+        prefs.lightwallet_url = url.into();
+        assert!(validate_prefs_for_save(&prefs).is_err(), "{url}");
+    }
+    prefs.lightwallet_url = "https://example.com".into();
+    prefs.lightwallet_tls_pin_sha256 = Some("ab".repeat(32));
+    assert!(validate_prefs_for_save(&prefs).is_ok());
+    prefs.lightwallet_url = "http://127.0.0.1:9067".into();
+
     prefs.lightwallet_tls_pin_sha256 = Some("abcd".into());
     let bad_pin = validate_prefs_for_save(&prefs).unwrap_err();
     assert!(bad_pin.contains("TLS pin"));

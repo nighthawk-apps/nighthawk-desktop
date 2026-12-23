@@ -13,6 +13,7 @@ import {
 import { formatDrkAtomic, NATIVE_DRK_TOKEN_ID, parseAtomicDecimal } from "../lib/amount";
 import { playNighthawkSound } from "../lib/sounds";
 import {
+  addressLooksValid,
   applyRecipientPaste,
   MAX_PAYMENT_MEMO_BYTES,
   truncateUtf8Bytes,
@@ -431,6 +432,11 @@ export class SendFlow extends LitElement {
 
   private async saveContact() {
     if (!this.recipient.trim() || !this.saveLabel.trim()) return;
+    if (!addressLooksValid(this.recipient)) {
+      this.error = sendErrorText("invalid_recipient");
+      return;
+    }
+    this.error = "";
     try {
       this.book = await api.addressBookUpsert({
         id: `c${Date.now()}`,
