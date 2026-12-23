@@ -24,7 +24,7 @@ Sensitive files are written atomically with mode `0600` on Unix (`src-tauri/src/
   - The 32-byte master key lives in the OS keychain (`keychain.rs`: macOS Keychain, Windows Credential Manager, or the Secret Service on Linux) under a profile-scoped account (`com.nighthawkapps.desktop.vault` / `master_key:<hash>`), verified via read-back on creation.
   - Creating or updating a vault **requires** the OS keychain (refusing plaintext `vault.key` fallback beside ciphertext). Legacy PBKDF2 vaults migrate atomically to the keychain on unlock, restoring original bytes on failure.
   - Missing or locked keychain keys fail closed on read rather than minting a replacement key. The app tells the two apart: a locked keychain asks to be unlocked, a lost key asks for the 22 words.
-  - Recovery with the 22 words changes nothing unless they open the wallet database that is already there, and keeps the old vault files as `*.lost-key`.
+  - Recovery with the 22 words changes nothing unless they open the wallet database that is already there, and keeps the old vault files as `*.lost-key`. Without a database it runs only when the keychain answers that the key is gone. A keychain entry that this build may not read is replaced only when the keychain takes a new entry, never while it is locked.
   - Linux versions up to 3.3.4 kept the key in kernel memory, where a restart erased it. Such a key is moved to the Secret Service when it is read, and deleting a wallet removes both copies.
   - In-memory session secrets and mnemonic/passphrase buffers use `ZeroizeOnDrop`.
 - **Address Book (`src-tauri/src/address_book.rs`):**

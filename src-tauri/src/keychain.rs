@@ -126,6 +126,16 @@ pub fn set(service: &str, account: &str, value: &str) -> Result<(), KeychainErro
     }
 }
 
+/// Whether the keychain saves and returns a new entry. If it does, an entry it
+/// does not show is refused on its own. If not, the whole keychain is locked and
+/// the entry may be fine.
+pub fn works(service: &str, account: &str) -> bool {
+    let probe = format!("{account}.probe");
+    let saved = set(service, &probe, "probe").is_ok();
+    delete(service, &probe);
+    saved
+}
+
 pub fn delete(service: &str, account: &str) {
     // The keyring crate reads an entry before it deletes it, so on macOS an
     // entry that refuses to be read would stay and block a new one.
@@ -192,6 +202,36 @@ mod tests {
         assert!(matches!(get(service, account), Err(KeychainError::Missing)));
         set(service, account, "new").unwrap();
         assert_eq!(get(service, account).ok().unwrap().value.as_str(), "new");
+        delete(service, account);
+    }
+
+    /// Recovery deletes an entry that is refused. In a locked keychain every
+    /// entry is, also the good ones.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_locked_keychain_is_told_from_a_refused_entry() {
+        use security_framework::os::macos::keychain::SecKeychain;
+        let Ok(password) = std::env::var("NIGHTHAWK_TEST_KEYCHAIN_PASSWORD") else {
+            return;
+        };
+        let _quiet = SecKeychain::disable_user_interaction().unwrap();
+        let (service, account) = ("com.nighthawkapps.desktop.test", "locked");
+        set(service, account, "good").unwrap();
+        assert!(works(service, account));
+
+        let locked = std::process::Command::new("/usr/bin/security")
+            .arg("lock-keychain")
+            .status()
+            .unwrap();
+        assert!(locked.success());
+        let refused = matches!(get(service, account), Err(KeychainError::Unavailable));
+        let works_locked = works(service, account);
+        SecKeychain::default()
+            .unwrap()
+            .unlock(Some(&password))
+            .unwrap();
+        assert!(refused && !works_locked);
+        assert_eq!(get(service, account).ok().unwrap().value.as_str(), "good");
         delete(service, account);
     }
 

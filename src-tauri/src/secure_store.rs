@@ -541,6 +541,11 @@ pub fn vault_ready() -> bool {
     }
 }
 
+/// The keychain answers and has no key for this vault, so nothing can open it.
+pub fn vault_key_is_gone() -> bool {
+    matches!(read_keychain_master_key(), Err(KeychainError::Missing))
+}
+
 /// Rebuild the vault from the 22 words after its key was lost. The caller has
 /// checked that the words belong to this wallet. The old files stay beside the
 /// new ones as `*.lost-key`.
@@ -550,8 +555,11 @@ pub fn recover_vault(mnemonic: &[String], wallet_pass: &str) -> Result<()> {
         (path, bytes)
     });
     // The words open this wallet, so an entry that the keychain refuses to show
-    // has no more use. It would only stop the new key from being saved.
-    if matches!(read_keychain_master_key(), Err(KeychainError::Unavailable)) {
+    // has no more use. It would only stop the new key from being saved. In a
+    // locked keychain the entry may be fine, and saving fails below.
+    if matches!(read_keychain_master_key(), Err(KeychainError::Unavailable))
+        && keychain::works(KEYRING_SERVICE, &keyring_account())
+    {
         keychain::delete(KEYRING_SERVICE, &keyring_account());
     }
     create_vault(mnemonic, wallet_pass, true).inspect_err(|_| {

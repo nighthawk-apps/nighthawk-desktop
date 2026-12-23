@@ -1418,6 +1418,43 @@ fn recovery_needs_the_words_of_the_wallet_that_is_here() {
     secure_store::wipe_secrets().unwrap();
 }
 
+/// Without a database nothing can tell whether the words belong to the vault.
+#[test]
+fn words_that_nothing_can_check_do_not_replace_a_vault() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_recover_nodb");
+    let prefs = Prefs::default();
+    crate::paths::ensure_dirs(prefs.network).unwrap();
+    let root = crate::paths::wallet_data_root();
+    let meta = format!(
+        r#"{{"version":3,"salt_hex":"{}","key_hash":"{}","keychain_backed":true}}"#,
+        "00".repeat(16),
+        "11".repeat(32)
+    );
+    std::fs::write(root.join("vault.meta.json"), &meta).unwrap();
+    std::fs::write(root.join("vault.dat"), b"sealed").unwrap();
+    let words = generate_darkfi_mnemonic();
+    let (service, account) = (
+        "com.nighthawkapps.desktop.vault",
+        secure_store::keyring_account_for_root(&root),
+    );
+    let keychain_answers =
+        crate::keychain::set(service, &account, "a key it does not show").is_ok();
+
+    let error = recover_vault_checked(&words, &prefs).unwrap_err();
+    assert!(error.contains("no wallet data"), "{error}");
+    let now = std::fs::read_to_string(root.join("vault.meta.json")).unwrap();
+    assert_eq!(now, meta);
+    if keychain_answers {
+        let entry = crate::keychain::get(service, &account).unwrap().value;
+        assert_eq!(entry.as_str(), "a key it does not show");
+        crate::keychain::delete(service, &account);
+        assert_eq!(recover_vault_checked(&words, &prefs), Ok(()));
+        assert_eq!(secure_store::load_mnemonic().unwrap(), words);
+        secure_store::wipe_secrets().unwrap();
+    }
+}
+
 /// A slow command can still hold the old handle when settings reopen the wallet.
 #[test]
 fn reopening_waits_for_the_old_handle() {

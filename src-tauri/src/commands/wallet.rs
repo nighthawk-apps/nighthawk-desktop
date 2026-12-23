@@ -235,7 +235,7 @@ pub async fn open_wallet(
 
 /// Open the wallet of this profile from its 22 words, after the system keychain
 /// lost the key of the vault. Nothing changes unless the words open the wallet
-/// database that is already here.
+/// database that is already here, or there is none and the key is gone for good.
 #[tauri::command]
 pub async fn recover_wallet(
     app: AppHandle,
@@ -263,6 +263,7 @@ pub async fn recover_wallet(
 
 pub(super) fn recover_vault_checked(mnemonic: &[String], prefs: &Prefs) -> Result<(), String> {
     let wallet_pass = secure_store::wallet_pass_for_mnemonic(mnemonic);
+    let mut words_checked = false;
     for network in [Network::Testnet, Network::Mainnet] {
         if !wallet_db_path(network).exists() {
             continue;
@@ -287,6 +288,16 @@ pub(super) fn recover_vault_checked(mnemonic: &[String], prefs: &Prefs) -> Resul
             }
         })?;
         let _ = handle.close();
+        words_checked = true;
+    }
+    // Without a database any 22 words would replace the vault. That is safe only
+    // when nothing can open the old one any more.
+    if !words_checked && !secure_store::vault_key_is_gone() {
+        return Err(format!(
+            "There is no wallet data on this device to check these words against, and the key of \
+             the wallet may still be in the system keychain. {}",
+            crate::keychain::unavailable_help()
+        ));
     }
     secure_store::recover_vault(mnemonic, &wallet_pass).map_err(map_err)?;
     address_book::set_aside_if_key_is_lost();
