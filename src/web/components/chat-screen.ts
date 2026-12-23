@@ -667,6 +667,9 @@ export class ChatScreen extends LitElement {
       border-radius: var(--border-radius-md);
       font-size: var(--font-size-xs);
       flex-shrink: 0;
+      /* Whatever is open here, the messages keep the larger part. */
+      max-height: 45%;
+      overflow-y: auto;
     }
     .dm code {
       word-break: break-all;
@@ -691,10 +694,23 @@ export class ChatScreen extends LitElement {
       margin-left: auto;
     }
     .contacts {
-      margin-top: 8px;
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
       gap: 6px;
+    }
+    .dm summary {
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .dm details .contact {
+      margin-top: 6px;
+    }
+    .dm .one-line {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .contact {
       display: flex;
@@ -1603,6 +1619,19 @@ export class ChatScreen extends LitElement {
     return `${hour}:${minute}`;
   }
 
+  private contactRow(c: DmContact) {
+    const selected = c.publicB58 === this.peerPublic;
+    return html`<div class="contact ${selected ? "selected" : ""}">
+      <button class="primary" title=${c.publicB58} @click=${() => this.selectContact(c)}>
+        ${c.label}
+        ${c.unread > 0 ? html`<span class="badge">${c.unread}</span>` : null}
+      </button>
+      ${selected
+        ? html`<button @click=${() => this.deleteContact(c.id)}>${t("common.remove")}</button>`
+        : null}
+    </div>`;
+  }
+
   render() {
     void this.localeTick;
     return html`
@@ -1676,73 +1705,51 @@ export class ChatScreen extends LitElement {
       ${this.dmMode
         ? html`
             <div class="dm">
-              <button class="primary" @click=${this.genDmKeys}>
-                ${this.dmKeys ? t("chat.rotate_dm_keys") : t("chat.generate_dm_keys")}
-              </button>
-              ${this.dmKeys
-                ? html`<p>
-                    ${t("chat.your_public_key")}<br /><code>${this.dmKeys.publicB58}</code>
-                    ${this.contactCardUri
-                      ? html`<br />${t("chat.your_contact_card")}<br />
-                          <code style="font-size:0.85em;word-break:break-all">${this.contactCardUri}</code>
-                          <br /><button type="button" @click=${() => this.copyContactCard()}>
-                            ${t("chat.copy_contact_card")}
-                          </button>`
-                      : null}
-                  </p>`
-                : null}
-              <input
-                style="width:100%;margin-top:8px;box-sizing:border-box"
-                placeholder=${t("chat.peer_public_placeholder")}
-                .value=${this.peerPublic}
-                @input=${(e: Event) =>
-                  (this.peerPublic = (e.target as HTMLInputElement).value)}
-              />
-              <div class="contact" style="margin-top:8px">
-                <input
-                  style="flex:1"
-                  placeholder=${t("chat.contact_label_placeholder")}
-                  .value=${this.dmContactLabel}
-                  @input=${(e: Event) =>
-                    (this.dmContactLabel = (
-                      e.target as HTMLInputElement
-                    ).value)}
-                />
-                <button class="primary" @click=${this.saveContact}>
-                  ${t("chat.save_contact")}
-                </button>
-              </div>
               ${this.dmContacts.length
-                ? html`
-                    <div class="contacts">
-                      ${this.dmContacts.map(
-                        (c) => html`
-                          <div
-                            class="contact ${c.publicB58 === this.peerPublic
-                              ? "selected"
-                              : ""}"
-                          >
-                            <button
-                              class="primary"
-                              @click=${() => this.selectContact(c)}
-                            >
-                              ${c.label}
-                              ${c.unread > 0
-                                ? html`<span class="badge">${c.unread}</span>`
-                                : null}
-                            </button>
-                            <code title=${c.publicB58}
-                              >${c.publicB58.slice(0, 10)}…</code
-                            >
-                            <button @click=${() => this.deleteContact(c.id)}>
-                              ${t("common.remove")}
-                            </button>
-                          </div>
-                        `,
-                      )}
-                    </div>
-                  `
+                ? html`<div class="contacts">${this.dmContacts.map((c) => this.contactRow(c))}</div>`
                 : html`<p class="status">${t("chat.no_dm_contacts")}</p>`}
+              <details ?open=${!this.dmContacts.length}>
+                <summary>${t("chat.save_contact")}</summary>
+                <div class="contact">
+                  <input
+                    style="flex:2"
+                    placeholder=${t("chat.peer_public_placeholder")}
+                    .value=${this.peerPublic}
+                    @input=${(e: Event) =>
+                      (this.peerPublic = (e.target as HTMLInputElement).value)}
+                  />
+                  <input
+                    style="flex:1"
+                    placeholder=${t("chat.contact_label_placeholder")}
+                    .value=${this.dmContactLabel}
+                    @input=${(e: Event) =>
+                      (this.dmContactLabel = (e.target as HTMLInputElement).value)}
+                  />
+                  <button class="primary" @click=${this.saveContact}>
+                    ${t("chat.save_contact")}
+                  </button>
+                </div>
+              </details>
+              <details ?open=${!this.dmContacts.length}>
+                <summary>${t("chat.your_contact_card").replace(/\s*[:：]\s*$/, "")}</summary>
+                ${this.contactCardUri
+                  ? html`<div class="contact">
+                      <code class="one-line">${this.contactCardUri}</code>
+                      <button type="button" class="primary" @click=${() => this.copyContactCard()}>
+                        ${t("chat.copy_contact_card")}
+                      </button>
+                    </div>`
+                  : null}
+                <div class="contact">
+                  ${this.dmKeys
+                    ? html`<span>${t("chat.your_public_key")}</span>
+                        <code class="one-line">${this.dmKeys.publicB58}</code>`
+                    : null}
+                  <button @click=${this.genDmKeys}>
+                    ${this.dmKeys ? t("chat.rotate_dm_keys") : t("chat.generate_dm_keys")}
+                  </button>
+                </div>
+              </details>
               ${this.decryptedHint
                 ? html`<p class="status">${this.decryptedHint}</p>`
                 : null}
