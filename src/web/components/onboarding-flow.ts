@@ -2,15 +2,19 @@ import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { api, formatInvokeError, type Network } from "../lib/api";
 import { t } from "../i18n";
+import { firstWrongWord, pickWordNumbers } from "../lib/seed-check";
 import { playNighthawkSound } from "../lib/sounds";
 
 @customElement("onboarding-flow")
 export class OnboardingFlow extends LitElement {
   /** The wallet is here but its key is lost: only the 22 words are asked for. */
   @property({ type: Boolean }) recover = false;
-  @state() private step: "welcome" | "create" | "restore" = "welcome";
+  @state() private step: "welcome" | "create" | "check" | "restore" = "welcome";
   @state() private network: Network = "testnet";
   @state() private mnemonic: string[] = [];
+  /** The words the user types back, by their number, before the wallet is made. */
+  @state() private askedWords: number[] = [];
+  private answers: Record<number, string> = {};
   @state() private restoreText = "";
   @state() private birthday = 0;
   @state() private error = "";
@@ -118,12 +122,10 @@ export class OnboardingFlow extends LitElement {
     }
     .words {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       font-size: var(--font-size-sm);
       margin: 12px 0;
-      max-height: 220px;
-      overflow: auto;
     }
     .err {
       color: var(--color-dangerous);
@@ -150,6 +152,24 @@ export class OnboardingFlow extends LitElement {
     } finally {
       this.busy = false;
     }
+  }
+
+  private startCheck() {
+    this.error = "";
+    this.answers = {};
+    this.askedWords = pickWordNumbers(this.mnemonic.length);
+    this.step = "check";
+  }
+
+  private async finishCheck() {
+    const wrong = firstWrongWord(this.mnemonic, this.askedWords, this.answers);
+    if (wrong === null) return this.finish();
+    this.error = t("onboarding.word_wrong", { n: String(wrong) });
+  }
+
+  private backToWords() {
+    this.error = "";
+    this.step = "create";
   }
 
   private startRestore() {
@@ -245,10 +265,37 @@ export class OnboardingFlow extends LitElement {
                 ${this.mnemonic.map((w, i) => html`<div>${i + 1}. ${w}</div>`)}
               </div>
               <div class="actions">
-                <button class="primary" ?disabled=${this.busy} @click=${this.finish}>
+                <button class="primary" @click=${this.startCheck}>${t("dao.continue")}</button>
+                <button class="secondary" @click=${() => (this.step = "welcome")}>
+                  ${t("common.back")}
+                </button>
+              </div>
+            `
+          : null}
+        ${this.step === "check"
+          ? html`
+              <h1>${t("onboarding.check_title")}</h1>
+              <p>${t("onboarding.check_hint")}</p>
+              ${this.askedWords.map(
+                (n) => html`<label for="word-${n}">${t("onboarding.word_number", { n: String(n) })}</label>
+                  <input
+                    id="word-${n}"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    ?disabled=${this.busy}
+                    @input=${(e: Event) =>
+                      (this.answers[n] = (e.target as HTMLInputElement).value)}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === "Enter" && !this.busy) void this.finishCheck();
+                    }}
+                  />`,
+              )}
+              <div class="actions">
+                <button class="primary" ?disabled=${this.busy} @click=${this.finishCheck}>
                   ${this.busy ? t("common.creating") : t("common.finish")}
                 </button>
-                <button class="secondary" @click=${() => (this.step = "welcome")}>
+                <button class="secondary" ?disabled=${this.busy} @click=${this.backToWords}>
                   ${t("common.back")}
                 </button>
               </div>

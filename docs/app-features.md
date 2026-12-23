@@ -44,6 +44,7 @@ Mines DRK with the bundled XMRig on the CPU, to your own wallet address. It need
 - Tor (Arti) by default, or Nym, or a direct connection. **Disable direct connections** blocks the last one.
 - Remote servers must match a pinned TLS certificate.
 - The app opens without a PIN. The recovery phrase is encrypted with a key in the system keychain, so your computer account protects it.
+- A new wallet is made after you type back 3 of its 22 words.
 - When the keychain loses that key, the 22 words open the wallet again.
 - No analytics or crash reporting.
 
