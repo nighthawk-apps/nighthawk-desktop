@@ -43,6 +43,10 @@ blackhawk = { path = "../../blackhawk/crates/blackhawk", default-features = fals
 # ML-KEM-768 length and encapsulation-key check (`PUBLIC_KEY_LEN` is 1184).
 blackhawk-pq = { path = "../../blackhawk/crates/blackhawk-pq" }
 
+# To delete a keychain entry without reading it first; keyring pulls the same version.
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+
 [patch.crates-io]
 halo2_proofs = { git = "https://github.com/parazyd/halo2", branch = "v050" }
 halo2_gadgets = { git = "https://github.com/parazyd/halo2", branch = "v050" }

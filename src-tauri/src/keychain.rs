@@ -120,13 +120,18 @@ pub fn set(service: &str, account: &str, value: &str) -> Result<(), KeychainErro
     match entry.get_password().map(Zeroizing::new) {
         Ok(stored) if stored.as_str() == value => Ok(()),
         _ => {
-            let _ = entry.delete_credential();
+            delete(service, account);
             Err(KeychainError::Unavailable)
         }
     }
 }
 
 pub fn delete(service: &str, account: &str) {
+    // The keyring crate reads an entry before it deletes it, so on macOS an
+    // entry that refuses to be read would stay and block a new one.
+    #[cfg(target_os = "macos")]
+    let _ = security_framework::passwords::delete_generic_password(service, account);
+    #[cfg(not(target_os = "macos"))]
     if let Ok(entry) = permanent_entry(service, account) {
         let _ = entry.delete_credential();
     }
@@ -157,6 +162,37 @@ mod tests {
                 .get_credential()
                 .is::<keyring::secret_service::SsCredential>()
         );
+    }
+
+    /// macOS lets only the app that saved an entry read it. A build with another
+    /// signature is refused, and must still be able to replace the entry.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn an_entry_that_refuses_to_be_read_can_be_replaced() {
+        if std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_none() {
+            return;
+        }
+        let _quiet =
+            security_framework::os::macos::keychain::SecKeychain::disable_user_interaction()
+                .unwrap();
+        let (service, account) = ("com.nighthawkapps.desktop.test", "refused");
+        delete(service, account);
+        let added = std::process::Command::new("/usr/bin/security")
+            .args(["add-generic-password", "-T", "", "-w", "old"])
+            .args(["-s", service, "-a", account])
+            .status()
+            .unwrap();
+        assert!(added.success());
+        assert!(matches!(
+            get(service, account),
+            Err(KeychainError::Unavailable)
+        ));
+
+        delete(service, account);
+        assert!(matches!(get(service, account), Err(KeychainError::Missing)));
+        set(service, account, "new").unwrap();
+        assert_eq!(get(service, account).ok().unwrap().value.as_str(), "new");
+        delete(service, account);
     }
 
     #[test]

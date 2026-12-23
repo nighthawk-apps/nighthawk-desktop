@@ -7615,6 +7615,7 @@ dependencies = [
  "parking_lot",
  "pbkdf2 0.12.2",
  "rand 0.8.8",
+ "security-framework 3.7.0",
  "serde",
  "serde_json",
  "sha2 0.10.9",
