@@ -1,5 +1,5 @@
 import { LitElement, html, css } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, state, property } from "lit/decorators.js";
 import jsQR from "jsqr";
 import { askConfirm } from "../lib/confirm";
 import {
@@ -57,6 +57,8 @@ function sendErrorText(code: SendValidationErrorCode): string {
 
 @customElement("send-flow")
 export class SendFlow extends LitElement {
+  /** The user hid the balance. */
+  @property({ type: Boolean }) discreet = false;
   @state() private recipient = "";
   @state() private amount = "";
   @state() private memo = "";
@@ -296,6 +298,7 @@ export class SendFlow extends LitElement {
   }
 
   private balanceOf(tokenId: string): string {
+    if (this.discreet) return "";
     const atomic = parseAtomicDecimal(
       this.tokens.find((tok) => tok.tokenId === tokenId)?.balanceAtomic ?? "",
     );

@@ -10,7 +10,7 @@
  */
 
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, state } from "lit/decorators.js";
+import { customElement, state, property } from "lit/decorators.js";
 import QRCode from "qrcode";
 import { askConfirm } from "../lib/confirm";
 import {
@@ -85,6 +85,8 @@ const PHASE_GROUPS: { title: string; matches: (item: Phased) => boolean }[] = [
 
 @customElement("dao-screen")
 export class DaoScreen extends LitElement {
+  /** The user hid the balance. */
+  @property({ type: Boolean }) discreet = false;
   @state() private loading = true;
   @state() private error = "";
   @state() private message = "";
@@ -355,7 +357,11 @@ export class DaoScreen extends LitElement {
       ${proposal && dao ? this.renderProposal(dao, proposal) : dao ? this.renderDao(dao) : this.renderHub()}
       ${this.dialog ? this.renderDialog(this.dialog) : nothing}
       ${this.flow
-        ? html`<dao-tx-flow .start=${this.flow} @dao-flow-closed=${this.onFlowClosed}></dao-tx-flow>`
+        ? html`<dao-tx-flow
+            .start=${this.flow}
+            ?discreet=${this.discreet}
+            @dao-flow-closed=${this.onFlowClosed}
+          ></dao-tx-flow>`
         : nothing}
     `;
   }

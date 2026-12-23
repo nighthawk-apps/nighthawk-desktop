@@ -299,7 +299,11 @@ export class MainApp extends LitElement {
   private walletBody() {
     const section = this.shell.section;
     if (isTransferSection(section)) {
-      return html`<transfer-flow ?embedded=${true} .initialTab=${section}></transfer-flow>`;
+      return html`<transfer-flow
+        ?embedded=${true}
+        ?discreet=${this.shell.discreet}
+        .initialTab=${section}
+      ></transfer-flow>`;
     }
     if (section === "more") {
       return html`
@@ -327,7 +331,7 @@ export class MainApp extends LitElement {
       case "dex":
         return html`<dex-screen></dex-screen>`;
       case "dao":
-        return html`<dao-screen></dao-screen>`;
+        return html`<dao-screen ?discreet=${this.shell.discreet}></dao-screen>`;
       case "mine":
         return html`<mine-screen
           @mine-update=${(e: CustomEvent) => (this.mining = e.detail)}

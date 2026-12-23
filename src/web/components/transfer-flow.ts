@@ -9,6 +9,8 @@ type TransferTab = "request" | "receive" | "send";
 
 @customElement("transfer-flow")
 export class TransferFlow extends LitElement {
+  /** The user hid the balance. */
+  @property({ type: Boolean }) discreet = false;
   @property({ attribute: false }) initialTab: TransferTab = "receive";
   /** Wallet chrome owns the tabs, so this instance only draws the body. */
   @property({ type: Boolean }) embedded = false;
@@ -94,7 +96,7 @@ export class TransferFlow extends LitElement {
         </button>
       </div>`}
       ${this.tab === "send"
-        ? html`<send-flow></send-flow>`
+        ? html`<send-flow ?discreet=${this.discreet}></send-flow>`
         : this.tab === "request"
           ? html`<request-flow></request-flow>`
           : html`<receive-flow></receive-flow>`}

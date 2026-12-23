@@ -71,6 +71,8 @@ export interface DaoFlowClosed {
 
 @customElement("dao-tx-flow")
 export class DaoTxFlow extends LitElement {
+  /** The user hid the balance. */
+  @property({ type: Boolean }) discreet = false;
   @property({ attribute: false }) start!: DaoFlowStart;
 
   @state() private flow: DaoTxFlowState = newFlow("fund");
@@ -400,7 +402,7 @@ export class DaoTxFlow extends LitElement {
       balance = token?.available
         ? t("dao.treasury_holds", { amount: token.available, token: f.tokenLabel })
         : t("dao.treasury_holds_none", { token: f.tokenLabel });
-    } else if (token?.available) {
+    } else if (token?.available && !this.discreet) {
       balance = t("dao.you_have", { amount: token.available, token: f.tokenLabel });
     }
     return html`
