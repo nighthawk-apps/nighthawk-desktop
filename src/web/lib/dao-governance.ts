@@ -192,8 +192,13 @@ export function trimDecimal(value: string): string {
   return f ? `${w}.${f}` : w;
 }
 
-/** What the user typed as a plain positive decimal with at most 8 places, or null. */
+/**
+ * What the user typed as a plain positive decimal with at most 8 places, or null.
+ * A comma is a decimal comma, except in "1,000": that is refused, because it means
+ * one thousand to one reader and one to another.
+ */
 export function positiveAmount(raw: string): string | null {
+  if (/^\s*[1-9]\d{0,2}(,\d{3})+\s*$/.test(raw)) return null;
   const value = raw.trim().replace(",", ".");
   if (!/^(\d+\.?\d*|\.\d+)$/.test(value)) return null;
   const plain = trimDecimal(value.startsWith(".") ? `0${value}` : value.replace(/\.$/, ""));

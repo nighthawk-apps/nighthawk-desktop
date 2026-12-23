@@ -105,6 +105,9 @@ eq(isUnimported({ ...seen, canVote: true }), false, "has a key");
 
 // Amounts and addresses.
 eq(positiveAmount(" 1,5 "), "1.5", "comma decimal");
+eq(positiveAmount("0,125"), "0.125", "three places after a decimal comma");
+eq(positiveAmount("1,000"), null, "one thousand or one");
+eq(positiveAmount("12,345,678"), null, "grouped thousands");
 eq(positiveAmount("0.000000001"), null, "nine decimals");
 eq(positiveAmount("0"), null, "zero");
 eq(positiveAmount(".5"), "0.5", "leading dot");
