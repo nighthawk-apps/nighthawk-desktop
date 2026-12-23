@@ -19,7 +19,8 @@ import {
   formatLightSyncMethod,
   isLightSyncLive,
 } from "../lib/sync-label";
-import { t } from "../i18n";
+import { formatTxTime } from "../lib/tx-time";
+import { getLocale, t } from "../i18n";
 import { playNighthawkSound } from "../lib/sounds";
 import "./flow-sync-wave";
 
@@ -740,7 +741,11 @@ export class WalletScreen extends LitElement {
                     ? null
                     : html`<span class="tx-net">${formatNetDrk(tx.netAtomic)}</span>`}
                 </div>
-                <div class="sub">${tx.height >= 0 ? `h${tx.height} · ` : ""}${tx.status}</div>
+                <div class="sub">
+                  ${[formatTxTime(tx.timestamp, getLocale()), tx.height >= 0 ? `h${tx.height}` : "", tx.status]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
                 ${x?.memo
                   ? html`<div class="sub">${t("wallet.memo_prefix")} ${x.memo}</div>`
                   : null}

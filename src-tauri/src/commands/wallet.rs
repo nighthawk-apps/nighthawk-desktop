@@ -422,7 +422,7 @@ pub async fn wallet_list_txs(state: State<'_, AppState>) -> Result<Vec<TxDto>, S
             .map(|t| TxDto {
                 tx_hash: t.tx_hash,
                 height: t.block_height,
-                timestamp: 0,
+                timestamp: t.timestamp_unix.unwrap_or(0),
                 status: t.status,
                 summary: t.contract_summary,
                 is_sent: t.is_sent,

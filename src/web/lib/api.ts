@@ -33,6 +33,7 @@ export function formatInvokeError(e: unknown): string {
     }
   } else raw = String(e);
   return raw
+    .replace(/^native drk unavailable: /, "")
     .replace(/https?:\/\/[^\s]+/gi, "[redacted-url]")
     .replace(/tcp(\+tls)?:\/\/[^\s]+/gi, "[redacted-url]")
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, "[redacted-addr]");
@@ -110,6 +111,7 @@ export function spendReady(snap: LightSyncState | null): boolean {
 export interface TxRecord {
   txHash: string;
   height: number;
+  /** Unix time of the block in seconds, 0 when not known. */
   timestamp: number;
   status: string;
   summary: string;

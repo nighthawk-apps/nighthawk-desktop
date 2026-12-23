@@ -81,7 +81,8 @@ pub struct LightSyncDto {
 pub struct TxDto {
     pub tx_hash: String,
     pub height: i64,
-    pub timestamp: i64,
+    /// Unix time of the block in seconds, 0 when not known.
+    pub timestamp: u64,
     pub status: String,
     pub summary: String,
     pub is_sent: bool,

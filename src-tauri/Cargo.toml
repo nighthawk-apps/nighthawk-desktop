@@ -54,5 +54,9 @@ nym-smolmix = { git = "https://github.com/nymtech/nym.git", rev = "5f0dba82d7a4c
 # Self-contained vendored sysinfo 0.38.4 (open_files + RTM_IFINFO2 iOS/macOS build fix).
 sysinfo = { path = "../../blackhawk/vendor/sysinfo-0.38.4" }
 
+# The same copy as blackhawk uses: a Nym tunnel survives a lost packet with it.
+[patch."https://github.com/nymtech/nym.git"]
+nym-sdk = { path = "../../blackhawk/vendor/nym-sdk" }
+
 [lints.rust]
 warnings = "deny"
