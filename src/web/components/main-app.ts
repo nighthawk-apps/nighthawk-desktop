@@ -148,7 +148,6 @@ export class MainApp extends LitElement {
     });
     this.persistShell();
     this.phase = "loading";
-    await new Promise<void>((r) => requestAnimationFrame(() => r()));
     // Until the answer is known, assume there is a wallet: Create must never be offered over one.
     let exists = true;
     try {

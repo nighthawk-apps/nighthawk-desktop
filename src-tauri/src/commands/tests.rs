@@ -1366,8 +1366,21 @@ fn recovery_needs_the_words_of_the_wallet_that_is_here() {
         "{error}"
     );
 
+    // An entry that cannot be read, as after an update of an unsigned Mac app.
+    let (service, account) = (
+        "com.nighthawkapps.desktop.vault",
+        secure_store::keyring_account_for_root(&root),
+    );
+    if keychain_answers {
+        crate::keychain::set(service, &account, "unreadable").unwrap();
+    }
+
     let error = recover_vault_checked(&generate_darkfi_mnemonic(), &prefs).unwrap_err();
     assert!(error.contains("do not open the wallet"), "{error}");
+    if keychain_answers {
+        let entry = crate::keychain::get(service, &account).unwrap().value;
+        assert_eq!(entry.as_str(), "unreadable", "wrong words delete nothing");
+    }
     assert_eq!(
         std::fs::read_to_string(root.join("vault.meta.json")).unwrap(),
         lost_meta

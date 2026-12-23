@@ -549,6 +549,11 @@ pub fn recover_vault(mnemonic: &[String], wallet_pass: &str) -> Result<()> {
         let bytes = fs::read(&path).ok();
         (path, bytes)
     });
+    // The words open this wallet, so an entry that the keychain refuses to show
+    // has no more use. It would only stop the new key from being saved.
+    if matches!(read_keychain_master_key(), Err(KeychainError::Unavailable)) {
+        keychain::delete(KEYRING_SERVICE, &keyring_account());
+    }
     create_vault(mnemonic, wallet_pass, true).inspect_err(|_| {
         for (path, bytes) in &old {
             if let Some(bytes) = bytes {

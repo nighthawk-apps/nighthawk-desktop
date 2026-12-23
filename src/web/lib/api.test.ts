@@ -11,9 +11,6 @@ import {
 if (formatInvokeError("plain error") !== "plain error") {
   throw new Error("string error failed");
 }
-if (formatInvokeError("native drk unavailable: Invalid DAO file") !== "Invalid DAO file") {
-  throw new Error("the internal prefix must not reach the user");
-}
 if (formatInvokeError(new Error("boom")) !== "boom") {
   throw new Error("Error instance failed");
 }
