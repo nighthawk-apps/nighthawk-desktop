@@ -130,8 +130,14 @@ export class WalletChrome extends LitElement {
     }
   `;
 
+  /** The list of wallets was changed on the More page. */
+  private onWallets = () => {
+    void this.refreshLabel();
+  };
+
   override connectedCallback() {
     super.connectedCallback();
+    window.addEventListener("nh-wallets-changed", this.onWallets);
     window.addEventListener("nh-locale-changed", this.onLocale);
     window.addEventListener("nighthawk-sync-updated", this.onSync);
     void this.refreshBalance();
@@ -139,6 +145,7 @@ export class WalletChrome extends LitElement {
   }
 
   override disconnectedCallback() {
+    window.removeEventListener("nh-wallets-changed", this.onWallets);
     window.removeEventListener("nh-locale-changed", this.onLocale);
     window.removeEventListener("nighthawk-sync-updated", this.onSync);
     super.disconnectedCallback();

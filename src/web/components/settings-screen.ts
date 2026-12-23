@@ -398,6 +398,7 @@ export class SettingsScreen extends LitElement {
     try {
       await api.walletsRename(id, label);
       this.wallets = await api.walletsList();
+      window.dispatchEvent(new Event("nh-wallets-changed"));
       this.renameLabel = "";
       this.message = t("settings.wallet_renamed_msg");
     } catch (e: unknown) {
@@ -422,6 +423,7 @@ export class SettingsScreen extends LitElement {
     try {
       await api.walletsRemove(id);
       this.wallets = await api.walletsList();
+      window.dispatchEvent(new Event("nh-wallets-changed"));
       this.message = t("settings.wallet_removed_msg", { label });
     } catch (e: unknown) {
       this.error = formatInvokeError(e);

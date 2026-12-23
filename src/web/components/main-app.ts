@@ -17,6 +17,7 @@ import {
 } from "../lib/shell-session";
 import { t } from "../i18n";
 import "./onboarding-flow";
+import "./other-wallets";
 
 function readInitialShell(): ShellState {
   try {
@@ -356,6 +357,7 @@ export class MainApp extends LitElement {
         ${this.error ? html`<p class="err">${this.error}</p>` : null}
         <button @click=${() => this.retryUnlock()}>${t("common.retry")}</button>
         <button @click=${() => (this.phase = "recover")}>${t("onboarding.restore_from_seed")}</button>
+        <other-wallets></other-wallets>
       </div>`;
     }
     if (this.phase === "onboarding" || this.phase === "recover") {

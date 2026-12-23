@@ -16,6 +16,11 @@ export class WalletSwitcher extends LitElement {
     this.localeTick++;
   };
 
+  /** The list of wallets was changed on the More page. */
+  private onWallets = () => {
+    void this.reload();
+  };
+
   static styles = css`
     :host {
       display: none;
@@ -90,11 +95,13 @@ export class WalletSwitcher extends LitElement {
   override connectedCallback() {
     super.connectedCallback();
     window.addEventListener("nh-locale-changed", this.onLocale);
+    window.addEventListener("nh-wallets-changed", this.onWallets);
     void this.reload();
   }
 
   override disconnectedCallback() {
     window.removeEventListener("nh-locale-changed", this.onLocale);
+    window.removeEventListener("nh-wallets-changed", this.onWallets);
     super.disconnectedCallback();
   }
 

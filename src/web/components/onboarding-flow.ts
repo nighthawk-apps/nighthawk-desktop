@@ -4,6 +4,7 @@ import { api, formatInvokeError, type Network } from "../lib/api";
 import { t } from "../i18n";
 import { firstWrongWord, pickWordNumbers } from "../lib/seed-check";
 import { playNighthawkSound } from "../lib/sounds";
+import "./other-wallets";
 
 @customElement("onboarding-flow")
 export class OnboardingFlow extends LitElement {
@@ -254,6 +255,7 @@ export class OnboardingFlow extends LitElement {
                   ${t("onboarding.restore_from_seed")}
                 </button>
               </div>
+              <other-wallets></other-wallets>
             `
           : null}
         ${this.step === "create"
