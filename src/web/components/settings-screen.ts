@@ -322,7 +322,9 @@ export class SettingsScreen extends LitElement {
   }
 
   private async wipe() {
-    if (!(await askConfirm({ message: t("settings.confirm_wipe"), action: t("settings.wipe_wallet"), danger: true }))) return;
+    const active = this.wallets?.wallets.find((w) => w.id === this.wallets?.activeId);
+    const label = active?.label ?? t("app.name");
+    if (!(await askConfirm({ message: t("settings.confirm_wipe", { label }), action: t("settings.wipe_wallet"), danger: true }))) return;
     this.error = "";
     try {
       this.clearBackupDisplay();
@@ -558,7 +560,7 @@ export class SettingsScreen extends LitElement {
                           : null}
                         ${isDefault
                           ? html`<div class="hint">
-                              ${t("settings.wallet_primary_hint")}
+                              ${t("nav.settings")}: ${t("settings.wipe_wallet")}
                             </div>`
                           : isActive
                             ? html`<div class="hint">
