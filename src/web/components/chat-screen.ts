@@ -1826,7 +1826,7 @@ export class ChatScreen extends LitElement {
                   const receipt = parseReceipt(m.message);
                   if (!receipt) return null;
                   return html`<div class="pay-card">
-                    <div class="pay-title">${t("chat.payment_status", { phase: receipt.phase, amount: receipt.amount })}</div>
+                    <div class="pay-title">${t(`chat.payment_${receipt.phase}`)} · ${receipt.amount} DRK</div>
                     ${receipt.txId ? html`<div class="pay-tx">${receipt.txId}</div>` : null}
                   </div>`;
                 })()}

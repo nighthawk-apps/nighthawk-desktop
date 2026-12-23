@@ -336,6 +336,8 @@ export class SendFlow extends LitElement {
     txId?: string,
   ) {
     if (!this.chatPayContext) return;
+    // The card counts in DRK. Another token was not what the request asked for.
+    if (this.tokenId && this.tokenId !== NATIVE_DRK_TOKEN_ID) return;
     const expectedAddr = applyRecipientPaste(this.chatPayContext.raw)?.address?.trim();
     if (expectedAddr && expectedAddr !== address.trim()) {
       return;
