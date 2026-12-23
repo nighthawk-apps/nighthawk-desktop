@@ -1280,7 +1280,12 @@ export class ChatScreen extends LitElement {
       // Send the whole signed card, so the backend verifies it again and stores its
       // ML-KEM key; a raw key or legacy URI is sent as typed.
       const input = isSignedContactCard(this.peerPublic) ? this.peerPublic.trim() : peerPk;
+      const before = this.dmContacts;
       this.dmContacts = await api.dmContactsUpsert(label, input);
+      for (const c of this.dmContacts) {
+        const old = before.find((b) => b.id === c.id)?.label.trim();
+        if (old && old !== c.label.trim()) this.renameThread(old, c.label.trim());
+      }
       this.dmContactLabel = "";
       this.error = "";
       this.showToast(t("chat.dm_contact_saved"));
@@ -1313,16 +1318,30 @@ export class ChatScreen extends LitElement {
     }
   }
 
+  private renameThread(old: string, name: string) {
+    this.outbox.moveChannel(old, name);
+    this.channelMessages[name] = (this.channelMessages[old] ?? []).map((m) => ({
+      ...m,
+      channel: name,
+      nick: m.nick === old ? name : m.nick,
+    }));
+    delete this.channelMessages[old];
+    this.channelsList = this.channelsList.map((c) => (sameChannel(c, old) ? name : c));
+    if (sameChannel(this.channel, old)) this.loadChannel(name);
+  }
+
   private async deleteContact(id: string) {
     try {
       const label = this.dmContacts.find((c) => c.id === id)?.label.trim();
       this.dmContacts = await api.dmContactsRemove(id);
       if (label) {
         // The messages went with the contact.
+        this.outbox.moveChannel(label, null);
         if (sameChannel(label, this.channel)) this.setDmMode(false);
         delete this.channelMessages[chanKey(label)];
         this.channelsList = this.channelsList.filter((c) => !sameChannel(c, label));
       }
+      this.error = "";
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
     }

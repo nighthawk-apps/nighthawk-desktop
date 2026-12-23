@@ -25,6 +25,13 @@ export class ChatOutbox {
     this.items.push({ channel, wire, attempts: 0, notBefore: 0 });
   }
 
+  /** A contact has a new name, or is gone: then nothing may go to the next one with that name. */
+  moveChannel(from: string, to: string | null) {
+    const same = (i: Waiting) => i.channel.trim().toLowerCase() === from.trim().toLowerCase();
+    if (to === null) this.items = this.items.filter((i) => !same(i));
+    else for (const item of this.items.filter(same)) item.channel = to;
+  }
+
   /**
    * Try each due line once, oldest first. A line that fails waits longer each time and
    * never holds back the others. Returns the lines given up on, with their last error.

@@ -201,6 +201,32 @@ pub fn remove(wallet_pass: &str, delivery_id: &str) -> Result<bool> {
     Ok(removed)
 }
 
+/// Drop what still waits for a contact that was removed. It must not go to whoever is saved
+/// next under that name.
+pub fn remove_contact(wallet_pass: &str, contact: &str) -> Result<()> {
+    modify_if_changed(wallet_pass, |items| {
+        let before = items.len();
+        items.retain(|i| !i.channel.trim().eq_ignore_ascii_case(contact.trim()));
+        items.len() != before
+    })?;
+    Ok(())
+}
+
+/// The contact has a new name.
+pub fn rename_contact(wallet_pass: &str, old: &str, new: &str) -> Result<()> {
+    modify_if_changed(wallet_pass, |items| {
+        let mut changed = false;
+        for item in items.iter_mut() {
+            if item.channel.trim().eq_ignore_ascii_case(old.trim()) {
+                item.channel = new.to_string();
+                changed = true;
+            }
+        }
+        changed
+    })?;
+    Ok(())
+}
+
 pub fn update(wallet_pass: &str, delivery_id: &str, f: impl FnOnce(&mut PendingDm)) -> Result<()> {
     modify_if_changed(wallet_pass, |items| {
         if let Some(item) = items.iter_mut().find(|i| i.delivery_id == delivery_id) {
@@ -278,6 +304,22 @@ mod tests {
 
         assert!(remove(pass, &id).unwrap());
         assert!(load(pass).unwrap().iter().all(|i| i.delivery_id != id));
+    }
+
+    #[test]
+    fn waiting_messages_follow_a_renamed_contact_and_go_with_a_removed_one() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let _tmp = TempOutbox::new();
+        let pass = "outbox-pass";
+        add(pass, pending("to-alice", false, 0)).unwrap();
+        let mut to_bob = pending("to-bob", false, 0);
+        to_bob.channel = "Bob".into();
+        add(pass, to_bob).unwrap();
+
+        rename_contact(pass, "Alice", "Ally").unwrap();
+        remove_contact(pass, "bob").unwrap();
+        let left: Vec<_> = load(pass).unwrap().into_iter().map(|i| i.channel).collect();
+        assert_eq!(left, ["Ally"]);
     }
 
     #[test]

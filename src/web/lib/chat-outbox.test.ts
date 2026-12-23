@@ -51,4 +51,15 @@ const always = () => true;
   assert.deepEqual(sent, ["1", "2"]);
 }
 
+// A renamed contact keeps what waits for it; a removed one takes it along.
+{
+  const box = new ChatOutbox();
+  for (const name of ["Alice", "Bob"]) box.push(name, `for ${name}`);
+  box.moveChannel("alice", "Ally");
+  box.moveChannel("Bob", null);
+  const sent: string[] = [];
+  await box.flush(async (i) => void sent.push(`${i.channel}: ${i.wire}`), () => true, 0);
+  assert.deepEqual(sent, ["Ally: for Alice"]);
+}
+
 console.log("chat-outbox.test.ts ok");

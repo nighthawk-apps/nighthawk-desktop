@@ -195,6 +195,8 @@ pub fn dm_contacts_upsert(
     {
         crate::dm_history::rename_thread(&wallet_pass, &old_label, &updated.label)
             .map_err(map_err)?;
+        crate::dm_outbox::rename_contact(&wallet_pass, &old_label, &updated.label)
+            .map_err(map_err)?;
         unregister_dm_contact(old_label);
     }
     sync_dm_contacts_to_ffi(&wallet_pass)?;
@@ -208,6 +210,7 @@ pub fn dm_contacts_remove(id: String) -> Result<Vec<crate::dm_store::DmContactSt
         crate::dm_store::remove_contact(&wallet_pass, &id).map_err(map_err)?;
     if let Some(c) = removed {
         crate::dm_history::remove_thread(&wallet_pass, &c.label).map_err(map_err)?;
+        crate::dm_outbox::remove_contact(&wallet_pass, &c.label).map_err(map_err)?;
         unregister_dm_contact(c.label);
     }
     Ok(contacts)
