@@ -290,6 +290,13 @@ export class SendFlow extends LitElement {
     }
   }
 
+  private balanceOf(tokenId: string): string {
+    const atomic = parseAtomicDecimal(
+      this.tokens.find((tok) => tok.tokenId === tokenId)?.balanceAtomic ?? "",
+    );
+    return atomic === null ? "" : ` (${formatDrkAtomic(atomic)})`;
+  }
+
   private async estimate() {
     this.error = "";
     const validated = validateFeeEstimate({
@@ -461,15 +468,14 @@ export class SendFlow extends LitElement {
           }
         }}
       >
-        <option value="">${t("token.drk_native")}</option>
-        ${this.tokens.map(
-          (tok) => html`
-            <option value=${tok.tokenId}>
-              ${this.tokenName(tok.tokenId)}
-              (${formatDrkAtomic(parseAtomicDecimal(tok.balanceAtomic) ?? 0n)})
-            </option>
-          `,
-        )}
+        <option value="">${t("token.drk_native")}${this.balanceOf(NATIVE_DRK_TOKEN_ID)}</option>
+        ${this.tokens
+          .filter((tok) => tok.tokenId !== NATIVE_DRK_TOKEN_ID)
+          .map(
+            (tok) => html`
+              <option value=${tok.tokenId}>${this.tokenName(tok.tokenId)}${this.balanceOf(tok.tokenId)}</option>
+            `,
+          )}
       </select>
       <label>${t("wallet.amount")}</label>
       <input

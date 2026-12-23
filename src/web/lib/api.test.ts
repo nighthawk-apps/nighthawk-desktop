@@ -1,5 +1,6 @@
 import {
   formatInvokeError,
+  hasNewBlock,
   prefsFeeTier,
   spendReady,
   type LightSyncState,
@@ -86,5 +87,12 @@ if (prefsFeeTier({ ...basePrefs, feeTier: "priority" }) !== "priority") {
 if (prefsFeeTier({ ...basePrefs, feeTier: "bogus" as unknown as "normal" }) !== "normal") {
   throw new Error("unknown feeTier must fall back to normal");
 }
+
+// A received token changes no DRK balance, so the new block has to reload the lists.
+const at = (scannedHeight: number, chainTip: number) => ({ scannedHeight, chainTip }) as LightSyncState;
+if (!hasNewBlock(at(86, 86), 85)) throw new Error("a new block must reload the lists");
+if (hasNewBlock(at(86, 86), 86)) throw new Error("the same block must not reload again");
+if (hasNewBlock(at(50, 86), 49)) throw new Error("no reload while the wallet catches up");
+if (hasNewBlock(at(0, 0), -1)) throw new Error("no reload before the tip is known");
 
 console.log("api.test.ts ok");

@@ -5,6 +5,7 @@ import { askConfirm } from "../lib/confirm";
 import {
   api,
   formatInvokeError,
+  hasNewBlock,
   spendReady,
   type LightSyncState,
   type MintAuthority,
@@ -53,6 +54,8 @@ export class WalletScreen extends LitElement {
   private onLocale = () => {
     this.localeTick++;
   };
+  private shownHeight = -1;
+  private reloading = false;
   private onShellSync = (e: Event) => {
     const snap = (e as CustomEvent<LightSyncState>).detail;
     if (!snap) return;
@@ -61,10 +64,12 @@ export class WalletScreen extends LitElement {
       .walletBalance()
       .then((b) => {
         const parsed = parseAtomicDecimal(b);
-        if (parsed === null || parsed === this.balance) return;
-        this.balance = parsed;
+        const changed = parsed !== null && parsed !== this.balance;
+        if (changed) this.balance = parsed;
         // The payment behind the change belongs in the list too.
-        if (this.txSeen) void this.reload();
+        if (this.txSeen && (changed || hasNewBlock(snap, this.shownHeight))) {
+          void this.reload(true);
+        }
       })
       .catch(() => {
         /* ignore transient balance poll error */
@@ -337,14 +342,18 @@ export class WalletScreen extends LitElement {
     );
   }
 
-  private async reload() {
-    this.error = "";
+  /** In the background, a message on screen stays and a failed read is tried again. */
+  private async reload(background = false) {
+    if (background && this.reloading) return;
+    if (!background) this.error = "";
+    this.reloading = true;
     try {
       this.balance = parseAtomicDecimal(await api.walletBalance()) ?? 0n;
       this.address = await api.walletAddress();
       const snap = await api.walletLightSync();
       this.applySync(snap);
       const listed = await api.walletListTxs();
+      this.shownHeight = snap.scannedHeight;
       const previous = this.txSeen;
       this.txSeen = new Set(listed.map((tx) => tx.txHash));
       if (previous) {
@@ -380,7 +389,9 @@ export class WalletScreen extends LitElement {
       this.txExtra = extras;
       this.qr = await QRCode.toDataURL(this.address, { margin: 1, width: 160 });
     } catch (e: any) {
-      this.error = formatInvokeError(e);
+      if (!background) this.error = formatInvokeError(e);
+    } finally {
+      this.reloading = false;
     }
   }
 

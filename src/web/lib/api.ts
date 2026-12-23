@@ -91,6 +91,12 @@ export interface LightSyncState {
   protoVersionMismatch: boolean;
 }
 
+/** The wallet finished a block it has not shown yet: tokens, votes and
+ *  confirmations can change without a change of the DRK balance. */
+export function hasNewBlock(snap: LightSyncState, shownHeight: number): boolean {
+  return snap.chainTip > 0 && snap.scannedHeight >= snap.chainTip && snap.scannedHeight !== shownHeight;
+}
+
 /** Spend proofs need the Money tree at the tip. Notes may appear before that.
  *  `Degraded` is a caught-up wallet whose OMR path is down; the height check
  *  still keeps send off while the cursor is behind the tip.
