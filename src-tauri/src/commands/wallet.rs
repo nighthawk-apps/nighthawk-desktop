@@ -465,10 +465,7 @@ pub(super) fn reject_until_spend_ready(w: &DarkfiWalletHandle) -> Result<(), Str
     ) {
         return Ok(());
     }
-    Err(
-        "Wallet is still scanning. Send stays off until the Money tree is caught up to the tip."
-            .into(),
-    )
+    Err("Your wallet is still catching up with the network. You can send again in a moment.".into())
 }
 
 #[tauri::command]

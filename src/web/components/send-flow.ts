@@ -32,6 +32,7 @@ import {
   validateSendSubmission,
   type SendValidationErrorCode,
 } from "../lib/transfer-validation";
+import { formatLightSyncMethod, isLightSyncLive } from "../lib/sync-label";
 import { t } from "../i18n";
 
 function sendErrorText(code: SendValidationErrorCode): string {
@@ -583,7 +584,11 @@ export class SendFlow extends LitElement {
         : null}
       ${spendReady(this.sync)
         ? null
-        : html`<p class="msg">${t("send.scanning_wait")}</p>`}
+        : html`<p class="msg">
+            ${!this.sync || isLightSyncLive(this.sync)
+              ? t("send.wait_error")
+              : formatLightSyncMethod(this.sync)}
+          </p>`}
       <div class="row">
         <button
           class="secondary"

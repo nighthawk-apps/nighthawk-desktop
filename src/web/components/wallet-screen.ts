@@ -552,7 +552,7 @@ export class WalletScreen extends LitElement {
               ? html`<div class="sub" style="margin:0">
                     ${snap.statusMessage || snap.syncTypeMessage || "—"}
                     · ${snap.omrAvailable ? t("wallet.omr_available") : t("wallet.omr_unavailable")}
-                    ${spendReady(snap) ? "" : ` · ${t("wallet.send_wait_short")}`}
+                    ${isLightSyncLive(snap) && !spendReady(snap) ? ` · ${t("send.wait_error")}` : ""}
                   </div>
                   ${snap.fallbackUserMessage
                     ? html`<div class="warn" style="margin-top:8px;margin-bottom:0">
