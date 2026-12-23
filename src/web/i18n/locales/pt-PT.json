@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Introduza primeiro a chave pública do par",
   "chat.dm_contact_saved": "Contacto MD guardado",
   "chat.no_dm_contacts": "Ainda sem contactos MD",
+  "chat.confirm_remove_contact": "Remover “{label}” e apagar todas as mensagens com este contacto?",
   "chat.copy_hint": "Clique, toque longo ou clique com o botão direito para copiar",
   "chat.copied_toast": "Mensagem copiada para a área de transferência",
   "chat.queue_file_offer": "Enfileirar oferta de ficheiro",

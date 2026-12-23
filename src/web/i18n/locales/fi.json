@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Anna ensin vertaisen julkinen avain",
   "chat.dm_contact_saved": "DM-yhteystieto tallennettu",
   "chat.no_dm_contacts": "Ei vielä DM-yhteystietoja",
+  "chat.confirm_remove_contact": "Poistetaanko ”{label}” ja kaikki viestit tämän yhteystiedon kanssa?",
   "chat.copy_hint": "Kopioi napsauttamalla, painamalla pitkään tai hiiren oikealla painikkeella",
   "chat.copied_toast": "Viesti kopioitu leikepöydälle",
   "chat.queue_file_offer": "Jonota tiedostotarjous",

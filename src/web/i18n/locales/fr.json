@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Saisissez d’abord la clé publique du pair",
   "chat.dm_contact_saved": "Contact MP enregistré",
   "chat.no_dm_contacts": "Aucun contact MP pour le moment",
+  "chat.confirm_remove_contact": "Retirer « {label} » et supprimer tous les messages avec ce contact ?",
   "chat.copy_hint": "Clic, appui long ou clic droit pour copier",
   "chat.copied_toast": "Message copié dans le presse-papiers",
   "chat.queue_file_offer": "Mettre l’offre de fichier en file",

@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Enter peer public key first",
   "chat.dm_contact_saved": "DM contact saved",
   "chat.no_dm_contacts": "No DM contacts yet",
+  "chat.confirm_remove_contact": "Remove “{label}” and delete all messages with this contact?",
   "chat.copy_hint": "Click, long press, or right-click to copy",
   "chat.copied_toast": "Message copied to clipboard",
   "chat.queue_file_offer": "Queue file offer",

@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "आधी पीअर सार्वजनिक की टाका",
   "chat.dm_contact_saved": "DM संपर्क जतन झाला",
   "chat.no_dm_contacts": "अजून DM संपर्क नाहीत",
+  "chat.confirm_remove_contact": "“{label}” काढून या संपर्कासोबतचे सर्व संदेश हटवायचे?",
   "chat.copy_hint": "कॉपी करण्यासाठी क्लिक, लांब दाब किंवा राइट-क्लिक करा",
   "chat.copied_toast": "संदेश क्लिपबोर्डवर कॉपी केला",
   "chat.queue_file_offer": "फाइल ऑफर रांगेत ठेवा",

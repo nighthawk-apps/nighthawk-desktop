@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "กรอกคีย์สาธารณะของเพียร์ก่อน",
   "chat.dm_contact_saved": "บันทึกผู้ติดต่อ DM แล้ว",
   "chat.no_dm_contacts": "ยังไม่มีผู้ติดต่อ DM",
+  "chat.confirm_remove_contact": "นำ “{label}” ออกและลบข้อความทั้งหมดกับผู้ติดต่อนี้หรือไม่",
   "chat.copy_hint": "คลิก กดค้าง หรือคลิกขวาเพื่อคัดลอก",
   "chat.copied_toast": "คัดลอกข้อความไปยังคลิปบอร์ดแล้ว",
   "chat.queue_file_offer": "เข้าคิวข้อเสนอไฟล์",

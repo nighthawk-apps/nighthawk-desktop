@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Skriv inn motpartens offentlige nøkkel først",
   "chat.dm_contact_saved": "DM-kontakt lagret",
   "chat.no_dm_contacts": "Ingen DM-kontakter ennå",
+  "chat.confirm_remove_contact": "Fjerne «{label}» og slette alle meldinger med denne kontakten?",
   "chat.copy_hint": "Klikk, langt trykk eller høyreklikk for å kopiere",
   "chat.copied_toast": "Melding kopiert til utklippstavlen",
   "chat.queue_file_offer": "Sett filtilbud i kø",

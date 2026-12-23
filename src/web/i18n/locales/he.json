@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "תחילה הזן מפתח ציבורי של עמית",
   "chat.dm_contact_saved": "איש קשר להודעות ישירות נשמר",
   "chat.no_dm_contacts": "אין עדיין אנשי קשר להודעות ישירות",
+  "chat.confirm_remove_contact": "להסיר את ”{label}“ ולמחוק את כל ההודעות עם איש הקשר הזה?",
   "chat.copy_hint": "לחיצה, לחיצה ארוכה או קליק ימני להעתקה",
   "chat.copied_toast": "ההודעה הועתקה ללוח",
   "chat.queue_file_offer": "הוסף הצעת קובץ לתור",

@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Voer eerst de publieke peersleutel in",
   "chat.dm_contact_saved": "DM-contact opgeslagen",
   "chat.no_dm_contacts": "Nog geen DM-contacten",
+  "chat.confirm_remove_contact": "“{label}” verwijderen en alle berichten met dit contact wissen?",
   "chat.copy_hint": "Klik, lang indrukken of rechtsklikken om te kopiëren",
   "chat.copied_toast": "Bericht gekopieerd naar het klembord",
   "chat.queue_file_offer": "Bestandsaanbod in wachtrij zetten",

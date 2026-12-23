@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "আগে পিয়ারের পাবলিক কী লিখুন",
   "chat.dm_contact_saved": "DM পরিচিতি সংরক্ষিত",
   "chat.no_dm_contacts": "এখনও কোনো DM পরিচিতি নেই",
+  "chat.confirm_remove_contact": "“{label}” সরিয়ে এই পরিচিতির সঙ্গে সব বার্তা মুছে ফেলবেন?",
   "chat.copy_hint": "কপি করতে ক্লিক, দীর্ঘ চাপ বা রাইট-ক্লিক করুন",
   "chat.copied_toast": "বার্তা ক্লিপবোর্ডে কপি হয়েছে",
   "chat.queue_file_offer": "ফাইল অফার সারিতে রাখুন",

@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "ਪਹਿਲਾਂ ਪੀਅਰ ਪਬਲਿਕ ਕੁੰਜੀ ਦਾਖਲ ਕਰੋ",
   "chat.dm_contact_saved": "DM ਸੰਪਰਕ ਸੰਭਾਲਿਆ ਗਿਆ",
   "chat.no_dm_contacts": "ਅਜੇ ਕੋਈ DM ਸੰਪਰਕ ਨਹੀਂ",
+  "chat.confirm_remove_contact": "“{label}” ਨੂੰ ਹਟਾ ਕੇ ਇਸ ਸੰਪਰਕ ਨਾਲ ਸਾਰੇ ਸੁਨੇਹੇ ਮਿਟਾਉਣੇ ਹਨ?",
   "chat.copy_hint": "ਕਾਪੀ ਕਰਨ ਲਈ ਕਲਿੱਕ, ਲੰਮਾ ਦਬਾਓ ਜਾਂ ਸੱਜਾ-ਕਲਿੱਕ ਕਰੋ",
   "chat.copied_toast": "ਸੁਨੇਹਾ ਕਲਿੱਪਬੋਰਡ ’ਤੇ ਕਾਪੀ ਹੋ ਗਿਆ",
   "chat.queue_file_offer": "ਫ਼ਾਈਲ ਆਫ਼ਰ ਕਤਾਰ ਵਿੱਚ ਪਾਓ",

@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "請先輸入對方公鑰",
   "chat.dm_contact_saved": "私訊聯絡人已儲存",
   "chat.no_dm_contacts": "尚無私訊聯絡人",
+  "chat.confirm_remove_contact": "移除「{label}」並刪除與此聯絡人的所有訊息？",
   "chat.copy_hint": "點一下、長按或按右鍵即可複製",
   "chat.copied_toast": "訊息已複製到剪貼簿",
   "chat.queue_file_offer": "將檔案提供排入佇列",

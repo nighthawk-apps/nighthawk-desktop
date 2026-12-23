@@ -1347,8 +1347,10 @@ export class ChatScreen extends LitElement {
   }
 
   private async deleteContact(id: string) {
+    const label = this.dmContacts.find((c) => c.id === id)?.label.trim();
+    const message = t("chat.confirm_remove_contact", { label: label || id });
+    if (!(await askConfirm({ message, action: t("common.remove"), danger: true }))) return;
     try {
-      const label = this.dmContacts.find((c) => c.id === id)?.label.trim();
       this.dmContacts = await api.dmContactsRemove(id);
       if (label) {
         // The messages went with the contact.

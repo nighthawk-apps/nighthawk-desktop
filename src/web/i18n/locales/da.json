@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Indtast offentlig peer-nøgle først",
   "chat.dm_contact_saved": "DM-kontakt gemt",
   "chat.no_dm_contacts": "Ingen DM-kontakter endnu",
+  "chat.confirm_remove_contact": "Fjern “{label}” og slet alle beskeder med denne kontakt?",
   "chat.copy_hint": "Klik, langt tryk eller højreklik for at kopiere",
   "chat.copied_toast": "Besked kopieret til udklipsholderen",
   "chat.queue_file_offer": "Læg filtilbud i kø",

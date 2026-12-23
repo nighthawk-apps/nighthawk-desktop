@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Zuerst den öffentlichen Peer-Schlüssel eingeben",
   "chat.dm_contact_saved": "DM-Kontakt gespeichert",
   "chat.no_dm_contacts": "Noch keine DM-Kontakte",
+  "chat.confirm_remove_contact": "„{label}“ entfernen und alle Nachrichten mit diesem Kontakt löschen?",
   "chat.copy_hint": "Zum Kopieren klicken, lange drücken oder rechtsklicken",
   "chat.copied_toast": "Nachricht in die Zwischenablage kopiert",
   "chat.queue_file_offer": "Dateiangebot einreihen",

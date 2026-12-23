@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "먼저 피어 공개 키를 입력하세요",
   "chat.dm_contact_saved": "DM 연락처를 저장했습니다",
   "chat.no_dm_contacts": "아직 DM 연락처가 없습니다",
+  "chat.confirm_remove_contact": "“{label}”을(를) 제거하고 이 연락처와의 메시지를 모두 삭제할까요?",
   "chat.copy_hint": "클릭, 길게 누르기 또는 오른쪽 클릭으로 복사",
   "chat.copied_toast": "메시지를 클립보드에 복사했습니다",
   "chat.queue_file_offer": "파일 제안 대기열에 넣기",

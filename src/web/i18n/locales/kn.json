@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "ಮೊದಲು ಪೀರ್ ಸಾರ್ವಜನಿಕ ಕೀ ನಮೂದಿಸಿ",
   "chat.dm_contact_saved": "DM ಸಂಪರ್ಕ ಉಳಿಸಲಾಗಿದೆ",
   "chat.no_dm_contacts": "ಇನ್ನೂ DM ಸಂಪರ್ಕಗಳಿಲ್ಲ",
+  "chat.confirm_remove_contact": "“{label}” ಅನ್ನು ತೆಗೆದು ಈ ಸಂಪರ್ಕದ ಎಲ್ಲಾ ಸಂದೇಶಗಳನ್ನು ಅಳಿಸುವುದೇ?",
   "chat.copy_hint": "ನಕಲಿಸಲು ಕ್ಲಿಕ್, ದೀರ್ಘವಾಗಿ ಒತ್ತಿ ಅಥವಾ ಬಲ ಕ್ಲಿಕ್ ಮಾಡಿ",
   "chat.copied_toast": "ಸಂದೇಶವನ್ನು ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ನಕಲಿಸಲಾಗಿದೆ",
   "chat.queue_file_offer": "ಫೈಲ್ ಆಫರ್ ಸರದಿಗೆ ಸೇರಿಸಿ",

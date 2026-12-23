@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Masukkan kunci publik peer terlebih dahulu",
   "chat.dm_contact_saved": "Kontak DM disimpan",
   "chat.no_dm_contacts": "Belum ada kontak DM",
+  "chat.confirm_remove_contact": "Hapus “{label}” beserta semua pesan dengan kontak ini?",
   "chat.copy_hint": "Klik, tekan lama, atau klik kanan untuk menyalin",
   "chat.copied_toast": "Pesan disalin ke papan klip",
   "chat.queue_file_offer": "Antrekan tawaran berkas",

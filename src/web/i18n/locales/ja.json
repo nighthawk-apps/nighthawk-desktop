@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "先に相手の公開鍵を入力してください",
   "chat.dm_contact_saved": "DM の連絡先を保存しました",
   "chat.no_dm_contacts": "DM の連絡先はまだありません",
+  "chat.confirm_remove_contact": "「{label}」を削除し、この連絡先とのメッセージをすべて消去しますか？",
   "chat.copy_hint": "クリック、長押し、または右クリックでコピー",
   "chat.copied_toast": "メッセージをクリップボードにコピーしました",
   "chat.queue_file_offer": "ファイルオファーをキューに入れる",

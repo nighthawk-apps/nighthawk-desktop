@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "पहले पीयर की सार्वजनिक कुंजी दर्ज करें",
   "chat.dm_contact_saved": "DM संपर्क सहेजा गया",
   "chat.no_dm_contacts": "अभी कोई DM संपर्क नहीं",
+  "chat.confirm_remove_contact": "“{label}” को हटाएँ और इस संपर्क के साथ के सभी संदेश मिटाएँ?",
   "chat.copy_hint": "कॉपी करने के लिए क्लिक करें, देर तक दबाएँ, या राइट-क्लिक करें",
   "chat.copied_toast": "संदेश क्लिपबोर्ड पर कॉपी हुआ",
   "chat.queue_file_offer": "फ़ाइल ऑफ़र कतार में डालें",

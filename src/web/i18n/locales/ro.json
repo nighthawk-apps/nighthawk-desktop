@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Introdu mai întâi cheia publică a peer-ului",
   "chat.dm_contact_saved": "Contact DM salvat",
   "chat.no_dm_contacts": "Încă nu ai contacte DM",
+  "chat.confirm_remove_contact": "Elimini „{label}” și ștergi toate mesajele cu acest contact?",
   "chat.copy_hint": "Clic, apăsare lungă sau clic dreapta pentru a copia",
   "chat.copied_toast": "Mesaj copiat în clipboard",
   "chat.queue_file_offer": "Pune oferta de fișier în coadă",

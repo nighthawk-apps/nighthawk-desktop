@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Nejprve zadejte veřejný klíč peeru",
   "chat.dm_contact_saved": "Kontakt DM uložen",
   "chat.no_dm_contacts": "Zatím žádné kontakty DM",
+  "chat.confirm_remove_contact": "Odebrat „{label}“ a smazat všechny zprávy s tímto kontaktem?",
   "chat.copy_hint": "Kliknutím, dlouhým stiskem nebo pravým tlačítkem zkopírujete",
   "chat.copied_toast": "Zpráva je zkopírovaná do schránky",
   "chat.queue_file_offer": "Zařadit nabídku souboru",

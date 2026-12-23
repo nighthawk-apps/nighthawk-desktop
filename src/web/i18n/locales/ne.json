@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "पहिले पियरको सार्वजनिक साँचो हाल्नुहोस्",
   "chat.dm_contact_saved": "DM सम्पर्क सुरक्षित भयो",
   "chat.no_dm_contacts": "अहिलेसम्म DM सम्पर्क छैन",
+  "chat.confirm_remove_contact": "“{label}” हटाएर यस सम्पर्कसँगका सबै सन्देश मेटाउने?",
   "chat.copy_hint": "कपी गर्न क्लिक गर्नुहोस्, केही बेर थिच्नुहोस् वा दायाँ-क्लिक गर्नुहोस्",
   "chat.copied_toast": "सन्देश क्लिपबोर्डमा कपी भयो",
   "chat.queue_file_offer": "फाइल अफर लाममा राख्नुहोस्",

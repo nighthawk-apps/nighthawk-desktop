@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "پہلے پیئر کی عوامی کلید درج کریں",
   "chat.dm_contact_saved": "DM رابطہ محفوظ ہو گیا",
   "chat.no_dm_contacts": "ابھی کوئی DM رابطہ نہیں",
+  "chat.confirm_remove_contact": "”{label}“ کو ہٹا کر اس رابطے کے ساتھ تمام پیغامات حذف کریں؟",
   "chat.copy_hint": "کاپی کرنے کے لیے کلک کریں، دیر تک دبائیں، یا دایاں کلک کریں",
   "chat.copied_toast": "پیغام کلپ بورڈ پر کاپی ہو گیا",
   "chat.queue_file_offer": "فائل آفر قطار میں لگائیں",

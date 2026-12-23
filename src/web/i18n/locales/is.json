@@ -237,6 +237,7 @@
   "chat.enter_peer_key": "Sláðu fyrst inn opinberan lykil jafningja",
   "chat.dm_contact_saved": "DM-tengiliður vistaður",
   "chat.no_dm_contacts": "Engir DM-tengiliðir enn",
+  "chat.confirm_remove_contact": "Fjarlægja „{label}“ og eyða öllum skilaboðum við þennan tengilið?",
   "chat.copy_hint": "Smelltu, haltu inni eða hægrismelltu til að afrita",
   "chat.copied_toast": "Skilaboð afrituð á klippiborð",
   "chat.queue_file_offer": "Setja skráartilboð í biðröð",
