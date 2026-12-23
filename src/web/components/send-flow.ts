@@ -188,9 +188,13 @@ export class SendFlow extends LitElement {
     window.addEventListener("nighthawk-sync-updated", this.onShellSync);
     try {
       this.tokens = await api.listTokenBalances();
-      this.book = await api.addressBookList();
     } catch {
       /* wallet may still be settling */
+    }
+    try {
+      this.book = await api.addressBookList();
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
     }
   }
 
