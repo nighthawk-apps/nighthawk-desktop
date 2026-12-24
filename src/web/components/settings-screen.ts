@@ -2,6 +2,7 @@ import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { getVersion } from "@tauri-apps/api/app";
 import { askConfirm } from "../lib/confirm";
+import { SEEN_FAILED_SENDS_KEY } from "../lib/failed-sends";
 import {
   api,
   formatInvokeError,
@@ -334,6 +335,7 @@ export class SettingsScreen extends LitElement {
       try {
         localStorage.removeItem("nighthawk-fud-queue");
         localStorage.removeItem(DELIVERED_IDS_KEY);
+        localStorage.removeItem(SEEN_FAILED_SENDS_KEY);
         // Holds a payment request that was opened from chat.
         sessionStorage.clear();
       } catch {

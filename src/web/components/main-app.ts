@@ -1,6 +1,8 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { api, formatInvokeError } from "../lib/api";
+import { api, formatInvokeError, hasNewBlock, type LightSyncState } from "../lib/api";
+import { showNotice } from "../lib/confirm";
+import { loadSeenFailedSends, nextFailedSend, saveSeenFailedSends } from "../lib/failed-sends";
 import { formatLightSyncBanner } from "../lib/sync-label";
 import {
   DEFAULT_SHELL,
@@ -45,6 +47,9 @@ export class MainApp extends LitElement {
   @state() private screensReady = false;
   @state() private localeTick = 0;
   private syncTimer?: number;
+  private tellingFailedSends = false;
+  /** Height of the last look for failed sends. */
+  private failedSendsHeight = -1;
   private unbindShell?: () => void;
   private onLocale = () => {
     this.localeTick++;
@@ -205,8 +210,31 @@ export class MainApp extends LitElement {
       const snap = await api.walletLightSync();
       this.sync = formatLightSyncBanner(snap);
       window.dispatchEvent(new CustomEvent("nighthawk-sync-updated", { detail: snap }));
+      await this.tellFailedSends(snap);
     } catch {
       /* ignore transient background sync poll errors */
+    }
+  }
+
+  /** A payment can fail long after it was sent, on any tab: say so once, in a dialog. */
+  private async tellFailedSends(snap: LightSyncState) {
+    if (this.tellingFailedSends || !hasNewBlock(snap, this.failedSendsHeight)) return;
+    this.tellingFailedSends = true;
+    try {
+      const txs = await api.walletListTxs();
+      this.failedSendsHeight = snap.scannedHeight;
+      const seen = loadSeenFailedSends();
+      for (let tx = nextFailedSend(txs, seen); tx; tx = nextFailedSend(txs, seen)) {
+        const recipient = await api.transactionRecipient(tx.txHash).catch(() => null);
+        const to = recipient ? `\n\n${t("wallet.to_prefix")} ${recipient}` : "";
+        // A vote or another DAO transaction is no payment.
+        const title = tx.summary.includes("Transfer") ? t("chat.payment_failed") : t("dao.failed_title");
+        await showNotice(title, t("dao.failed_hint") + to);
+        seen.add(tx.txHash);
+        saveSeenFailedSends(seen);
+      }
+    } finally {
+      this.tellingFailedSends = false;
     }
   }
 

@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state, property } from "lit/decorators.js";
 import jsQR from "jsqr";
-import { askConfirm } from "../lib/confirm";
+import { askConfirm, showNotice } from "../lib/confirm";
 import {
   api,
   formatInvokeError,
@@ -428,6 +428,7 @@ export class SendFlow extends LitElement {
       } catch (e: unknown) {
         this.error = formatInvokeError(e);
         this.emitChatReceipt("failed", dest);
+        await showNotice(t("chat.payment_failed"), this.error);
       }
     } finally {
       this.busy = false;

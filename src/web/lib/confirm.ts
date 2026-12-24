@@ -8,13 +8,20 @@ export interface ConfirmRequest {
   danger?: boolean;
 }
 
+interface DialogButton {
+  label: string;
+  className: string;
+  /** What the dialog answers when this button closes it. */
+  value: string;
+}
+
 /**
- * Ask before an action. True only when the person presses the action button.
+ * Show a dialog and wait until it is closed. The first button gets the focus.
  *
- * Do not use `window.confirm`: the macOS web view has no JavaScript dialogs, so
- * there it answers "no" at once without showing anything.
+ * Do not use `window.confirm` or `window.alert`: the macOS web view has no
+ * JavaScript dialogs, so there they return at once without showing anything.
  */
-export function askConfirm({ message, action, danger = false }: ConfirmRequest): Promise<boolean> {
+function openDialog(message: string, buttons: DialogButton[]): Promise<string> {
   const dialog = document.createElement("dialog");
   dialog.className = "nh-confirm";
   const text = document.createElement("p");
@@ -22,28 +29,40 @@ export function askConfirm({ message, action, danger = false }: ConfirmRequest):
   text.textContent = message;
   dialog.setAttribute("role", "alertdialog");
   dialog.setAttribute("aria-labelledby", text.id);
-  const cancel = document.createElement("button");
-  cancel.className = "cancel";
-  cancel.textContent = t("common.cancel");
-  const go = document.createElement("button");
-  go.className = danger ? "go danger" : "go";
-  go.textContent = action;
-  const buttons = document.createElement("div");
-  buttons.append(cancel, go);
-  dialog.append(text, buttons);
+  const row = document.createElement("div");
+  for (const { label, className, value } of buttons) {
+    const button = document.createElement("button");
+    button.className = className;
+    button.textContent = label;
+    button.addEventListener("click", () => dialog.close(value));
+    row.append(button);
+  }
+  dialog.append(text, row);
 
   return new Promise((resolve) => {
     // Escape closes the dialog too, and leaves the empty return value.
     dialog.addEventListener("close", () => {
       dialog.remove();
-      resolve(dialog.returnValue === "yes");
+      resolve(dialog.returnValue);
     });
     // The key that closes the dialog must not also close what is behind it.
     dialog.addEventListener("keydown", (e) => e.stopPropagation());
-    cancel.addEventListener("click", () => dialog.close(""));
-    go.addEventListener("click", () => dialog.close("yes"));
     document.body.append(dialog);
     dialog.showModal();
-    cancel.focus();
+    row.querySelector("button")?.focus();
   });
+}
+
+/** Ask before an action. True only when the person presses the action button. */
+export async function askConfirm({ message, action, danger = false }: ConfirmRequest): Promise<boolean> {
+  const answer = await openDialog(message, [
+    { label: t("common.cancel"), className: "cancel", value: "" },
+    { label: action, className: danger ? "go danger" : "go", value: "yes" },
+  ]);
+  return answer === "yes";
+}
+
+/** Tell the person something they must not miss. Resolves once it is closed. */
+export async function showNotice(title: string, message: string): Promise<void> {
+  await openDialog(`${title}\n\n${message}`, [{ label: t("common.close"), className: "go", value: "" }]);
 }

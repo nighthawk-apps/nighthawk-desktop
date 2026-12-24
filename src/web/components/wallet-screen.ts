@@ -2,6 +2,7 @@ import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import QRCode from "qrcode";
 import { askConfirm } from "../lib/confirm";
+import { isFailedSend } from "../lib/failed-sends";
 import {
   api,
   formatInvokeError,
@@ -742,7 +743,7 @@ export class WalletScreen extends LitElement {
                     : html`<span class="tx-net">${formatNetDrk(tx.netAtomic)}</span>`}
                 </div>
                 <div class="sub">
-                  ${[formatTxTime(tx.timestamp, getLocale()), tx.height >= 0 ? `h${tx.height}` : "", tx.status]
+                  ${[formatTxTime(tx.timestamp, getLocale()), tx.height >= 0 ? `h${tx.height}` : "", isFailedSend(tx) ? t("chat.phase_failed") : tx.status]
                     .filter(Boolean)
                     .join(" · ")}
                 </div>
