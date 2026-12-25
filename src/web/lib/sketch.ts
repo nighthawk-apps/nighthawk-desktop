@@ -113,10 +113,11 @@ function rules(theme: string, s: Stick): string {
   const body = Object.entries(vars)
     .map(([name, value]) => `${name}: ${value};`)
     .join("\n");
-  return `:root[data-theme="${theme}"] {\n${body}\n}`;
+  // A system that asks for more contrast gets the plain lines of `theme.css`.
+  return `@media not (prefers-contrast: more) {\n:root[data-theme="${theme}"] {\n${body}\n}\n}`;
 }
 
-export const sketchCss = [
+const sketchCss = [
   rules("cyberpunk", {
     frameEdge: chalkFrameEdge,
     frameAccent: chalkFrameAccent,

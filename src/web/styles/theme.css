@@ -313,6 +313,15 @@
   --color-flow-omr: #5236C4;
 }
 
+/* More contrast: the drawn lines are off (`lib/sketch.ts`), so the plain ones get darker. */
+@media (prefers-contrast: more) {
+  [data-theme="cyberpunk"],
+  [data-theme="paper"] {
+    --color-steel-border: var(--color-text-muted);
+    --color-steel-border-muted: var(--color-text-muted);
+  }
+}
+
 /* Pro: indigo surfaces for long sessions, with the Nighthawk cyan accent.
    Distinct from cyberpunk and from a Cardano palette. */
 [data-theme="pro"] {

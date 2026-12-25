@@ -37,3 +37,24 @@
 ```
 
 A new variable needs a value under `:root` and in every theme where that value does not fit.
+
+## Chalk and pencil
+
+Cyberpunk and Paper are drawn: chalk on a blackboard and colored pencil on paper. `src/web/lib/sketch.ts` holds the pictures from `src/web/assets/sketch/` and sets these variables. In the other themes they keep the plain value from `:root`, so a component reads the variable and never asks for the theme.
+
+| Variable | Goes in | Use |
+|---|---|---|
+| `--frame`, `--frame-card` | `border-image` | Fields and quiet buttons (8px corners), cards (12px) |
+| `--frame-accent`, `--frame-chat`, `--frame-danger` | `border-image` | The main button, a focused or picked item, the chat room, an error |
+| `--frame-border` | `border` | The side of a filled button, which has no border in the plain themes |
+| `--fill-accent`, `--fill-chat`, `--fill-hatch` | `background` | The main button, the chat room, the wallet's three actions |
+| `--rule-top`, `--rule-bottom`, `--rule-side` | `border-image` | Dividers |
+| `--mark`, `--mark-side`, `--mark-below` | `background`, `border-image` | The open tab |
+| `--art-*` | `background` | The opening, payments and an empty chat |
+
+`border` resets `border-image`, so write `border-image` after it.
+
+- Amounts, addresses, recovery words, QR codes and errors stay on a flat ground, without grain or drawings.
+- A fill is opaque: a flat deeper shade lies under the grain, so a label never lands on a hole.
+- `src/web/lib/theme-contrast.test.ts` fails when a text color drops below 4.5:1.
+- With `prefers-contrast: more` the drawings are off. With `prefers-reduced-motion` lines appear already drawn.
