@@ -39,9 +39,14 @@ export class RequestFlow extends LitElement {
       padding: 10px 12px;
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-charcoal-deep);
       color: var(--color-text-header);
       font-family: inherit;
+    }
+    input:focus,
+    textarea:focus {
+      border-image: var(--frame-accent);
     }
     img {
       width: 180px;

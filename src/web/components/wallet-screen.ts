@@ -111,6 +111,7 @@ export class WalletScreen extends LitElement {
       padding: 12px 14px;
       margin-bottom: 16px;
       font-size: var(--font-size-sm);
+      border-image: var(--frame-card);
     }
     .sync-row {
       display: flex;
@@ -135,6 +136,7 @@ export class WalletScreen extends LitElement {
       border-radius: var(--border-radius-lg);
       padding: 16px;
       margin-bottom: 16px;
+      border-image: var(--frame-card);
     }
     .addr {
       word-break: break-all;
@@ -267,6 +269,7 @@ export class WalletScreen extends LitElement {
       border-radius: var(--border-radius-md);
       background: var(--color-elevated);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
     }
     .inline-form label {
       display: block;
@@ -284,6 +287,10 @@ export class WalletScreen extends LitElement {
       background: var(--color-charcoal-deep);
       color: var(--color-text-header);
       font-family: inherit;
+      border-image: var(--frame);
+    }
+    .inline-form input:focus {
+      border-image: var(--frame-accent);
     }
     .ok {
       color: var(--color-accent-muted);

@@ -43,6 +43,7 @@ export class MineScreen extends LitElement {
       border-radius: var(--border-radius-lg);
       padding: 16px;
       margin-bottom: 12px;
+      border-image: var(--frame-card);
     }
     label {
       display: block;
@@ -52,6 +53,7 @@ export class MineScreen extends LitElement {
     }
     input[type="range"] {
       width: 100%;
+      accent-color: var(--control-accent);
     }
     .addr {
       word-break: break-all;

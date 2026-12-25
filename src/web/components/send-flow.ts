@@ -100,9 +100,15 @@ export class SendFlow extends LitElement {
       padding: 12px;
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-elevated);
       color: var(--color-text-header);
       font-family: inherit;
+    }
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-image: var(--frame-accent);
     }
     .row {
       display: flex;

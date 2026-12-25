@@ -23,6 +23,7 @@ export class ReceiveFlow extends LitElement {
       border: 1px solid var(--color-steel-border-muted);
       border-radius: var(--border-radius-lg);
       padding: 16px;
+      border-image: var(--frame-card);
     }
     .addr {
       word-break: break-all;
@@ -84,10 +85,12 @@ export class ReceiveFlow extends LitElement {
       background: var(--color-elevated);
       color: var(--color-text-body);
       border: 1px solid var(--color-steel-border-muted);
+      border-image: var(--frame);
     }
     .saved-item.selected {
       border-color: var(--color-accent);
       color: var(--color-accent-muted);
+      border-image: var(--frame-accent);
     }
   `;
 

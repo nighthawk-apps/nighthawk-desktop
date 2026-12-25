@@ -80,6 +80,7 @@ export class SettingsScreen extends LitElement {
       border-radius: var(--border-radius-lg);
       padding: 16px;
       margin-bottom: 12px;
+      border-image: var(--frame-card);
     }
     h2.screen-title {
       margin: 0 0 16px;
@@ -124,9 +125,15 @@ export class SettingsScreen extends LitElement {
       padding: 10px;
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-elevated);
       color: var(--color-text-header);
       font-family: inherit;
+      accent-color: var(--control-accent);
+    }
+    input:focus,
+    select:focus {
+      border-image: var(--frame-accent);
     }
     button {
       margin-top: 12px;
@@ -192,9 +199,11 @@ export class SettingsScreen extends LitElement {
       border-radius: var(--border-radius-md);
       background: var(--color-elevated);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
     }
     .wallet-item.active {
       border-color: var(--color-accent);
+      border-image: var(--frame-accent);
     }
     .wallet-item-actions {
       display: flex;

@@ -152,6 +152,7 @@
   --frame: none;
   --frame-card: none;
   --frame-accent: none;
+  --frame-accent-card: none;
   --frame-chat: none;
   --frame-danger: none;
   --frame-border: none;
@@ -162,10 +163,12 @@
   --rule-top: none;
   --rule-bottom: none;
   --rule-side: none;
+  --rule-both: none;
   --mark: var(--color-accent);
   --mark-side: var(--color-accent);
   --mark-below: none;
   --mark-width: 4px;
+  --control-accent: auto;
   --pane-shadow: -20px 0 80px rgba(0, 0, 0, 0.45);
   --chrome-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
@@ -365,6 +368,7 @@
 /* Cyberpunk: neon chalk on a blackboard. The board itself is `--shell-wallpaper`
    from `lib/sketch.ts`; panels are solid, so text never sits on a drawing. */
 [data-theme="cyberpunk"] {
+  color-scheme: dark;
   --color-moonlit: #0B0D12;
   --color-charcoal-deep: #10141B;
   --color-charcoal-raised: #141922;
@@ -449,6 +453,9 @@ body {
 [data-theme="cyberpunk"],
 [data-theme="paper"] {
   --mark-width: 6px;
+  --control-accent: var(--color-accent);
+  --step-done: "✓";
+  --flow-shape: dab;
   --pane-shadow: none;
   --chrome-shadow: none;
 }
@@ -557,6 +564,7 @@ dialog.nh-confirm {
   background: var(--color-charcoal-raised);
   color: var(--color-text-header);
   border: 1px solid var(--color-steel-border);
+  border-image: var(--frame-card);
   border-radius: var(--border-radius-lg);
   font-family: var(--font-family-base);
 }

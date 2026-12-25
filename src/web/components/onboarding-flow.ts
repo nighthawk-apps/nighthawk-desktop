@@ -79,6 +79,7 @@ export class OnboardingFlow extends LitElement {
       border: 1px solid var(--color-steel-border);
       border-radius: var(--border-radius-xl);
       padding: 28px;
+      border-image: var(--frame-card);
     }
     h1 {
       font-size: var(--font-size-2xl);
@@ -102,9 +103,15 @@ export class OnboardingFlow extends LitElement {
       font-size: var(--font-size-md);
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-elevated);
       color: var(--color-text-header);
       padding: 12px 14px;
+    }
+    select:focus,
+    input:focus,
+    textarea:focus {
+      border-image: var(--frame-accent);
     }
     button.primary {
       background: var(--fill-accent);

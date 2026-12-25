@@ -29,6 +29,17 @@ const LABEL_ALPHA = 0.6;
 const UP_COLOR: [string, string] = ["--color-flow-network", "#5ce1ff"];
 const DOWN_COLOR: [string, string] = ["--color-flow-decrypt", "#c94bb8"];
 
+/** One cell of the timeline: a dot, or in a drawn theme a short dab with a slight tilt of its own. */
+function traceCell(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, seed: number | null) {
+  ctx.beginPath();
+  if (seed === null) {
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    return;
+  }
+  const noise = (Math.imul(seed ^ (seed >>> 5), 0x9e3779b1) >>> 24) / 255 - 0.5;
+  ctx.ellipse(x, y, radius * 1.55, radius * 0.78, -0.12 + noise * 0.3, 0, Math.PI * 2);
+}
+
 /** `2 KB/s`-style rate. */
 export function formatRate(bytesPerSecond: number): string {
   if (bytesPerSecond >= 1024 * 1024) return `${(bytesPerSecond / (1024 * 1024)).toFixed(1)} MB/s`;
@@ -48,6 +59,8 @@ export function formatRate(bytesPerSecond: number): string {
  * frame until `scannedHeight` actually moves (see `FlowStreamSampler`); it is
  * never filled, so it cannot be mistaken for work. `showRates` draws the header
  * rates; chat turns it off because its progress is not bytes.
+ *
+ * `--flow-shape: dab` (the chalk and pencil themes) draws short dabs in place of dots.
  */
 @customElement("flow-sync-wave")
 export class FlowSyncWave extends LitElement {
@@ -265,6 +278,7 @@ export class FlowSyncWave extends LitElement {
     const cs = getComputedStyle(this);
     const up = this.colorFrom(cs, ...UP_COLOR);
     const down = this.colorFrom(cs, ...DOWN_COLOR);
+    const dabs = cs.getPropertyValue("--flow-shape").trim() === "dab";
     const mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
     // Header rates: network left, sync work right.
@@ -333,14 +347,19 @@ export class FlowSyncWave extends LitElement {
           [down, r < downDots && flight === null, midY + dy],
         ];
         for (const [color, filled, y] of halves) {
-          ctx.beginPath();
-          ctx.arc(x, y, filled && newest ? radius * 1.15 : radius, 0, Math.PI * 2);
+          // The tilt belongs to the column, so a dab keeps its shape while it glides left.
+          const seed = dabs ? (this.sampler.advances - age) * 16 + r * 2 + (y > midY ? 1 : 0) : null;
+          traceCell(ctx, x, y, filled && newest ? radius * 1.15 : radius, seed);
           if (filled) {
             ctx.globalAlpha = newest ? 1 : OLD_ALPHA;
             ctx.fillStyle = color;
             ctx.fill();
           } else if (r === 0 && scanned > 0) {
             ctx.globalAlpha = scanned;
+            ctx.fillStyle = color;
+            ctx.fill();
+          } else if (dabs) {
+            ctx.globalAlpha = EMPTY_ALPHA * 0.6;
             ctx.fillStyle = color;
             ctx.fill();
           } else {

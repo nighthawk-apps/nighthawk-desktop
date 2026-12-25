@@ -770,6 +770,7 @@ export class DaoTxFlow extends LitElement {
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
+      border-image: var(--frame-card);
     }
     .top {
       display: flex;
@@ -804,10 +805,15 @@ export class DaoTxFlow extends LitElement {
       padding: 10px 12px;
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-elevated);
       color: var(--color-text-header);
       font-family: inherit;
       font-size: var(--font-size-sm);
+    }
+    input:focus,
+    select:focus {
+      border-image: var(--frame-accent);
     }
     input:focus-visible,
     select:focus-visible,
@@ -817,10 +823,12 @@ export class DaoTxFlow extends LitElement {
     }
     input.invalid {
       border-color: var(--color-dangerous);
+      border-image: var(--frame-danger);
     }
     input[type="range"] {
       padding: 0;
       border: none;
+      border-image: none;
       background: transparent;
       accent-color: var(--color-accent);
     }
@@ -912,6 +920,7 @@ export class DaoTxFlow extends LitElement {
       padding: 12px 0;
       border-top: 1px solid var(--color-steel-border-muted);
       border-bottom: 1px solid var(--color-steel-border-muted);
+      border-image: var(--rule-both);
       font-size: var(--font-size-sm);
     }
     dt {

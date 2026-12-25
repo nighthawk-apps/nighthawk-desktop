@@ -188,7 +188,7 @@ export const daoArtStyles = css`
   .bar .yes {
     border-start-start-radius: 999px;
     border-end-start-radius: 999px;
-    background: var(--color-accent);
+    background: var(--fill-accent);
   }
   .bar .no {
     border-start-end-radius: 999px;
@@ -283,11 +283,11 @@ export const daoArtStyles = css`
   .path li + li::after {
     content: "";
     position: absolute;
-    top: 5px;
+    top: calc(6px - var(--track-size, 2px) / 2);
     inset-inline-start: calc(-50% + 6px);
     inline-size: calc(100% - 12px);
-    block-size: 2px;
-    background: var(--color-steel-border);
+    block-size: var(--track-size, 2px);
+    background: var(--track, var(--color-steel-border));
   }
   .path .done::before,
   .path .now::before {
@@ -295,7 +295,15 @@ export const daoArtStyles = css`
     background: var(--color-accent);
   }
   .path .done + li::after {
-    background: var(--color-accent);
+    background: var(--track-done, var(--color-accent));
+  }
+  /* A drawn theme ticks a finished step and rings the current one. */
+  .path .done::before {
+    content: var(--step-done, "");
+    display: grid;
+    place-items: center;
+    font: 700 9px/1 var(--font-family-base);
+    color: var(--color-on-accent);
   }
   .path .now {
     color: var(--color-text-header);

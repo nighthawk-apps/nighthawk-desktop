@@ -391,6 +391,12 @@ export class ChatScreen extends LitElement {
       outline: 2px solid var(--color-chat-selection-bright, var(--color-accent));
       outline-offset: 1px;
     }
+    input:focus {
+      border-image: var(--frame-accent);
+    }
+    input[type="checkbox"] {
+      accent-color: var(--control-accent);
+    }
     button.primary {
       background: var(--fill-accent);
       color: var(--color-on-accent);
@@ -495,6 +501,7 @@ export class ChatScreen extends LitElement {
       flex-direction: column;
       gap: 6px;
       max-width: 360px;
+      border-image: var(--frame-accent);
     }
     .m .pay-card .pay-title {
       font-weight: 600;
@@ -529,6 +536,7 @@ export class ChatScreen extends LitElement {
       max-width: 420px;
       width: 100%;
       box-sizing: border-box;
+      border-image: var(--frame-card);
     }
     .req-modal h3 {
       margin: 0 0 12px;

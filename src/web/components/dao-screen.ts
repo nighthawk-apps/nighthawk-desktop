@@ -921,6 +921,7 @@ export class DaoScreen extends LitElement {
       border: 1px solid var(--color-accent-deep);
       border-radius: var(--border-radius-lg);
       background: var(--color-accent-subtle-container);
+      border-image: var(--frame-accent-card);
     }
     .needs h3 {
       margin: 0 8px 6px;
@@ -1056,6 +1057,7 @@ export class DaoScreen extends LitElement {
       margin: 12px 0;
       color: inherit;
       font: inherit;
+      border-image: var(--frame-card);
     }
     .list .card {
       margin: 0;
@@ -1066,6 +1068,7 @@ export class DaoScreen extends LitElement {
     }
     .card.clickable:hover:not(:disabled) {
       border-color: var(--color-accent);
+      border-image: var(--frame-accent-card);
     }
     .pill {
       display: inline-block;
@@ -1144,6 +1147,7 @@ export class DaoScreen extends LitElement {
       font-size: var(--font-size-sm);
       margin: 12px 0;
       word-break: break-word;
+      border-image: var(--frame);
     }
     .banner.ok {
       border-color: color-mix(in srgb, var(--color-status-ok) 40%, transparent);
@@ -1152,6 +1156,7 @@ export class DaoScreen extends LitElement {
     .banner.err {
       border-color: color-mix(in srgb, var(--color-dangerous) 40%, transparent);
       color: var(--color-dangerous);
+      border-image: var(--frame-danger);
     }
     details {
       margin-top: 16px;
@@ -1197,6 +1202,7 @@ export class DaoScreen extends LitElement {
       max-height: calc(100vh - 40px);
       overflow-y: auto;
       box-sizing: border-box;
+      border-image: var(--frame-card);
     }
     .modal h3 {
       margin: 0 0 12px;
