@@ -24,6 +24,10 @@ import {
   t,
   type LocaleCode,
 } from "../i18n";
+import nighthawkAppsChalk from "../assets/nighthawk-apps-chalk.png";
+import nighthawkAppsChalk2x from "../assets/nighthawk-apps-chalk@2x.png";
+import nighthawkAppsPencil from "../assets/nighthawk-apps-pencil.png";
+import nighthawkAppsPencil2x from "../assets/nighthawk-apps-pencil@2x.png";
 
 /** Module-level timer so seed clipboard auto-clear fires even if the user navigates away. */
 let seedClipboardClearTimer: number | undefined;
@@ -97,6 +101,14 @@ export class SettingsScreen extends LitElement {
     }
     h4:first-of-type {
       margin-top: 0;
+    }
+    .maker {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-family-display);
+      font-size: var(--font-size-lg);
+      color: var(--color-text-header);
     }
     label {
       display: block;
@@ -440,6 +452,17 @@ export class SettingsScreen extends LitElement {
     );
   }
 
+  /** The Nighthawk Apps mark by its name: pencil on the light themes, chalk on the dark ones. */
+  private renderNighthawkApps() {
+    const light = this.theme === "light" || this.theme === "paper";
+    const mark = light ? nighthawkAppsPencil : nighthawkAppsChalk;
+    const mark2x = light ? nighthawkAppsPencil2x : nighthawkAppsChalk2x;
+    return html`<div class="maker">
+      <img src=${mark} srcset="${mark} 1x, ${mark2x} 2x" width="48" height="48" alt="" />
+      Nighthawk Apps
+    </div>`;
+  }
+
   render() {
     const p = this.prefs;
     if (!p) return html`<p>${t("common.loading")}</p>`;
@@ -781,6 +804,7 @@ export class SettingsScreen extends LitElement {
       </div>
       <div class="card">
         <h3>${t("nav.about")}</h3>
+        ${this.renderNighthawkApps()}
         ${this.appVersion ? html`<p class="status">${this.appVersion}</p>` : null}
         <p style="white-space: pre-line">${t("settings.about_line")}</p>
       </div>
