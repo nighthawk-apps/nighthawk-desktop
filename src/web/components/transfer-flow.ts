@@ -48,6 +48,7 @@ export class TransferFlow extends LitElement {
       /* Match chat Channels/Direct selected chip (8px, not pill) */
       border-radius: var(--border-radius-md, 8px);
       border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
+      border-image: var(--frame);
       background: transparent;
       color: var(--color-text-header);
       font-family: inherit;
@@ -57,8 +58,9 @@ export class TransferFlow extends LitElement {
       cursor: pointer;
     }
     button.active {
-      background: color-mix(in srgb, var(--color-accent) 38%, transparent);
+      background: var(--fill-hatch);
       border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+      border-image: var(--frame-accent);
       color: var(--color-text-header);
     }
   `;

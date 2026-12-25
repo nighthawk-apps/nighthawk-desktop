@@ -62,9 +62,10 @@ export class DexScreen extends LitElement {
     }
     button {
       margin-top: 16px;
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
       font-family: inherit;
       font-weight: 600;

@@ -152,9 +152,10 @@ export class WalletScreen extends LitElement {
     }
     button {
       margin-top: 10px;
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
       padding: 10px 16px;
       font-weight: 600;
@@ -175,9 +176,10 @@ export class WalletScreen extends LitElement {
       flex: 1;
       margin: 0;
       /* Match chat Channels/Direct FilterChip: 8px corners + translucent selected fill */
-      background: color-mix(in srgb, var(--color-accent) 38%, transparent);
+      background: var(--fill-hatch);
       color: var(--color-text-header);
       border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md, 8px);
       padding: 12px 14px;
       font-weight: 600;
@@ -193,6 +195,7 @@ export class WalletScreen extends LitElement {
       padding: 10px 0;
       border-bottom: 1px solid var(--color-steel-border-muted);
       font-size: var(--font-size-sm);
+      border-image: var(--rule-bottom);
     }
     .tx-head {
       display: flex;
@@ -239,10 +242,12 @@ export class WalletScreen extends LitElement {
       background: var(--color-secondary-fill);
       color: var(--color-text-header);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
     }
     button.danger {
       background: var(--color-dangerous-banner-bg);
       color: var(--color-dangerous-banner-fg);
+      border-image: var(--frame-danger);
     }
     .badge {
       display: inline-block;

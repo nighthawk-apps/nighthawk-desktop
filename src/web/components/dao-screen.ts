@@ -937,6 +937,7 @@ export class DaoScreen extends LitElement {
       color: var(--color-text-header);
       font-weight: 400;
       text-align: start;
+      border-image: none;
     }
     .needs button:hover {
       background: var(--color-row-hover);
@@ -1090,9 +1091,10 @@ export class DaoScreen extends LitElement {
     }
     button {
       padding: 10px 16px;
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
       font-weight: 600;
       font-size: var(--font-size-sm);
@@ -1114,6 +1116,7 @@ export class DaoScreen extends LitElement {
       background: var(--color-secondary-fill);
       color: var(--color-text-header);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
     }
     button.small {
       padding: 6px 12px;
@@ -1124,6 +1127,7 @@ export class DaoScreen extends LitElement {
       color: var(--color-text-header);
       font-size: 1.2rem;
       padding: 4px 8px;
+      border-image: none;
     }
     button.link {
       background: transparent;
@@ -1131,6 +1135,7 @@ export class DaoScreen extends LitElement {
       text-decoration: underline;
       padding: 0 0 0 8px;
       font-weight: 500;
+      border-image: none;
     }
     .banner {
       padding: 8px 12px;
@@ -1151,6 +1156,7 @@ export class DaoScreen extends LitElement {
     details {
       margin-top: 16px;
       border-top: 1px solid var(--color-steel-border-muted);
+      border-image: var(--rule-top);
       padding-top: 12px;
     }
     summary {

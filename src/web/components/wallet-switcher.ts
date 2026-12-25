@@ -30,14 +30,12 @@ export class WalletSwitcher extends LitElement {
       box-sizing: border-box;
       background: var(--color-charcoal-deep);
       border-right: 1px solid var(--color-steel-border-muted);
+      border-image: var(--rule-side);
       font-family: "Source Sans 3", var(--font-family-display), system-ui, sans-serif;
     }
     :host([open]) {
       display: flex;
       flex-direction: column;
-    }
-    :host-context([data-theme="cyberpunk"]) {
-      background: #080a12;
     }
     .title {
       margin: 0;
@@ -77,6 +75,7 @@ export class WalletSwitcher extends LitElement {
     button.add {
       margin: 8px;
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: transparent;
       color: var(--color-text-header);
       border-radius: var(--border-radius-md);

@@ -82,12 +82,9 @@ export class MainApp extends LitElement {
       min-height: 0;
       position: relative;
       z-index: 1;
+      background: var(--shell-wallpaper, none);
       background-color: var(--color-moonlit, #0e1012);
-      background-image: var(--shell-wallpaper, none);
-      background-repeat: no-repeat;
-      background-position: left top;
-      background-size: cover;
-      box-shadow: -20px 0 80px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--pane-shadow);
     }
     main {
       flex: 1;
@@ -105,7 +102,8 @@ export class MainApp extends LitElement {
       height: 100%;
       gap: 12px;
       padding: 24px;
-      background: var(--color-moonlit, #0e1012);
+      background: var(--shell-wallpaper, none);
+      background-color: var(--color-moonlit, #0e1012);
     }
     .err {
       color: var(--color-dangerous);
@@ -130,9 +128,10 @@ export class MainApp extends LitElement {
     button {
       margin-top: 8px;
       padding: 10px 14px;
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md, 8px);
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
       font-weight: 600;
       cursor: pointer;

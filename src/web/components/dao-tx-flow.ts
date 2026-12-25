@@ -859,10 +859,12 @@ export class DaoTxFlow extends LitElement {
       color: var(--color-text-header);
       border: 1px solid var(--color-steel-border);
       font-weight: 500;
+      border-image: var(--frame);
     }
     .choice.on {
       border-color: var(--color-accent);
-      background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+      background: var(--fill-choice);
+      border-image: var(--frame-accent);
     }
     .closes {
       display: block;
@@ -923,9 +925,10 @@ export class DaoTxFlow extends LitElement {
     }
     button {
       padding: 10px 14px;
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
       font-weight: 600;
       font-size: var(--font-size-sm);
@@ -940,6 +943,7 @@ export class DaoTxFlow extends LitElement {
       background: var(--color-secondary-fill);
       color: var(--color-text-header);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
     }
     button.small {
       padding: 6px 10px;
@@ -950,6 +954,7 @@ export class DaoTxFlow extends LitElement {
       color: var(--color-text-header);
       font-size: 1.1rem;
       padding: 4px 8px;
+      border-image: none;
     }
     button.primary {
       margin-top: 20px;
@@ -962,6 +967,7 @@ export class DaoTxFlow extends LitElement {
       margin-top: 8px;
       background: transparent;
       color: var(--color-text-muted);
+      border-image: none;
     }
     .result {
       display: flex;

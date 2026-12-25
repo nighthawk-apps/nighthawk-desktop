@@ -26,6 +26,7 @@ export class OtherWallets extends LitElement {
       font-size: var(--font-size-md);
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-secondary-fill);
       color: var(--color-text-header);
       cursor: pointer;

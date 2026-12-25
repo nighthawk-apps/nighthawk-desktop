@@ -124,9 +124,10 @@ export class SendFlow extends LitElement {
     button {
       flex: 1;
       padding: 12px;
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
       font-weight: 600;
       cursor: pointer;
@@ -135,10 +136,12 @@ export class SendFlow extends LitElement {
     button.secondary {
       background: var(--color-secondary-fill);
       color: var(--color-text-header);
+      border-image: var(--frame);
     }
     button.danger {
       background: var(--color-dangerous-banner-bg);
       color: var(--color-dangerous-banner-fg);
+      border-image: var(--frame-danger);
     }
     .msg {
       margin-top: 12px;

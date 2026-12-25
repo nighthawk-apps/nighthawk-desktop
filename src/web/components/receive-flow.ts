@@ -38,9 +38,10 @@ export class ReceiveFlow extends LitElement {
       border-radius: 8px;
     }
     button {
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
       padding: 10px 16px;
       font-weight: 600;
@@ -53,6 +54,7 @@ export class ReceiveFlow extends LitElement {
       background: var(--color-secondary-fill);
       color: var(--color-text-header);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
     }
     .err {
       color: var(--color-dangerous);
@@ -62,6 +64,7 @@ export class ReceiveFlow extends LitElement {
     .saved-list {
       margin-top: 14px;
       border-top: 1px solid var(--color-steel-border-muted);
+      border-image: var(--rule-top);
       padding-top: 10px;
     }
     .saved-title {

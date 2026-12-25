@@ -57,9 +57,10 @@ export class RequestFlow extends LitElement {
       color: var(--color-accent-muted);
     }
     button {
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       border-radius: var(--border-radius-md);
       padding: 10px 16px;
       font-weight: 600;

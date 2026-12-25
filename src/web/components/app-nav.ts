@@ -34,9 +34,6 @@ export class AppNav extends LitElement {
       font-size: var(--font-size-sm, 1rem);
       line-height: 1.2;
     }
-    :host-context([data-theme="cyberpunk"]) {
-      background: #080a12;
-    }
     nav {
       display: flex;
       flex-direction: column;
@@ -86,8 +83,8 @@ export class AppNav extends LitElement {
       left: 0;
       top: 12%;
       height: 76%;
-      width: 4px;
-      background: var(--color-accent);
+      width: var(--mark-width);
+      background: var(--mark-side);
     }
   `;
 

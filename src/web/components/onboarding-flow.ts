@@ -107,15 +107,17 @@ export class OnboardingFlow extends LitElement {
       padding: 12px 14px;
     }
     button.primary {
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       font-weight: 600;
       cursor: pointer;
     }
     button.secondary {
       background: var(--color-secondary-fill);
       cursor: pointer;
+      border-image: var(--frame);
     }
     button:disabled {
       opacity: 0.6;

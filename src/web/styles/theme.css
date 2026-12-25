@@ -145,6 +145,29 @@
   /* Easing */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Drawn lines. Plain here; `lib/sketch.ts` swaps in chalk for Cyberpunk and
+     pencil for Paper. `--frame*`, `--rule*` go in `border-image`, `--fill*` and
+     `--mark*` in `background`. */
+  --frame: none;
+  --frame-card: none;
+  --frame-accent: none;
+  --frame-chat: none;
+  --frame-danger: none;
+  --frame-border: none;
+  --fill-accent: var(--color-accent);
+  --fill-chat: var(--color-chat-selection, var(--color-elevated));
+  --fill-hatch: color-mix(in srgb, var(--color-accent) 38%, transparent);
+  --fill-choice: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --rule-top: none;
+  --rule-bottom: none;
+  --rule-side: none;
+  --mark: var(--color-accent);
+  --mark-side: var(--color-accent);
+  --mark-below: none;
+  --mark-width: 4px;
+  --pane-shadow: -20px 0 80px rgba(0, 0, 0, 0.45);
+  --chrome-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 /* Light: mist neutrals and a graphite accent (Android Light). */
@@ -231,55 +254,60 @@
   --color-flow-omr: #FFD37A;
 }
 
-/* Paper: white reading theme. Source Serif 4 for titles, Source Sans 3 for text. */
+/* Paper: coloured pencil on a warm sheet. Same hues as Cyberpunk, dark enough to
+   read: every colour used for text is 4.5:1 or more on the sheet and on a card. */
 [data-theme="paper"] {
-  --color-moonlit: #FFFFFF;
-  --color-charcoal-deep: #F4F6F8;
-  --color-charcoal-raised: #FFFFFF;
-  --color-elevated: #F2F4F7;
-  --color-steel-border: #D0D7DE;
-  --color-steel-border-muted: #E6EBEF;
-  --color-accent: #2C333A;
-  --color-accent-pressed: #1C2228;
-  --color-accent-deep: #12171C;
-  --color-accent-muted: #5E6A74;
-  --color-on-accent: #F7F8FA;
-  --color-secondary-fill: #E8EBEE;
-  --color-secondary-fill-highlight: #DDE1E6;
-  --color-ink-panel: #E8EBEE;
-  --color-ink-panel-lift: #DDE1E6;
-  --color-text-header: #12171C;
-  --color-text-body: #1B242C;
-  --color-text-muted: #5E6A74;
-  --color-navigation-muted: #5E6A74;
-  --color-track-muted: #E6E9ED;
-  --color-callout-fill: #EEF1F4;
-  --color-callout-on: #1B242C;
-  --color-accent-subtle-container: #E6E9ED;
-  --color-dangerous: #B42318;
+  --color-moonlit: #F4F1EA;
+  --color-charcoal-deep: #EFEBE1;
+  --color-charcoal-raised: #EAE6DC;
+  --color-elevated: #F4F1EA;
+  --color-steel-border: #A9A79E;
+  --color-steel-border-muted: #C2BEB2;
+  --color-accent: #00667F;
+  --color-accent-pressed: #00566B;
+  --color-accent-deep: #0C718C;
+  --color-accent-muted: #005A70;
+  --color-on-accent: #FFFFFF;
+  --color-chat-selection: #F0CFE4;
+  --color-chat-selection-bright: #A8107A;
+  --color-chat-selection-on: #5E0944;
+  --color-secondary-fill: #EFEBE1;
+  --color-secondary-fill-highlight: #E2DDD0;
+  --color-ink-panel: #EFEBE1;
+  --color-ink-panel-lift: #E2DDD0;
+  --color-text-header: #20252C;
+  --color-text-body: #20252C;
+  --color-text-muted: #565E68;
+  --color-navigation-muted: #3B424B;
+  --color-track-muted: #D3CEC0;
+  --color-callout-fill: #EAE6DC;
+  --color-callout-on: #3B424B;
+  --color-accent-subtle-container: #D5E6E8;
+  --color-dangerous: #B81C2B;
   --color-on-dangerous: #FFFFFF;
-  --color-dangerous-banner-bg: #FDECEC;
-  --color-dangerous-banner-fg: #7A1B14;
-  --color-overlay: rgba(0, 0, 0, 0.2);
-  --color-highlight: rgba(44, 51, 58, 0.10);
+  --color-dangerous-banner-bg: #F6DCDC;
+  --color-dangerous-banner-fg: #7A0F1B;
+  --color-warning: #8A5000;
+  --color-overlay: rgba(32, 37, 44, 0.3);
+  --color-highlight: rgba(168, 16, 122, 0.12);
   --font-family-display: "Source Serif 4", Georgia, serif;
   --font-family-base: "DejaVu Sans Mono", ui-monospace, monospace;
-  --color-status-ok: #1E7E52;
-  --color-status-warn: #B26A00;
-  --color-status-info: #1D4ED8;
-  --color-row-hover: rgba(18, 23, 28, 0.06);
-  --chat-nick-0: #1F5F72;
-  --chat-nick-1: #1D4ED8;
-  --chat-nick-2: #2B546A;
-  --chat-nick-3: #1E6F3D;
-  --chat-nick-4: #3E4C59;
-  --chat-nick-5: #7A2852;
-  --chat-nick-6: #235A6C;
-  --chat-nick-7: #475467;
-  --color-flow-network: #2C5F7A;
-  --color-flow-decrypt: #7A3E65;
-  --color-flow-tree: #4F6B2C;
-  --color-flow-omr: #9A5B12;
+  --color-status-ok: #0B6E3D;
+  --color-status-warn: #8A5000;
+  --color-status-info: #1F4FB8;
+  --color-row-hover: rgba(32, 37, 44, 0.06);
+  --chat-nick-0: #A8107A;
+  --chat-nick-1: #1F4FB8;
+  --chat-nick-2: #0B6E3D;
+  --chat-nick-3: #8A5000;
+  --chat-nick-4: #5236C4;
+  --chat-nick-5: #B81C2B;
+  --chat-nick-6: #0B625C;
+  --chat-nick-7: #3E4650;
+  --color-flow-network: #00667F;
+  --color-flow-decrypt: #A8107A;
+  --color-flow-tree: #0B6E3D;
+  --color-flow-omr: #5236C4;
 }
 
 /* Pro: indigo surfaces for long sessions, with the Nighthawk cyan accent.
@@ -334,46 +362,58 @@
   --chat-nick-7: #d5d8ee;
 }
 
-/* Cyberpunk: wallpaper is scoped to the content pane via --shell-wallpaper.
-   The rail and header stay on solid panels, so the wordmark does not pad the rail.
-   Panels stay dark enough that Chat, Wallet, and Settings stay readable. */
+/* Cyberpunk: neon chalk on a blackboard. The board itself is `--shell-wallpaper`
+   from `lib/sketch.ts`; panels are solid, so text never sits on a drawing. */
 [data-theme="cyberpunk"] {
-  --color-moonlit: rgba(5, 8, 16, 0.72);
-  --color-charcoal-deep: rgba(8, 10, 18, 0.78);
-  --color-charcoal-raised: rgba(8, 10, 18, 0.82);
-  --color-elevated: rgba(16, 18, 28, 0.84);
-  --color-steel-border: #3d4c5c;
-  --color-steel-border-muted: rgba(61, 76, 92, 0.7);
-  --color-accent: #5ce1ff;
-  --color-accent-pressed: #2ec8ea;
-  --color-accent-deep: #12809a;
-  --color-accent-muted: #9aebff;
+  --color-moonlit: #0B0D12;
+  --color-charcoal-deep: #10141B;
+  --color-charcoal-raised: #141922;
+  --color-elevated: #1B222D;
+  --color-steel-border: #4A5665;
+  --color-steel-border-muted: #364250;
+  --color-accent: #5CE1FF;
+  --color-accent-pressed: #4AC4E2;
+  --color-accent-deep: #2F8FA8;
+  --color-accent-muted: #9AEBFF;
   --color-on-accent: #041018;
-  /* Wallhaven wallpaper magenta — chat channel / conversation selection */
-  --color-chat-selection: #6b1a6b;
-  --color-chat-selection-bright: #c94bb8;
-  --color-chat-selection-on: #ffd6f6;
-  --color-secondary-fill: rgba(26, 16, 36, 0.8);
-  --color-secondary-fill-highlight: rgba(42, 20, 48, 0.86);
-  --color-ink-panel: rgba(10, 12, 20, 0.8);
-  --color-ink-panel-lift: rgba(18, 22, 34, 0.86);
-  --color-text-header: #f7fbff;
-  --color-text-body: #e7eef8;
-  --color-text-muted: #d5deea;
-  --color-navigation-muted: #e7eef8;
-  --color-track-muted: rgba(20, 28, 40, 0.8);
-  --color-callout-fill: rgba(16, 22, 34, 0.82);
-  --color-callout-on: #f4fbff;
-  --color-accent-subtle-container: rgba(16, 40, 51, 0.86);
+  /* Chat is magenta, money is cyan. */
+  --color-chat-selection: #73266A;
+  --color-chat-selection-bright: #FF6AD5;
+  --color-chat-selection-on: #FFE3F7;
+  --color-secondary-fill: #1B222D;
+  --color-secondary-fill-highlight: #26303D;
+  --color-ink-panel: #10141B;
+  --color-ink-panel-lift: #1B222D;
+  --color-text-header: #EDEFF2;
+  --color-text-body: #E3E7EC;
+  --color-text-muted: #AEB7C2;
+  --color-navigation-muted: #D5DAE1;
+  --color-track-muted: #2B3440;
+  --color-callout-fill: #141922;
+  --color-callout-on: #D5DAE1;
+  --color-accent-subtle-container: #0F2A36;
+  --color-dangerous: #FF6B78;
+  --color-on-dangerous: #1C0509;
+  --color-dangerous-banner-bg: #3A1820;
+  --color-dangerous-banner-fg: #FFD0D5;
+  --color-warning: #FFB84D;
   --color-overlay: rgba(0, 0, 0, 0.5);
-  --color-highlight: rgba(107, 26, 107, 0.28);
+  --color-highlight: rgba(255, 106, 213, 0.18);
+  --color-status-ok: #5CFF9D;
+  --color-status-warn: #FFB84D;
+  --color-status-info: #8FB8FF;
+  --chat-nick-0: #FF6AD5;
+  --chat-nick-1: #8FB8FF;
+  --chat-nick-2: #5CFF9D;
+  --chat-nick-3: #FFB84D;
+  --chat-nick-4: #A992FF;
+  --chat-nick-5: #FF9BA4;
+  --chat-nick-6: #7FE6D0;
+  --chat-nick-7: #D9DEE5;
   --color-flow-network: #5CE1FF;
-  --color-flow-decrypt: #C94BB8;
-  --color-flow-tree: #39FF88;
-  --color-flow-omr: #FFD6F6;
-  --shell-wallpaper:
-    linear-gradient(rgba(5, 6, 10, 0.5), rgba(5, 6, 10, 0.5)),
-    url("../assets/cyberpunk-bg.jpg");
+  --color-flow-decrypt: #FF6AD5;
+  --color-flow-tree: #5CFF9D;
+  --color-flow-omr: #A992FF;
 }
 
 *, *::before, *::after {
@@ -406,9 +446,17 @@ body {
   background-attachment: fixed;
 }
 
-[data-theme="cyberpunk"] body {
-  background-color: #05060a;
-  background-image: none;
+[data-theme="cyberpunk"],
+[data-theme="paper"] {
+  --mark-width: 6px;
+  --pane-shadow: none;
+  --chrome-shadow: none;
+}
+
+[data-theme="cyberpunk"] body,
+[data-theme="paper"] body {
+  background: var(--shell-wallpaper, none);
+  background-color: var(--color-moonlit);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -535,6 +583,7 @@ dialog.nh-confirm button {
   padding: 10px 16px;
   border-radius: var(--border-radius-md);
   border: 1px solid var(--color-steel-border);
+  border-image: var(--frame);
   background: transparent;
   color: var(--color-text-header);
   font-family: inherit;
@@ -543,13 +592,15 @@ dialog.nh-confirm button {
 }
 
 dialog.nh-confirm button.go {
-  background: var(--color-accent);
+  background: var(--fill-accent);
   border-color: transparent;
+  border-image: var(--frame-accent);
   color: var(--color-on-accent);
 }
 
 dialog.nh-confirm button.danger {
   background: transparent;
   border-color: var(--color-dangerous);
+  border-image: var(--frame-danger);
   color: var(--color-dangerous);
 }

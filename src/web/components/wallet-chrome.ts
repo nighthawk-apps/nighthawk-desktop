@@ -31,10 +31,7 @@ export class WalletChrome extends LitElement {
       background: var(--color-charcoal-raised);
       color: var(--color-text-body);
       font-family: "Source Sans 3", var(--font-family-display), system-ui, sans-serif;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-    :host-context([data-theme="cyberpunk"]) {
-      background: rgba(8, 10, 18, 0.94);
+      box-shadow: var(--chrome-shadow);
     }
     .header {
       display: flex;
@@ -94,6 +91,7 @@ export class WalletChrome extends LitElement {
     }
     button.discreet {
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: transparent;
       color: var(--color-text-header);
       border-radius: var(--border-radius-md);
@@ -106,6 +104,7 @@ export class WalletChrome extends LitElement {
       display: flex;
       overflow-x: auto;
       border-top: 1px solid var(--color-steel-border-muted);
+      border-image: var(--rule-top);
       background: transparent;
     }
     .subnav button {
@@ -127,6 +126,7 @@ export class WalletChrome extends LitElement {
     .subnav button.active {
       color: var(--color-accent);
       border-bottom-color: var(--color-accent);
+      border-image: var(--mark-below);
     }
   `;
 

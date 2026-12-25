@@ -364,6 +364,7 @@ export class ChatScreen extends LitElement {
       font-size: 1.15rem;
       line-height: 1;
       border-radius: var(--border-radius-md);
+      border-image: none;
     }
     .chrome-actions button.icon:hover {
       background: var(--color-elevated);
@@ -375,23 +376,26 @@ export class ChatScreen extends LitElement {
       font-family: inherit;
       border-radius: var(--border-radius-md);
       border: 1px solid var(--color-steel-border);
+      border-image: var(--frame);
       background: var(--color-elevated);
       color: var(--color-text-header);
       padding: 8px 10px;
     }
     select {
       border-color: var(--color-chat-selection-bright, var(--color-steel-border));
-      background: var(--color-chat-selection, var(--color-elevated));
+      background: var(--fill-chat);
       color: var(--color-chat-selection-on, var(--color-text-header));
+      border-image: var(--frame-chat);
     }
     select:focus {
       outline: 2px solid var(--color-chat-selection-bright, var(--color-accent));
       outline-offset: 1px;
     }
     button.primary {
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
-      border: none;
+      border: var(--frame-border);
+      border-image: var(--frame-accent);
       font-weight: 600;
       cursor: pointer;
     }

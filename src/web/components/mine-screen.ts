@@ -80,19 +80,21 @@ export class MineScreen extends LitElement {
     button {
       flex: 1;
       padding: 12px;
-      border: none;
+      border: var(--frame-border);
       border-radius: var(--border-radius-md);
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
     }
     .start {
-      background: var(--color-accent);
+      background: var(--fill-accent);
       color: var(--color-on-accent);
+      border-image: var(--frame-accent);
     }
     .stop {
       background: var(--color-dangerous-banner-bg);
       color: var(--color-dangerous-banner-fg);
+      border-image: var(--frame-danger);
     }
     .err {
       color: var(--color-dangerous);
