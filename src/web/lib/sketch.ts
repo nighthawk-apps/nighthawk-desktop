@@ -10,29 +10,41 @@
  */
 import chalkBoard from "../assets/sketch/chalk-board.webp";
 import chalkDust from "../assets/sketch/chalk-dust.webp";
-import chalkFill from "../assets/sketch/chalk-fill.webp";
+import chalkEmpty from "../assets/sketch/chalk-empty.webp";
+import chalkFailed from "../assets/sketch/chalk-failed.webp";
 import chalkFillChat from "../assets/sketch/chalk-fill-chat.webp";
+import chalkFill from "../assets/sketch/chalk-fill.webp";
 import chalkFrameAccent from "../assets/sketch/chalk-frame-accent.webp";
 import chalkFrameChat from "../assets/sketch/chalk-frame-chat.webp";
 import chalkFrameDanger from "../assets/sketch/chalk-frame-danger.webp";
 import chalkFrameEdge from "../assets/sketch/chalk-frame-edge.webp";
 import chalkHatch from "../assets/sketch/chalk-hatch.webp";
-import chalkMark from "../assets/sketch/chalk-mark.webp";
 import chalkMarkSide from "../assets/sketch/chalk-mark-side.webp";
-import chalkRule from "../assets/sketch/chalk-rule.webp";
+import chalkMark from "../assets/sketch/chalk-mark.webp";
 import chalkRuleSide from "../assets/sketch/chalk-rule-side.webp";
-import pencilFill from "../assets/sketch/pencil-fill.webp";
+import chalkRule from "../assets/sketch/chalk-rule.webp";
+import chalkStreetFaint from "../assets/sketch/chalk-street-faint.webp";
+import chalkStreet from "../assets/sketch/chalk-street.webp";
+import chalkTrail from "../assets/sketch/chalk-trail.webp";
+import chalkWing from "../assets/sketch/chalk-wing.webp";
+import pencilEmpty from "../assets/sketch/pencil-empty.webp";
+import pencilFailed from "../assets/sketch/pencil-failed.webp";
 import pencilFillChat from "../assets/sketch/pencil-fill-chat.webp";
+import pencilFill from "../assets/sketch/pencil-fill.webp";
 import pencilFrameAccent from "../assets/sketch/pencil-frame-accent.webp";
 import pencilFrameChat from "../assets/sketch/pencil-frame-chat.webp";
 import pencilFrameDanger from "../assets/sketch/pencil-frame-danger.webp";
 import pencilFrameEdge from "../assets/sketch/pencil-frame-edge.webp";
 import pencilHatch from "../assets/sketch/pencil-hatch.webp";
-import pencilMark from "../assets/sketch/pencil-mark.webp";
 import pencilMarkSide from "../assets/sketch/pencil-mark-side.webp";
+import pencilMark from "../assets/sketch/pencil-mark.webp";
 import pencilPaper from "../assets/sketch/pencil-paper.webp";
-import pencilRule from "../assets/sketch/pencil-rule.webp";
 import pencilRuleSide from "../assets/sketch/pencil-rule-side.webp";
+import pencilRule from "../assets/sketch/pencil-rule.webp";
+import pencilStreetFaint from "../assets/sketch/pencil-street-faint.webp";
+import pencilStreet from "../assets/sketch/pencil-street.webp";
+import pencilTrail from "../assets/sketch/pencil-trail.webp";
+import pencilWing from "../assets/sketch/pencil-wing.webp";
 
 interface Stick {
   frameEdge: string;
@@ -47,6 +59,12 @@ interface Stick {
   mark: string;
   markSide: string;
   ground: string;
+  street: string;
+  streetFaint: string;
+  trail: string;
+  wing: string;
+  failed: string;
+  empty: string;
 }
 
 const url = (file: string) => `url("${file}")`;
@@ -81,6 +99,16 @@ function rules(theme: string, s: Stick): string {
     "--mark-side": `${url(s.markSide)} center / 100% 100% no-repeat`,
     "--mark-below": `${url(s.mark)} 0 0 20 0 / 0 0 6px 0 / 0 0 1px 0 stretch`,
     "--shell-wallpaper": s.ground,
+    // Full strength on the opening and on a payment, faint behind the wallet header, nowhere else.
+    "--art-street": `${url(s.street)} center / cover no-repeat`,
+    "--art-street-faint": `${url(s.streetFaint)} right 30% / 400px no-repeat`,
+    "--art-display": "block",
+    "--art-trail": url(s.trail),
+    "--art-wing": url(s.wing),
+    "--art-failed": url(s.failed),
+    "--art-empty": `${url(s.empty)} center 42% / 240px no-repeat`,
+    "--badge-display": "none",
+    "--mark-motion": "draw-mark 0.28s ease-out",
   };
   const body = Object.entries(vars)
     .map(([name, value]) => `${name}: ${value};`)
@@ -102,6 +130,12 @@ export const sketchCss = [
     mark: chalkMark,
     markSide: chalkMarkSide,
     ground: `${url(chalkDust)} 0 0 / 128px, ${url(chalkBoard)} center / cover no-repeat`,
+    street: chalkStreet,
+    streetFaint: chalkStreetFaint,
+    trail: chalkTrail,
+    wing: chalkWing,
+    failed: chalkFailed,
+    empty: chalkEmpty,
   }),
   rules("paper", {
     frameEdge: pencilFrameEdge,
@@ -116,6 +150,12 @@ export const sketchCss = [
     mark: pencilMark,
     markSide: pencilMarkSide,
     ground: `${url(pencilPaper)} 0 0 / 171px`,
+    street: pencilStreet,
+    streetFaint: pencilStreetFaint,
+    trail: pencilTrail,
+    wing: pencilWing,
+    failed: pencilFailed,
+    empty: pencilEmpty,
   }),
 ].join("\n");
 

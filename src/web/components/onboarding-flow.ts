@@ -33,6 +33,10 @@ export class OnboardingFlow extends LitElement {
     await this.enterExistingWallet();
   }
 
+  protected override willUpdate() {
+    this.toggleAttribute("street", this.checkingExisting || this.step === "welcome");
+  }
+
   /** Vault on disk means this device already has a wallet — open it. */
   private async enterExistingWallet(): Promise<boolean> {
     try {
@@ -73,6 +77,9 @@ export class OnboardingFlow extends LitElement {
       min-height: 100vh;
       padding: 24px;
     }
+    :host([street]) {
+      background: var(--art-street, none);
+    }
     .card {
       width: min(480px, 100%);
       background: var(--color-charcoal-raised);
@@ -80,6 +87,10 @@ export class OnboardingFlow extends LitElement {
       border-radius: var(--border-radius-xl);
       padding: 28px;
       border-image: var(--frame-card);
+    }
+    /* The steps with the recovery words stay plain: no drawing, no grain. */
+    :host(:not([street])) .card {
+      border-image: none;
     }
     h1 {
       font-size: var(--font-size-2xl);

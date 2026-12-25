@@ -105,6 +105,16 @@ export class MainApp extends LitElement {
       background: var(--shell-wallpaper, none);
       background-color: var(--color-moonlit, #0e1012);
     }
+    .center.street {
+      background: var(--art-street, none), var(--shell-wallpaper, none);
+      background-color: var(--color-moonlit, #0e1012);
+    }
+    /* Words get a flat ground of their own over the drawing. */
+    .plate {
+      padding: 6px 14px;
+      border-radius: var(--border-radius-md, 8px);
+      background: var(--color-moonlit, #0e1012);
+    }
     .err {
       color: var(--color-dangerous);
       max-width: 420px;
@@ -377,8 +387,8 @@ export class MainApp extends LitElement {
   render() {
     void this.localeTick;
     if (this.phase === "loading") {
-      return html`<div class="center">
-        ${t("app.starting")}
+      return html`<div class=${this.error ? "center" : "center street"}>
+        <span class="plate">${t("app.starting")}</span>
         ${this.error ? html`<p class="err">${this.error}</p>` : null}
       </div>`;
     }
@@ -410,7 +420,9 @@ export class MainApp extends LitElement {
       ></onboarding-flow>`;
     }
     if (!this.screensReady) {
-      return html`<div class="center">${t("common.loading_wallet")}</div>`;
+      return html`<div class="center street">
+        <span class="plate">${t("common.loading_wallet")}</span>
+      </div>`;
     }
     const onWallet = this.shell.tab === "wallet";
     return html`

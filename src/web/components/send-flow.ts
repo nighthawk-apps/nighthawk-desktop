@@ -34,6 +34,7 @@ import {
 } from "../lib/transfer-validation";
 import { formatLightSyncMethod, isLightSyncLive } from "../lib/sync-label";
 import { t } from "../i18n";
+import { paymentArt, paymentArtStyles, type PaymentPhase } from "./payment-art";
 
 function sendErrorText(code: SendValidationErrorCode): string {
   switch (code) {
@@ -69,6 +70,7 @@ export class SendFlow extends LitElement {
   @state() private selectedContactId = "";
   @state() private fee: number | null = null;
   @state() private result = "";
+  @state() private phase: PaymentPhase | null = null;
   @state() private error = "";
   @state() private busy = false;
   @state() private saveLabel = "";
@@ -84,7 +86,9 @@ export class SendFlow extends LitElement {
     this.localeTick++;
   };
 
-  static styles = css`
+  static styles = [
+    paymentArtStyles,
+    css`
     label {
       display: block;
       margin-top: 12px;
@@ -180,7 +184,8 @@ export class SendFlow extends LitElement {
     input[type="file"] {
       display: none;
     }
-  `;
+  `,
+  ];
 
   override async connectedCallback() {
     super.connectedCallback();
@@ -384,6 +389,7 @@ export class SendFlow extends LitElement {
     this.busy = true;
     this.error = "";
     this.result = "";
+    this.phase = null;
     try {
       let drkAtomic: string;
       try {
@@ -419,12 +425,14 @@ export class SendFlow extends LitElement {
         if (parsed && /^drk:/i.test(this.recipient.trim())) {
           this.applyParsed(parsed);
         }
+        this.phase = "sending";
         this.result = await api.sendDrk({
           recipient: validated.recipient,
           amount: validated.amount,
           memo: validated.memo,
           tokenId: validated.tokenId,
         });
+        this.phase = "sent";
         playNighthawkSound("sent");
         this.emitChatReceipt("broadcasted", dest, this.result);
         this.chatPayContext = null;
@@ -435,6 +443,7 @@ export class SendFlow extends LitElement {
         this.selectedContactId = "";
         this.scanHint = "";
       } catch (e: unknown) {
+        this.phase = "failed";
         this.error = formatInvokeError(e);
         this.emitChatReceipt("failed", dest);
         await showNotice(t("chat.payment_failed"), this.error);
@@ -614,6 +623,7 @@ export class SendFlow extends LitElement {
           ${this.busy ? t("send.sending") : t("common.send")}
         </button>
       </div>
+      ${this.phase ? paymentArt(this.phase) : null}
       ${this.result
         ? html`<p class="msg ok">
             ${t("send.broadcasted", { tx: this.result })}

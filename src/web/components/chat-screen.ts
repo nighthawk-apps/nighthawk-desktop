@@ -421,6 +421,10 @@ export class ChatScreen extends LitElement {
       flex-direction: column;
       align-items: stretch;
     }
+    .msgs.blank {
+      background: var(--art-empty, none);
+      background-color: var(--color-ink-panel);
+    }
     /* Pin the thread to the bottom of the pane (mobile-style). */
     .msgs-inner {
       margin-top: auto;
@@ -1770,7 +1774,7 @@ export class ChatScreen extends LitElement {
             </div>
           `
         : null}
-      <div class="msgs">
+      <div class=${this.messages.length ? "msgs" : "msgs blank"}>
         <div class="msgs-inner">
           ${ChatScreen.isDagSyncPhase(this.status)
             ? html`<!-- Real progress only (history/DAG messages); startup flight until it moves. -->

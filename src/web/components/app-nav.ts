@@ -85,6 +85,17 @@ export class AppNav extends LitElement {
       height: 76%;
       width: var(--mark-width);
       background: var(--mark-side);
+      animation: var(--mark-motion, none);
+    }
+    @keyframes draw-mark {
+      from {
+        clip-path: inset(0 0 100% 0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button.active::before {
+        animation: none;
+      }
     }
   `;
 

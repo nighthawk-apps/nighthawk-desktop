@@ -50,6 +50,7 @@ import {
 } from "../lib/dao-governance";
 import { backArrow, closesText, paymentTitle, phaseDetail, rulesSummary, windowsText } from "../lib/dao-text";
 import { playNighthawkSound } from "../lib/sounds";
+import { paymentArt, paymentArtStyles } from "./payment-art";
 import { t } from "../i18n";
 
 /** What the DAO screen hands the flow when it opens. */
@@ -708,6 +709,7 @@ export class DaoTxFlow extends LitElement {
       return html`
         <div class="result" role="status" aria-live="polite">
           <div class="spinner" aria-hidden="true"></div>
+          ${paymentArt("sending")}
           <h3 id="flow-title">${t(`dao.sending_${kind}`)}</h3>
           <p class="hint center">${t("dao.proving_hint")}</p>
         </div>
@@ -718,6 +720,7 @@ export class DaoTxFlow extends LitElement {
       return html`
         <div class="result" role="status" aria-live="polite">
           <div class="badge ok" aria-hidden="true">✓</div>
+          ${paymentArt("sent")}
           <h3 id="flow-title">${t(`dao.success_${kind}`)}</h3>
           <p class="center">${t(`dao.success_${kind}_body`)}</p>
           ${kind !== "create" && this.resultId
@@ -738,6 +741,7 @@ export class DaoTxFlow extends LitElement {
     return html`
       <div class="result" role="alert">
         <div class="badge fail" aria-hidden="true">✕</div>
+        ${paymentArt("failed")}
         <h3 id="flow-title">${t("dao.failed_title")}</h3>
         ${this.error ? html`<p class="err center">${this.error}</p>` : nothing}
         <p class="hint center">${t("dao.failed_hint")}</p>
@@ -747,7 +751,9 @@ export class DaoTxFlow extends LitElement {
     `;
   }
 
-  static styles = css`
+  static styles = [
+    paymentArtStyles,
+    css`
     .overlay {
       position: fixed;
       inset: 0;
@@ -993,7 +999,7 @@ export class DaoTxFlow extends LitElement {
       width: 56px;
       height: 56px;
       border-radius: 50%;
-      display: grid;
+      display: var(--badge-display, grid);
       place-items: center;
       font-size: 1.6rem;
       font-weight: 700;
@@ -1007,6 +1013,7 @@ export class DaoTxFlow extends LitElement {
       color: var(--color-dangerous);
     }
     .spinner {
+      display: var(--badge-display, block);
       width: 48px;
       height: 48px;
       border-radius: 50%;
@@ -1042,7 +1049,8 @@ export class DaoTxFlow extends LitElement {
       word-break: break-all;
       user-select: all;
     }
-  `;
+  `,
+  ];
 }
 
 declare global {

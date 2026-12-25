@@ -43,6 +43,9 @@ export class WalletChrome extends LitElement {
       padding: 12px 20px;
       box-sizing: border-box;
     }
+    .header.street {
+      background: var(--art-street-faint, none);
+    }
     .identity {
       min-width: 0;
     }
@@ -221,7 +224,7 @@ export class WalletChrome extends LitElement {
           : this.network;
     const name = this.walletLabel || t("app.name");
     return html`
-      <div class="header">
+      <div class=${this.section === "summary" ? "header street" : "header"}>
         <div class="identity">
           <div class="name">${name}</div>
           <div class="amount ${this.discreet ? "discreet" : ""}" aria-hidden=${this.discreet ? "true" : "false"}>
