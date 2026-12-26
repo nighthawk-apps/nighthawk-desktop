@@ -99,7 +99,7 @@ jobs:
           test -n "$(find "$OUT" -maxdepth 1 -name '*.AppImage' -print -quit)"
           test -f "$OUT/Nighthawk_${VERSION}_linux_x86_64.tar.gz"
           ls -lh "$OUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-linux
           path: ${{ runner.temp }}/release-linux/*
@@ -357,7 +357,7 @@ jobs:
           cp "$AARCH64_DMG" "$OUT/Nighthawk_${VERSION}_aarch64.dmg"
           cp "$UNIVERSAL_DMG" "$OUT/Nighthawk_${VERSION}_universal.dmg"
           ls -lh "$OUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-macos
           path: ${{ runner.temp }}/release-macos/*
@@ -435,7 +435,7 @@ jobs:
           if (-not $nsisExe) { throw "Missing Windows NSIS .exe bundle" }
           Copy-Item $nsisExe.FullName (Join-Path $out "Nighthawk_${version}_x64.exe")
           Get-ChildItem $out
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-windows
           path: ${{ runner.temp }}/release-windows/*
@@ -460,7 +460,7 @@ jobs:
           mv ../SHA256SUMS.txt SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Upload checksummed release bundle artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nighthawk-desktop-release-bundle
           path: dist-artifacts/*
