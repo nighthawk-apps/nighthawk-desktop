@@ -1487,17 +1487,25 @@ fn reopening_waits_for_the_old_handle() {
     slow_command.join().unwrap();
 }
 
+/// Not a test: the process that a copy of this test binary, named `xmrig`, runs as below.
+#[cfg(unix)]
+#[test]
+#[ignore = "helper process of the_next_start_ends_only_a_miner_without_an_app"]
+fn stand_in_miner() {
+    std::thread::sleep(Duration::from_secs(20));
+}
+
 /// After a crash the miner runs on without a page to stop it. The next start ends it, and only it.
 #[cfg(unix)]
 #[test]
 fn the_next_start_ends_only_a_miner_without_an_app() {
-    use std::os::unix::fs::PermissionsExt;
     use std::process::Command;
     let root = std::env::temp_dir().join(format!("nh_test_miner_{}", rand::random::<u64>()));
     std::fs::create_dir_all(&root).unwrap();
     let miner = root.join("xmrig");
-    std::fs::write(&miner, "#!/bin/sh\nsleep 20\n").unwrap();
-    std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o700)).unwrap();
+    // A shell script would run as `sh`. The cleanup looks at the name of the executable.
+    std::fs::copy(std::env::current_exe().unwrap(), &miner).unwrap();
+    let stand_in = "commands::tests::stand_in_miner";
     let config = root.join("xmrig.json");
     let alive = |pid: &str| {
         let out = Command::new("ps").args(["-o", "stat=", "-p", pid]).output();
@@ -1505,11 +1513,17 @@ fn the_next_start_ends_only_a_miner_without_an_app() {
         !state.trim().is_empty() && !state.contains('Z')
     };
 
-    let mut with_app = Command::new(&miner).arg("-c").arg(&config).spawn().unwrap();
+    let mut with_app = Command::new(&miner)
+        .args([stand_in, "--exact", "--ignored", "--", "-c"])
+        .arg(&config)
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
     let orphan = Command::new("sh")
         .arg("-c")
-        .arg("\"$0\" -c \"$1\" >/dev/null 2>&1 & echo $!")
+        .arg("\"$0\" \"$2\" --exact --ignored -- -c \"$1\" >/dev/null 2>&1 & echo $!")
         .args([&miner, &config])
+        .arg(stand_in)
         .output()
         .unwrap();
     let orphan = String::from_utf8(orphan.stdout).unwrap().trim().to_string();

@@ -472,7 +472,10 @@ pub(super) fn install_miner_handle(
 pub(crate) fn end_leftover_miners(app_root: &std::path::Path) {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
     let mut system = System::new();
+    // On Linux sysinfo also lists each thread, as a child of its own process. A thread of a
+    // miner would look like a miner without an app, and ending it ends the whole miner.
     let what = ProcessRefreshKind::nothing()
+        .without_tasks()
         .with_cmd(UpdateKind::Always)
         .with_exe(UpdateKind::Always);
     system.refresh_processes_specifics(ProcessesToUpdate::All, true, what);
