@@ -116,11 +116,16 @@ fn or_kernel_copy(
 /// loses it would leave a file that nothing can open.
 pub fn set(service: &str, account: &str, value: &str) -> Result<(), KeychainError> {
     let entry = permanent_entry(service, account)?;
+    let confirmed_missing = matches!(entry.get_password(), Err(keyring::Error::NoEntry));
     entry.set_password(value).map_err(map_err)?;
     match entry.get_password().map(Zeroizing::new) {
         Ok(stored) if stored.as_str() == value => Ok(()),
         _ => {
-            delete(service, account);
+            // Only remove an entry we know did not exist before; avoid wiping a
+            // pre-existing valid entry on a transient read-back error.
+            if confirmed_missing {
+                delete(service, account);
+            }
             Err(KeychainError::Unavailable)
         }
     }

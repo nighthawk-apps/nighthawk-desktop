@@ -67,10 +67,13 @@ pub fn add(wallet_pass: &str, message: ChatMessageDto) -> Result<()> {
         return Ok(());
     }
     modify(wallet_pass, |lines| {
-        if lines.iter().any(|l| l.event_id == message.event_id) {
+        let same = |l: &ChatMessageDto| same_thread(&l.channel, &message.channel);
+        if lines
+            .iter()
+            .any(|l| same(l) && l.event_id == message.event_id)
+        {
             return false;
         }
-        let same = |l: &ChatMessageDto| same_thread(&l.channel, &message.channel);
         if lines.iter().filter(|l| same(l)).count() >= MAX_PER_CONTACT
             && let Some(oldest) = lines.iter().position(same)
         {
@@ -172,6 +175,28 @@ mod tests {
         clear();
         assert!(ids(pass).is_empty());
 
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn same_event_id_in_different_threads_both_persist() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let dir = std::env::temp_dir().join(format!("nh_history_dedup_{}", rand::random::<u64>()));
+        fs::create_dir_all(&dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(dir.clone()));
+        let pass = "history-dedup-pass";
+
+        add(pass, message("shared-id", "Alice")).unwrap();
+        add(pass, message("shared-id", "Bob")).unwrap();
+        add(pass, message("shared-id", "alice")).unwrap();
+
+        let lines = load(pass).unwrap();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0].channel, "Alice");
+        assert_eq!(lines[1].channel, "Bob");
+
+        clear();
         crate::paths::set_wallet_data_root(None);
         let _ = fs::remove_dir_all(&dir);
     }

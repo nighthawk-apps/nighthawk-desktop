@@ -198,7 +198,10 @@ export function trimDecimal(value: string): string {
  * one thousand to one reader and one to another.
  */
 export function positiveAmount(raw: string): string | null {
-  if (/^\s*[1-9]\d{0,2}(,\d{3})+\s*$/.test(raw)) return null;
+  // Refuse ambiguous grouped-thousands forms ("1,000", "01,000", "001,234", "0,123,456"),
+  // while still accepting a single decimal comma after 0 ("0,125" → "0.125").
+  if (/^\s*(?:[1-9]\d{0,2}|0\d{1,2})(,\d{3})+\s*$/.test(raw)) return null;
+  if (/^\s*0(,\d{3}){2,}\s*$/.test(raw)) return null;
   const value = raw.trim().replace(",", ".");
   if (!/^(\d+\.?\d*|\.\d+)$/.test(value)) return null;
   const plain = trimDecimal(value.startsWith(".") ? `0${value}` : value.replace(/\.$/, ""));

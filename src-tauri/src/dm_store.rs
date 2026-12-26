@@ -557,10 +557,20 @@ pub fn save_contact(
     let previous = known.map(|i| contacts[i].clone());
     if previous
         .as_ref()
-        .is_some_and(|c| c.public_b58 != pk && new.dm_epoch < c.dm_epoch)
+        .is_some_and(|c| c.public_b58 != pk && new.dm_epoch <= c.dm_epoch)
     {
         return Err(anyhow!(
             "This contact card is older than the saved one. Ask your contact for the current card."
+        ));
+    }
+    if previous.as_ref().is_some_and(|c| {
+        c.public_b58 == pk
+            && c.nhid.is_some()
+            && new.nhid.is_some()
+            && c.nhid.as_deref() != new.nhid
+    }) {
+        return Err(anyhow!(
+            "This key is already saved for another Nighthawk ID."
         ));
     }
     let clean_label: String = {
@@ -606,7 +616,11 @@ pub fn save_contact(
         // H8/M5: preserve an existing verified ML-KEM key on same-key rename or
         // raw/unsigned re-save (pq_normalized == None). Only overwrite when a
         // new verified PQ key is supplied; remove_contact + re-add clears it.
-        if let Some(pq) = pq_normalized {
+        // When rotating to a different DM key (`is_new`), replace `pq_public_b64`
+        // outright so the old epoch's ML-KEM key is never carried over.
+        if is_new {
+            existing.pq_public_b64 = pq_normalized;
+        } else if let Some(pq) = pq_normalized {
             existing.pq_public_b64 = Some(pq);
         }
     } else {
@@ -1023,6 +1037,67 @@ mod tests {
         assert!(save("Bob from work", 5, Some("nhid1eve"), 9).is_err());
         assert!(save("Bob from work", 5, None, 0).is_err());
         assert_eq!(load_contacts(pass).unwrap()[0].public_b58, key(2));
+
+        clear();
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn key_rotation_enforces_epoch_nhid_and_clears_stale_pq_key() {
+        use base64::Engine as _;
+        let _guard = crate::paths::test_wallet_root_guard();
+        let dir = std::env::temp_dir().join(format!("nh_dm_rotate_{}", rand::random::<u64>()));
+        fs::create_dir_all(&dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(dir.clone()));
+        let pass = "rotate-pass";
+        let key = |n: u8| bs58::encode([n; 32]).into_string();
+        let pq1 = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode([0x33u8; ML_KEM_768_PUBLIC_KEY_LEN]);
+        let pq2 = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode([0x44u8; ML_KEM_768_PUBLIC_KEY_LEN]);
+
+        let save = |label: &str, k: u8, nhid: Option<&str>, dm_epoch: u64, pq: Option<&str>| {
+            let new = NewContact {
+                label,
+                public_b58: &key(k),
+                pq_public_b64: pq,
+                nhid,
+                dm_epoch,
+                ..NewContact::default()
+            };
+            save_contact(pass, new)
+        };
+
+        // Initial card with PQ key at epoch 3.
+        save("Bob", 1, Some("nhid1bob"), 3, Some(&pq1)).unwrap();
+
+        // Same epoch with a different public key must be rejected.
+        assert!(
+            save("Bob", 2, Some("nhid1bob"), 3, None).is_err(),
+            "different key at same epoch must be rejected"
+        );
+        assert_eq!(load_contacts(pass).unwrap()[0].public_b58, key(1));
+
+        // Same public key with a different NHID must be rejected, not reassigned.
+        assert!(
+            save("Bob", 1, Some("nhid1eve"), 9, None).is_err(),
+            "matching public key with different NHID must be rejected"
+        );
+        assert_eq!(
+            load_contacts(pass).unwrap()[0].nhid.as_deref(),
+            Some("nhid1bob")
+        );
+
+        // Rotating to a new key at a strictly greater epoch with no PQ key clears old PQ key.
+        let (list, _) = save("Bob", 2, Some("nhid1bob"), 4, None).unwrap();
+        assert_eq!(list[0].public_b58, key(2));
+        assert_eq!(list[0].pq_public_b64, None);
+
+        // Rotating again with a new PQ key installs the new PQ key.
+        let (list, _) = save("Bob", 3, Some("nhid1bob"), 5, Some(&pq2)).unwrap();
+        assert_eq!(list[0].public_b58, key(3));
+        assert_eq!(list[0].pq_public_b64.as_deref(), Some(pq2.as_str()));
 
         clear();
         crate::paths::set_wallet_data_root(None);
