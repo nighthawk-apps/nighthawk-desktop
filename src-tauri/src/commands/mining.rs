@@ -329,6 +329,7 @@ pub(super) fn validate_host_port(raw: &str, label: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The proxy that the settings name. xmrig dials [`dialled_proxy`].
 pub(super) fn miner_socks5_proxy(prefs: &Prefs, stratum_loopback: bool) -> Option<String> {
     let direct_blocked = prefs.disable_direct_connection || transport_manager::direct_disabled();
     if stratum_loopback || (!direct_blocked && transport_manager::session_direct()) {
@@ -352,6 +353,20 @@ pub(super) fn miner_socks5_proxy(prefs: &Prefs, stratum_loopback: bool) -> Optio
             Some(format!("127.0.0.1:{port}"))
         }
         TransportKind::Direct => None,
+    }
+}
+
+/// Where a running `proxy` listens. Nym takes a free port when another program
+/// holds the configured one, and that program must not get the miner's traffic.
+pub(super) fn dialled_proxy(proxy: &str) -> String {
+    match proxy
+        .rsplit_once(':')
+        .map(|(host, port)| (host, port.parse()))
+    {
+        Some((host, Ok(port))) => {
+            format!("{host}:{}", transport_manager::loopback_proxy_port(port))
+        }
+        _ => proxy.to_string(),
     }
 }
 
@@ -624,7 +639,7 @@ where
     });
     let proxy_used = proxy.is_some();
     if let Some(ref socks5) = proxy {
-        pool["socks5"] = serde_json::json!(socks5);
+        pool["socks5"] = serde_json::json!(dialled_proxy(socks5));
     }
     let cfg = serde_json::json!({
         "donate-level": 0,

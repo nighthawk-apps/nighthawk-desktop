@@ -4,13 +4,13 @@ use super::{
     XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, build_bootstrap, call_frame,
     call_reject_for_offer, chat_retry_direct_with, chat_session_direct, chat_session_is_direct,
     chat_start_with, chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
-    dm_contact_card_verify, end_leftover_miners, ensure_chat_direct_allowed, file_sha256_hex,
-    install_miner_handle, is_resend_transport_down, is_same_app_parent, known_xmrig_hashes,
-    mine_start_with, mine_stop_inner, miner_socks5_proxy, open_handle, parse_contact_card_input,
-    parse_hashrate, recover_vault_checked, resend_due_with, resolve_xmrig_candidate,
-    sanitize_nickname, save_contact_and_thread, set_chat_session_direct, set_wallet_network,
-    start_miner_proxy, transport_kind_for_prefs, validate_host_port, validate_lwd_url,
-    validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
+    dialled_proxy, dm_contact_card_verify, end_leftover_miners, ensure_chat_direct_allowed,
+    file_sha256_hex, install_miner_handle, is_resend_transport_down, is_same_app_parent,
+    known_xmrig_hashes, mine_start_with, mine_stop_inner, miner_socks5_proxy, open_handle,
+    parse_contact_card_input, parse_hashrate, recover_vault_checked, resend_due_with,
+    resolve_xmrig_candidate, sanitize_nickname, save_contact_and_thread, set_chat_session_direct,
+    set_wallet_network, start_miner_proxy, transport_kind_for_prefs, validate_host_port,
+    validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
     verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
     xmrig_triple_filename,
 };
@@ -211,6 +211,31 @@ fn miner_socks5_proxy_routes_nym_and_tor_for_remote_stratum() {
 
     prefs.use_tor = false;
     assert_eq!(miner_socks5_proxy(&prefs, false), None);
+}
+
+/// Another program holds the Nym port. xmrig cannot log in to a proxy, so it
+/// would have sent the pool address and the wallet address to that program.
+#[test]
+fn the_miner_follows_nym_to_another_port() {
+    let _t = TransportTestGuard::enter();
+    let other = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let configured = other.local_addr().unwrap().port();
+    let prefs = Prefs {
+        use_nym: true,
+        nym_socks_port: configured,
+        ..Default::default()
+    };
+    let proxy = miner_socks5_proxy(&prefs, false).unwrap();
+    assert_eq!(proxy, format!("127.0.0.1:{configured}"));
+
+    blackhawk::start_nym_proxy(configured.to_string()).unwrap();
+    let dialled = dialled_proxy(&proxy);
+    let answers = std::net::TcpStream::connect(&dialled).is_ok();
+    blackhawk::stop_nym_proxy();
+    assert_ne!(dialled, proxy);
+    assert!(answers, "nothing listens on {dialled}");
+    // The settings still name the same proxy, so a start is not refused.
+    assert_eq!(miner_socks5_proxy(&prefs, false), Some(proxy));
 }
 
 #[test]
