@@ -20,7 +20,7 @@ import {
   type DaoSummary,
   type LightSyncState,
 } from "../lib/api";
-import { formatDrkAtomic, parseAtomicDecimal } from "../lib/amount";
+import { formatDrkAtomic, isNativeTokenId, parseAtomicDecimal } from "../lib/amount";
 import { addressLooksValid } from "../lib/payment-uri";
 import {
   DURATION_PRESETS,
@@ -30,7 +30,6 @@ import {
   canContinue,
   earlyValue,
   isFirstStep,
-  isNativeToken,
   newFlow,
   nextStep,
   parsePayment,
@@ -47,6 +46,7 @@ import {
   type DaoTxKind,
   type TokenAliases,
   type TokenChoice,
+  type TreasuryNote,
 } from "../lib/dao-governance";
 import { backArrow, closesText, paymentTitle, phaseDetail, rulesSummary, windowsText } from "../lib/dao-text";
 import { playNighthawkSound } from "../lib/sounds";
@@ -62,6 +62,7 @@ export interface DaoFlowStart {
   aliases: TokenAliases;
   /** Proposal tokens (what the treasury holds); fund and create load their own. */
   tokens?: TokenChoice[];
+  treasuryNote?: TreasuryNote | null;
   tip: number | null;
 }
 
@@ -126,6 +127,7 @@ export class DaoTxFlow extends LitElement {
       this.flow = newFlow(this.start.kind, {
         voteYes: this.start.voteYes ?? true,
         tokens: this.start.tokens ?? [],
+        treasuryNote: this.start.treasuryNote ?? null,
       });
       this.customDuration = false;
       this.resultId = "";
@@ -147,18 +149,21 @@ export class DaoTxFlow extends LitElement {
 
   /** Fund: DRK plus every other token the wallet holds. Create: tokens the wallet knows. */
   private async loadTokens() {
+    const started = this.start;
+    const kind = this.flow.kind;
     try {
       const [balances, authorities, drkAtomic] = await Promise.all([
         api.listTokenBalances(),
         api.listMintAuthorities().catch(() => []),
         api.walletBalance().catch(() => null),
       ]);
+      if (this.start !== started || this.flow.kind !== kind) return;
       const aliases = { ...this.aliases, ...tokenAliasesFrom(balances, authorities) };
       this.aliases = aliases;
-      if (this.flow.kind === "fund") {
+      if (kind === "fund") {
         const drk = drkAtomic === null ? null : parseAtomicDecimal(drkAtomic);
         const others = balances
-          .filter((b) => !isNativeToken(aliases, b.tokenId) && (parseAtomicDecimal(b.balanceAtomic) ?? 0n) > 0n)
+          .filter((b) => !isNativeTokenId(b.tokenId) && (parseAtomicDecimal(b.balanceAtomic) ?? 0n) > 0n)
           .map((b) => ({
             tokenArg: b.tokenId,
             label: tokenLabel(aliases, b.tokenId),
@@ -169,7 +174,7 @@ export class DaoTxFlow extends LitElement {
       } else {
         const ids = [...new Set([...authorities.map((a) => a.tokenId), ...balances.map((b) => b.tokenId)])];
         this.knownTokens = ids
-          .filter((id) => !isNativeToken(aliases, id))
+          .filter((id) => !isNativeTokenId(id))
           .map((id) => ({ tokenArg: id, label: tokenLabel(aliases, id), available: null }));
       }
     } catch (e: unknown) {
@@ -400,9 +405,18 @@ export class DaoTxFlow extends LitElement {
     const over = amountExceedsAvailable(f);
     let balance = "";
     if (f.kind === "propose") {
-      balance = token?.available
-        ? t("dao.treasury_holds", { amount: token.available, token: f.tokenLabel })
-        : t("dao.treasury_holds_none", { token: f.tokenLabel });
+      if (token?.available) {
+        balance = t("dao.treasury_holds", { amount: token.available, token: f.tokenLabel });
+      } else if (f.treasuryNote && f.treasuryNote.kind !== "empty") {
+        balance =
+          f.treasuryNote.kind === "noKey"
+            ? t("dao.treasury_no_key")
+            : f.treasuryNote.kind === "pending"
+              ? t("dao.treasury_pending")
+              : f.treasuryNote.text;
+      } else {
+        balance = t("dao.treasury_holds_none", { token: f.tokenLabel });
+      }
     } else if (token?.available && !this.discreet) {
       balance = t("dao.you_have", { amount: token.available, token: f.tokenLabel });
     }
@@ -412,10 +426,17 @@ export class DaoTxFlow extends LitElement {
             <label for="token">${t("dao.token")}</label>
             <select
               id="token"
-              .value=${f.tokenLabel}
-              @change=${(e: Event) => this.edit({ tokenLabel: (e.target as HTMLSelectElement).value })}
+              .value=${f.tokenArg}
+              @change=${(e: Event) => {
+                const value = (e.target as HTMLSelectElement).value;
+                const choice = f.tokens.find((c) => (c.tokenArg ?? "") === value);
+                this.edit({
+                  tokenArg: value,
+                  tokenLabel: choice?.label ?? NATIVE,
+                });
+              }}
             >
-              ${f.tokens.map((c) => html`<option value=${c.label}>${c.label}</option>`)}
+              ${f.tokens.map((c) => html`<option value=${c.tokenArg ?? ""}>${c.label}</option>`)}
             </select>
           `
         : nothing}

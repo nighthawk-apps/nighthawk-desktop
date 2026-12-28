@@ -170,6 +170,32 @@ pub(super) fn parse_contact_card_input(raw: &str) -> Result<VerifiedContactCard,
     })
 }
 
+/// Save a contact and keep its messages with it. Returns the old name if it changed.
+///
+/// What waits for a contact whose key changed is dropped: it was written to the holder of the
+/// old key.
+pub(super) fn save_contact_and_thread(
+    wallet_pass: &str,
+    new: crate::dm_store::NewContact<'_>,
+) -> Result<(Vec<crate::dm_store::DmContactStored>, Option<String>), String> {
+    let (contacts, previous) = crate::dm_store::save_contact(wallet_pass, new).map_err(map_err)?;
+    let Some(old) = previous else {
+        return Ok((contacts, None));
+    };
+    let Some(updated) = contacts.iter().find(|c| c.id == old.id) else {
+        return Ok((contacts, None));
+    };
+    if updated.public_b58 != old.public_b58 {
+        crate::dm_outbox::remove_contact(wallet_pass, &old.label).map_err(map_err)?;
+    }
+    if updated.label == old.label {
+        return Ok((contacts, None));
+    }
+    crate::dm_history::rename_thread(wallet_pass, &old.label, &updated.label).map_err(map_err)?;
+    crate::dm_outbox::rename_contact(wallet_pass, &old.label, &updated.label).map_err(map_err)?;
+    Ok((contacts, Some(old.label)))
+}
+
 /// Save a contact. An empty `label` keeps the name of a known contact.
 #[tauri::command]
 pub fn dm_contacts_upsert(
@@ -187,16 +213,8 @@ pub fn dm_contacts_upsert(
         nhid: card.nhid.as_deref(),
         dm_epoch: card.dm_epoch,
     };
-    let (contacts, previous_label) =
-        crate::dm_store::save_contact(&wallet_pass, new).map_err(map_err)?;
-    if let Some(updated) = contacts.iter().find(|c| c.public_b58 == card.public_b58)
-        && let Some(old_label) = previous_label
-        && old_label != updated.label
-    {
-        crate::dm_history::rename_thread(&wallet_pass, &old_label, &updated.label)
-            .map_err(map_err)?;
-        crate::dm_outbox::rename_contact(&wallet_pass, &old_label, &updated.label)
-            .map_err(map_err)?;
+    let (contacts, renamed_from) = save_contact_and_thread(&wallet_pass, new)?;
+    if let Some(old_label) = renamed_from {
         unregister_dm_contact(old_label);
     }
     sync_dm_contacts_to_ffi(&wallet_pass)?;
@@ -401,7 +419,15 @@ where
     F: FnOnce(Network, Prefs, String, TransportKind) -> Result<(), String> + Send + 'static,
 {
     let _lifecycle = state.lifecycle_lock.lock().await;
-    chat_start_locked_with(state, launch).await
+    // Connect uses the saved transport, not the clearnet that an earlier session fell back to.
+    let was_direct = super::chat_session_direct();
+    super::set_chat_session_direct(false);
+    let started = chat_start_locked_with(state, launch).await;
+    if started.is_err() && ensure_chat_direct_allowed(&state.prefs.lock()).is_ok() {
+        // The earlier session may still run, and then it still runs on clearnet.
+        super::set_chat_session_direct(was_direct);
+    }
+    started
 }
 
 #[tauri::command]

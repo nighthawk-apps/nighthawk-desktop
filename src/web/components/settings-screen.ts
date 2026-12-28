@@ -137,7 +137,7 @@ export class SettingsScreen extends LitElement {
     }
     button {
       margin-top: 12px;
-      margin-right: 8px;
+      margin-inline-end: 8px;
       padding: 10px 14px;
       border: var(--frame-border);
       border-image: var(--frame-accent);
@@ -285,12 +285,12 @@ export class SettingsScreen extends LitElement {
     this.error = "";
     this.message = "";
     try {
-      await api.setPrefs(this.prefs);
+      const warning = await api.setPrefs(this.prefs);
       this.prefs = await api.getPrefs();
       this.artiRunning = await api.artiStatus();
       this.message = t("settings.prefs_saved");
       this.dispatchEvent(
-        new CustomEvent("prefs-changed", { bubbles: true, composed: true }),
+        new CustomEvent("prefs-changed", { detail: warning, bubbles: true, composed: true }),
       );
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
@@ -315,13 +315,13 @@ export class SettingsScreen extends LitElement {
     this.error = "";
     this.message = "";
     try {
-      await api.setNetwork(n);
+      const warning = await api.setNetwork(n);
       this.prefs = await api.getPrefs();
       this.message = t("settings.network_set", {
         network: n === "mainnet" ? t("network.mainnet") : t("network.testnet"),
       });
       this.dispatchEvent(
-        new CustomEvent("prefs-changed", { bubbles: true, composed: true }),
+        new CustomEvent("prefs-changed", { detail: warning, bubbles: true, composed: true }),
       );
     } catch (e: unknown) {
       this.error = formatInvokeError(e);

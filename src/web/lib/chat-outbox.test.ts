@@ -62,4 +62,22 @@ const always = () => true;
   assert.deepEqual(sent, ["Ally: for Alice"]);
 }
 
+// Removing a contact while another message is in flight must not still send its queued message.
+{
+  const box = new ChatOutbox();
+  box.push("Alice", "m1");
+  box.push("Bob", "secret-for-deleted-bob");
+  const sent: string[] = [];
+  await box.flush(
+    async (item) => {
+      sent.push(`${item.channel}:${item.wire}`);
+      if (item.channel === "Alice") box.moveChannel("Bob", null);
+    },
+    always,
+    0,
+  );
+  assert.deepEqual(sent, ["Alice:m1"]);
+  assert.equal(box.size, 0);
+}
+
 console.log("chat-outbox.test.ts ok");

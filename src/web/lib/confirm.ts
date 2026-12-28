@@ -21,11 +21,13 @@ interface DialogButton {
  * Do not use `window.confirm` or `window.alert`: the macOS web view has no
  * JavaScript dialogs, so there they return at once without showing anything.
  */
+let nextConfirmDialogId = 0;
+
 function openDialog(message: string, buttons: DialogButton[]): Promise<string> {
   const dialog = document.createElement("dialog");
   dialog.className = "nh-confirm";
   const text = document.createElement("p");
-  text.id = "nh-confirm-text";
+  text.id = `nh-confirm-text-${++nextConfirmDialogId}`;
   text.textContent = message;
   dialog.setAttribute("role", "alertdialog");
   dialog.setAttribute("aria-labelledby", text.id);

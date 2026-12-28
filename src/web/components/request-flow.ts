@@ -102,15 +102,27 @@ export class RequestFlow extends LitElement {
     return buildPaymentUri(this.address, this.amount, this.memo);
   }
 
+  private qrSeq = 0;
+
   private async refreshQr() {
+    const seq = ++this.qrSeq;
     if (!this.address) return;
     if (this.amount.trim() && !isValidDrkAmount(this.amount.trim())) {
       this.error = t("send.invalid_amount");
       this.qr = "";
       return;
     }
+    const uri = this.invoice();
     this.error = "";
-    this.qr = await QRCode.toDataURL(this.invoice(), { margin: 1, width: 180 });
+    try {
+      const dataUrl = await QRCode.toDataURL(uri, { margin: 1, width: 180 });
+      if (seq !== this.qrSeq) return;
+      this.qr = dataUrl;
+    } catch (e: unknown) {
+      if (seq !== this.qrSeq) return;
+      this.qr = "";
+      this.error = formatInvokeError(e);
+    }
   }
 
   private async onAmount(e: Event) {

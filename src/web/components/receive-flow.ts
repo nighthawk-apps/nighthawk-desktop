@@ -48,7 +48,7 @@ export class ReceiveFlow extends LitElement {
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
-      margin-right: 8px;
+      margin-inline-end: 8px;
       transition: background-color var(--transition-fast, 0.2s);
     }
     button.secondary {
@@ -76,7 +76,7 @@ export class ReceiveFlow extends LitElement {
     .saved-item {
       display: block;
       width: 100%;
-      text-align: left;
+      text-align: start;
       margin: 4px 0 0;
       padding: 6px 8px;
       font-size: var(--font-size-xs);

@@ -4,13 +4,15 @@ use blackhawk::DarkfiWalletHandle;
 use parking_lot::Mutex;
 use std::process::Child;
 use std::sync::Arc;
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicU32, AtomicU64};
 
 pub struct AppState {
     pub prefs: Mutex<Prefs>,
     pub wallet: Mutex<Option<Arc<DarkfiWalletHandle>>>,
     pub network: Mutex<Network>,
     pub miner: Mutex<Option<MinerHandle>>,
+    /// The last miner started, to end it when `miner` stays locked.
+    pub miner_pid: AtomicU32,
     pub lifecycle_lock: tauri::async_runtime::Mutex<()>,
     pub lifecycle_gen: AtomicU64,
 }
@@ -37,6 +39,7 @@ impl AppState {
             wallet: Mutex::new(None),
             network: Mutex::new(network),
             miner: Mutex::new(None),
+            miner_pid: AtomicU32::new(0),
             lifecycle_lock: tauri::async_runtime::Mutex::new(()),
             lifecycle_gen: AtomicU64::new(0),
         }

@@ -25,13 +25,10 @@ fn quit_on_signal(app: tauri::AppHandle) {
         if signals.next().is_some() {
             app.exit(0);
         }
-        // Asked again: the window does not answer, so the miner has to be ended here.
+        // Asked again: the window does not answer, so kill the miner without waiting on locks.
         if signals.next().is_some() {
-            if let Some(state) = app.try_state::<AppState>()
-                && let Some(mut miner) = state.miner.try_lock()
-                && let Some(m) = miner.as_mut()
-            {
-                let _ = m.child.kill();
+            if let Some(state) = app.try_state::<AppState>() {
+                commands::kill_miner_without_lock(&state);
             }
             std::process::exit(1);
         }

@@ -2,7 +2,11 @@
 export function formatTxTime(unixSeconds: number, locale: string): string {
   if (!(unixSeconds > 0)) return "";
   const date = new Date(unixSeconds * 1000);
-  const style: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+  const style: Intl.DateTimeFormatOptions = {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  };
   try {
     return new Intl.DateTimeFormat(locale, style).format(date);
   } catch {

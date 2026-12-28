@@ -34,6 +34,7 @@ import {
   DEFAULT_SELECTED_CHANNEL,
 } from "../lib/chat-defaults";
 import {
+  canEmitChatReceipt,
   CHAT_RECEIPT_EVENT,
   findInvoice,
   isOnlyPayment,
@@ -118,7 +119,7 @@ export class ChatScreen extends LitElement {
   /** Chat runs on clearnet for this session although saved prefs pick Nym/Tor. */
   @state() private sessionDirect = false;
   private directFallbackRunning = false;
-  private startRunning = false;
+  @state() private startDepth = 0;
   /** Messages held until DarkIRC reports connected, matching the mobile outbox. */
   private outbox = new ChatOutbox();
   /** Public channels left with /leave. The daemon still delivers them. */
@@ -279,12 +280,12 @@ export class ChatScreen extends LitElement {
         if (
           this.autoReconnect &&
           this.wasConnected &&
-          !this.startRunning &&
+          this.startDepth === 0 &&
           (next === "failed" || next === "not_running" || next === "stopped")
         ) {
           this.scheduleReconnect();
         }
-        if (next === "stopped" || next === "not_running") {
+        if ((next === "stopped" || next === "not_running") && this.startDepth === 0) {
           this.stopStatusPoll();
         }
       } catch {
@@ -603,7 +604,7 @@ export class ChatScreen extends LitElement {
       line-height: 18px;
       color: var(--color-text-muted);
       white-space: nowrap;
-      text-align: right;
+      text-align: end;
     }
     .nick {
       display: block;
@@ -612,7 +613,7 @@ export class ChatScreen extends LitElement {
       font-weight: 600;
       font-size: 13px;
       line-height: 18px;
-      text-align: left;
+      text-align: start;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -806,9 +807,10 @@ export class ChatScreen extends LitElement {
   private async restorePrivateMessages() {
     try {
       for (const m of await api.dmHistory()) {
-        if (this.seenEventIds.has(m.eventId)) continue;
-        this.seenEventIds.add(m.eventId);
         const key = chanKey(m.channel);
+        const seenKey = `${key}\0${m.eventId}`;
+        if (this.seenEventIds.has(seenKey)) continue;
+        this.seenEventIds.add(seenKey);
         this.channelMessages[key] = [...(this.channelMessages[key] ?? []), m];
         if (!this.channelsList.some((c) => sameChannel(c, key))) {
           this.channelsList = [...this.channelsList, key];
@@ -848,8 +850,10 @@ export class ChatScreen extends LitElement {
   }
 
   private async ingestMessage(m: ChatMessage) {
-    if (this.seenEventIds.has(m.eventId)) return;
-    this.seenEventIds.add(m.eventId);
+    const key = chanKey(m.channel);
+    const seenKey = `${key}\0${m.eventId}`;
+    if (this.seenEventIds.has(seenKey)) return;
+    this.seenEventIds.add(seenKey);
     this.ingestedEvents += 1;
     if (this.seenEventIds.size > ChatScreen.MAX_SEEN_EVENT_IDS) {
       const oldest = this.seenEventIds.values().next().value;
@@ -859,7 +863,6 @@ export class ChatScreen extends LitElement {
     // The daemon already saltbox-decrypts nick DMs before this event.
     // Decrypting again would show the inner ciphertext.
     const display = m;
-    const key = chanKey(m.channel);
     if (this.leftChannels.has(key)) return;
     let prior = this.channelMessages[key] ?? [];
     if (m.isOutgoing || isOwnNick(m.nick, this.nick)) {
@@ -1059,11 +1062,12 @@ export class ChatScreen extends LitElement {
   }
 
   private payInvoice(raw: string) {
+    const dmMode = !this.channel.trim().startsWith("#") && this.dmMode;
     stageChatPayContext({
       raw,
       channel: this.channel,
-      dmMode: this.dmMode,
-      peerPublic: this.dmMode && this.peerPublic.trim() ? this.peerPublic.trim() : undefined,
+      dmMode,
+      peerPublic: dmMode && this.peerPublic.trim() ? this.peerPublic.trim() : undefined,
       receiptId: `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     });
     this.dispatchEvent(
@@ -1076,7 +1080,8 @@ export class ChatScreen extends LitElement {
   }
 
   private async postPaymentReceipt(detail: ChatReceiptDetail) {
-    const targetChannel = detail.context?.channel?.trim() || this.channel;
+    if (!canEmitChatReceipt(detail.context)) return;
+    const targetChannel = detail.context!.channel.trim();
     const key = chanKey(targetChannel);
     const nick = this.nick || (await api.getChatNick().catch(() => "")) || "me";
     // Nick threads are saltbox-encrypted by the daemon. A second JS layer
@@ -1251,11 +1256,11 @@ export class ChatScreen extends LitElement {
   }
 
   private async start() {
-    this.startRunning = true;
+    this.startDepth += 1;
     try {
       await this.startSession();
     } finally {
-      this.startRunning = false;
+      this.startDepth = Math.max(0, this.startDepth - 1);
     }
   }
 
@@ -1301,13 +1306,15 @@ export class ChatScreen extends LitElement {
     if (isSignedContactCard(this.peerPublic)) {
       try {
         const card = await api.dmContactCardVerify(this.peerPublic);
-        if (card) {
-          parsed = {
-            publicB58: card.publicB58,
-            label: card.nick ?? undefined,
-            ratchetCapable: card.pqPublicB64 != null,
-          };
+        if (!card) {
+          this.error = t("chat.enter_peer_key");
+          return;
         }
+        parsed = {
+          publicB58: card.publicB58,
+          label: card.nick ?? undefined,
+          ratchetCapable: card.pqPublicB64 != null,
+        };
       } catch (e: unknown) {
         this.error = formatInvokeError(e);
         return;
@@ -1327,7 +1334,10 @@ export class ChatScreen extends LitElement {
       const before = this.dmContacts;
       this.dmContacts = await api.dmContactsUpsert(label, input);
       for (const c of this.dmContacts) {
-        const old = before.find((b) => b.id === c.id)?.label.trim();
+        const known = before.find((b) => b.id === c.id);
+        const old = known?.label.trim();
+        // What waits was written to the holder of the old key.
+        if (old && known?.publicB58 !== c.publicB58) this.outbox.moveChannel(old, null);
         if (old && old !== c.label.trim()) this.renameThread(old, c.label.trim());
       }
       this.dmContactLabel = "";
@@ -1364,27 +1374,50 @@ export class ChatScreen extends LitElement {
 
   private renameThread(old: string, name: string) {
     this.outbox.moveChannel(old, name);
-    this.channelMessages[name] = (this.channelMessages[old] ?? []).map((m) => ({
-      ...m,
-      channel: name,
-      nick: m.nick === old ? name : m.nick,
-    }));
-    delete this.channelMessages[old];
+    const oldKeys = Object.keys(this.channelMessages).filter((k) => sameChannel(k, old));
+    const moved = oldKeys.flatMap((k) => this.channelMessages[k] ?? []);
+    const targetKey = chanKey(name);
+    for (const k of oldKeys) delete this.channelMessages[k];
+    this.channelMessages[targetKey] = [...(this.channelMessages[targetKey] ?? []), ...moved].map(
+      (m) => ({
+        ...m,
+        channel: name,
+        nick: sameChannel(m.nick, old) ? name : m.nick,
+      }),
+    );
+    const unreadKeys = Object.keys(this.unreadCounts).filter((k) => sameChannel(k, old));
+    let unreadTotal = this.unreadCounts[targetKey] ?? 0;
+    for (const k of unreadKeys) {
+      if (k !== targetKey) {
+        unreadTotal += this.unreadCounts[k] ?? 0;
+        delete this.unreadCounts[k];
+      }
+    }
+    if (unreadTotal > 0) this.unreadCounts[targetKey] = unreadTotal;
     this.channelsList = this.channelsList.map((c) => (sameChannel(c, old) ? name : c));
     if (sameChannel(this.channel, old)) this.loadChannel(name);
   }
 
   private async deleteContact(id: string) {
-    const label = this.dmContacts.find((c) => c.id === id)?.label.trim();
+    const removed = this.dmContacts.find((c) => c.id === id);
+    const label = removed?.label.trim();
     const message = t("chat.confirm_remove_contact", { label: label || id });
     if (!(await askConfirm({ message, action: t("common.remove"), danger: true }))) return;
     try {
       this.dmContacts = await api.dmContactsRemove(id);
+      if (removed?.publicB58 && this.peerPublic.trim() === removed.publicB58) {
+        this.peerPublic = "";
+      }
       if (label) {
         // The messages went with the contact.
         this.outbox.moveChannel(label, null);
         if (sameChannel(label, this.channel)) this.setDmMode(false);
-        delete this.channelMessages[chanKey(label)];
+        for (const k of Object.keys(this.channelMessages).filter((k) => sameChannel(k, label))) {
+          delete this.channelMessages[k];
+        }
+        for (const k of Object.keys(this.unreadCounts).filter((k) => sameChannel(k, label))) {
+          delete this.unreadCounts[k];
+        }
         this.channelsList = this.channelsList.filter((c) => !sameChannel(c, label));
       }
       this.error = "";
@@ -1676,7 +1709,7 @@ export class ChatScreen extends LitElement {
             return html`<option value=${c} .selected=${sameChannel(c, this.channel)}>${c}${badge > 0 ? ` (${badge})` : ""}</option>`;
           })}
         </select>
-        <button class="primary" @click=${this.start}>${this.connectLabel}</button>
+        <button class="primary" ?disabled=${this.startDepth > 0} @click=${this.start}>${this.connectLabel}</button>
         <button @click=${this.stop}>${t("common.stop")}</button>
         <span
           class="conn-status ${ChatScreen.phaseClass(this.status)}"

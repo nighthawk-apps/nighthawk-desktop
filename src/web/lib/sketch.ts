@@ -23,7 +23,6 @@ import chalkMarkSide from "../assets/sketch/chalk-mark-side.webp";
 import chalkMark from "../assets/sketch/chalk-mark.webp";
 import chalkRuleSide from "../assets/sketch/chalk-rule-side.webp";
 import chalkRule from "../assets/sketch/chalk-rule.webp";
-import chalkStreetFaint from "../assets/sketch/chalk-street-faint.webp";
 import chalkStreet from "../assets/sketch/chalk-street.webp";
 import chalkTrail from "../assets/sketch/chalk-trail.webp";
 import chalkWing from "../assets/sketch/chalk-wing.webp";
@@ -41,7 +40,6 @@ import pencilMark from "../assets/sketch/pencil-mark.webp";
 import pencilPaper from "../assets/sketch/pencil-paper.webp";
 import pencilRuleSide from "../assets/sketch/pencil-rule-side.webp";
 import pencilRule from "../assets/sketch/pencil-rule.webp";
-import pencilStreetFaint from "../assets/sketch/pencil-street-faint.webp";
 import pencilStreet from "../assets/sketch/pencil-street.webp";
 import pencilTrail from "../assets/sketch/pencil-trail.webp";
 import pencilWing from "../assets/sketch/pencil-wing.webp";
@@ -99,9 +97,13 @@ function rules(theme: string, s: Stick): string {
     "--mark-side": `${url(s.markSide)} center / 100% 100% no-repeat`,
     "--mark-below": `${url(s.mark)} 0 0 20 0 / 0 0 6px 0 / 0 0 1px 0 stretch`,
     "--shell-wallpaper": s.ground,
-    // Full strength on the opening and on a payment, faint behind the wallet header, nowhere else.
-    "--art-street": `${url(s.street)} center / cover no-repeat`,
-    "--art-street-faint": `${url(s.streetFaint)} right 30% / 400px no-repeat`,
+    // Full strength on the opening, faint behind the whole wallet summary, nowhere else.
+    // The sun, the wing and most signs are on the right, so a narrow window cuts the left side.
+    // A flat window cuts the ground first, because the sky above the sun is thin.
+    "--art-street": `${url(s.street)} right 15% / cover no-repeat`,
+    "--art-street-faint": s.streetFaint,
+    // The panels around the summary let the street through.
+    "--art-panel": "transparent",
     "--art-display": "block",
     "--art-trail": url(s.trail),
     "--art-wing": url(s.wing),
@@ -132,7 +134,7 @@ const sketchCss = [
     markSide: chalkMarkSide,
     ground: `${url(chalkDust)} 0 0 / 128px, ${url(chalkBoard)} center / cover no-repeat`,
     street: chalkStreet,
-    streetFaint: chalkStreetFaint,
+    streetFaint: "0.15",
     trail: chalkTrail,
     wing: chalkWing,
     failed: chalkFailed,
@@ -152,7 +154,7 @@ const sketchCss = [
     markSide: pencilMarkSide,
     ground: `${url(pencilPaper)} 0 0 / 171px`,
     street: pencilStreet,
-    streetFaint: pencilStreetFaint,
+    streetFaint: "0.08",
     trail: pencilTrail,
     wing: pencilWing,
     failed: pencilFailed,

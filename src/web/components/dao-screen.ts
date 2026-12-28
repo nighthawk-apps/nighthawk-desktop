@@ -13,6 +13,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, state, property } from "lit/decorators.js";
 import QRCode from "qrcode";
 import { askConfirm } from "../lib/confirm";
+import { addressLooksValid } from "../lib/payment-uri";
 import {
   daoArtStyles,
   ownVoteText,
@@ -262,6 +263,7 @@ export class DaoScreen extends LitElement {
       proposal: this.proposal ?? undefined,
       aliases: this.aliases,
       tokens: kind === "propose" ? treasuryChoices(this.treasury ?? { balances: [], note: null }, this.aliases) : undefined,
+      treasuryNote: kind === "propose" ? (this.treasury?.note ?? null) : null,
       tip: this.tip,
     };
   }
@@ -791,7 +793,7 @@ export class DaoScreen extends LitElement {
         `;
         action = {
           label: t("dao.create_token"),
-          enabled: !!amount && !!f.recipient?.trim(),
+          enabled: !!amount && addressLooksValid(f.recipient ?? ""),
           run: () =>
             void this.runAction(t("dao.token_issued"), async () => {
               // Issuing can fail after the token exists. Another try must not make a second token.
@@ -814,7 +816,7 @@ export class DaoScreen extends LitElement {
         `;
         action = {
           label: t("dao.issue_more"),
-          enabled: !!amount && !!f.recipient?.trim(),
+          enabled: !!amount && addressLooksValid(f.recipient ?? ""),
           run: () =>
             void this.runAction(t("dao.token_issued"), () =>
               api.tokenMint({

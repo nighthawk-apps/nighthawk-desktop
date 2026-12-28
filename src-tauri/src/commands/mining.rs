@@ -467,6 +467,50 @@ pub(super) fn install_miner_handle(
     Ok(())
 }
 
+pub(super) fn is_same_app_parent(
+    own_exe: Option<&std::path::Path>,
+    parent_exe: Option<&std::path::Path>,
+) -> bool {
+    let Some(parent_exe) = parent_exe else {
+        return false;
+    };
+    if own_exe.is_some() && Some(parent_exe) == own_exe {
+        return true;
+    }
+    // Two AppImage launches mount at different `/tmp/.mount_*` paths,
+    // so compare by executable file name when the parent is AppImage-mounted.
+    let is_appimage_mount = {
+        let mut comps = parent_exe.components();
+        matches!(
+            (comps.next(), comps.next(), comps.next()),
+            (
+                Some(std::path::Component::RootDir),
+                Some(std::path::Component::Normal(tmp)),
+                Some(std::path::Component::Normal(mount)),
+            ) if tmp == "tmp" && mount.to_str().is_some_and(|s| s.starts_with(".mount_"))
+        )
+    };
+    is_appimage_mount
+        && own_exe
+            .and_then(|p| p.file_name())
+            .is_some_and(|own_name| parent_exe.file_name() == Some(own_name))
+}
+
+/// End the miner although another thread holds `state.miner`. Only a child of this app is ended,
+/// so a process id that the system gave to another program since then is safe.
+#[cfg(unix)]
+pub(crate) fn kill_miner_without_lock(state: &AppState) {
+    use sysinfo::{Pid, ProcessesToUpdate, System};
+    let pid = Pid::from_u32(state.miner_pid.load(std::sync::atomic::Ordering::SeqCst));
+    let mut system = System::new();
+    system.refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+    if let Some(process) = system.process(pid)
+        && process.parent() == Some(Pid::from_u32(std::process::id()))
+    {
+        process.kill();
+    }
+}
+
 /// End the miners that a crashed or killed app left running. They are known by their config
 /// file under `app_root`, so no other xmrig is touched, nor one of a second running app.
 pub(crate) fn end_leftover_miners(app_root: &std::path::Path) {
@@ -495,21 +539,8 @@ pub(crate) fn end_leftover_miners(app_root: &std::path::Path) {
             args[0] == "-c" && config.starts_with(app_root) && config.ends_with("xmrig.json")
         });
         let parent = process.parent().and_then(|pid| system.process(pid));
-        let app_runs = parent.is_some_and(|parent| {
-            let same_exe = parent.exe().is_some() && parent.exe() == own_exe.as_deref();
-            // Two AppImage launches mount at different `/tmp/.mount_*` paths,
-            // so compare by executable file name when the parent is AppImage-mounted.
-            let same_appimage_name =
-                own_exe
-                    .as_deref()
-                    .and_then(|p| p.file_name())
-                    .is_some_and(|own_name| {
-                        parent.exe().is_some_and(|pe| {
-                            pe.starts_with("/tmp/.mount_") && pe.file_name() == Some(own_name)
-                        })
-                    });
-            same_exe || same_appimage_name
-        });
+        let app_runs =
+            parent.is_some_and(|parent| is_same_app_parent(own_exe.as_deref(), parent.exe()));
         if uses_our_config && !app_runs {
             tracing::warn!("ending a miner that an earlier run left behind");
             process.kill();
@@ -633,6 +664,7 @@ where
         format!("Failed to start xmrig ({bin:?}): {e}")
     })?;
 
+    let child_pid = child.id();
     install_miner_handle(
         &state.miner,
         MinerHandle {
@@ -644,6 +676,9 @@ where
         },
         proxy_used,
     )?;
+    state
+        .miner_pid
+        .store(child_pid, std::sync::atomic::Ordering::SeqCst);
     Ok(())
 }
 

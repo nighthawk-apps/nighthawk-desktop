@@ -32,6 +32,10 @@ export function truncateUtf8Bytes(
 }
 
 function decodeBase64Memo(memoParam: string): string | undefined {
+  // Base64 expands 255 bytes to at most 340 chars (+ small padding margin).
+  if (memoParam.length > Math.ceil(MAX_PAYMENT_MEMO_BYTES / 3) * 4 + 4) {
+    return undefined;
+  }
   try {
     // Other wallets may leave "+" unescaped, which a query string reads as a space, or
     // use the URL-safe alphabet.
@@ -86,7 +90,13 @@ export function parsePaymentUri(raw: string): PaymentUri | null {
     }
 
     const query = q >= 0 ? withoutScheme.slice(q + 1) : "";
-    const params = new URLSearchParams(query);
+    // Two amounts in one link: one wallet would pay the first and another the second.
+    const params = new Map<string, string>();
+    for (const [name, value] of new URLSearchParams(query)) {
+      const key = name.toLowerCase();
+      if (params.has(key)) return null;
+      params.set(key, value);
+    }
 
     let amount: string | undefined;
     const amountParam = params.get("amount");

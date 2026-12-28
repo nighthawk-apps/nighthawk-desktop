@@ -66,6 +66,12 @@ for (const file of readdirSync(localesDir).filter((f) => f.endsWith(".json") && 
     if (placeholders(tv) !== placeholders(v)) {
       throw new Error(`${file} ${k}: placeholders ${placeholders(tv)} != ${placeholders(v)}`);
     }
+    for (const brand of ["Nighthawk", "DarkFi", "UnifOMR v3", "NHID"]) {
+      if (v.includes(brand) && !tv.includes(brand)) throw new Error(`${file} ${k}: no "${brand}" in (${tv})`);
+    }
+    if (tv.includes("nighthawk") && !v.includes("nighthawk")) {
+      throw new Error(`${file} ${k}: brand in small letters (${tv})`);
+    }
     if (tv.includes("UnifOMR v2")) {
       throw new Error(`${file} ${k}: stale UnifOMR v2 reference`);
     }
@@ -109,15 +115,20 @@ if (!t("nav.chat") || t("nav.chat") === "nav.chat") {
 const page = { documentElement: { lang: "", dir: "" } };
 const direction = () => page.documentElement.dir;
 (globalThis as { document?: unknown }).document = page;
-setLocale("he");
-if (direction() !== "rtl") throw new Error("he should set dir=rtl");
+for (const rtl of ["ar", "he", "ug", "ur"]) {
+  setLocale(rtl as "ar" | "he" | "ug" | "ur");
+  if (direction() !== "rtl") throw new Error(`${rtl} should set dir=rtl`);
+}
 setLocale("de");
 if (direction() !== "ltr") throw new Error("de should set dir=ltr");
 delete (globalThis as { document?: unknown }).document;
 
-// Interpolation works on fallback key string as well
+// Interpolation works on fallback key string and never interprets `$` or nested `{var}` in values.
 if (t("Hello {name} #{n}", { name: "Nighthawk", n: 3 }) !== "Hello Nighthawk #3") {
   throw new Error("interpolation failed");
+}
+if (t("Hi {name} #{n}", { name: "a$&$$b{n}", n: 7 }) !== "Hi a$&$$b{n} #7") {
+  throw new Error("interpolation must be single-pass and $-safe");
 }
 
 // Restore English for deterministic post-state

@@ -12,6 +12,7 @@ import {
   positiveAmount,
   previousStep,
   proposalPhase,
+  selectedToken,
   tokenAliasesFrom,
   tokenLabel,
   treasuryChoices,
@@ -112,9 +113,46 @@ eq(positiveAmount("001,234"), null, "leading-zero grouped thousands (3 digits)")
 eq(positiveAmount("0,123,456"), null, "leading-zero multi-group thousands");
 eq(positiveAmount("12,345,678"), null, "grouped thousands");
 eq(positiveAmount("0.000000001"), null, "nine decimals");
+eq(positiveAmount("1.000000000"), null, "nine trailing-zero decimals");
+eq(positiveAmount("0.100000000"), null, "nine trailing-zero decimals with digit");
+eq(positiveAmount("0001,234"), null, "four-digit leading-zero comma grouping");
+eq(positiveAmount("1000,000"), null, "four-digit comma grouping");
+eq(positiveAmount("1.234,56"), null, "dot thousands with a decimal comma");
+eq(positiveAmount("1.000", "de"), null, "a thousand in German");
+eq(positiveAmount("1.000", "en"), "1", "one in English");
+eq(positiveAmount("0.125", "de"), "0.125", "less than one in German");
+eq(positiveAmount("1.0000", "de"), "1", "four places are no thousands");
+eq(positiveAmount("184467440737.09551616"), null, "above u64::MAX atomic units");
+eq(positiveAmount("99999999999999999999"), null, "far above u64::MAX");
 eq(positiveAmount("0"), null, "zero");
 eq(positiveAmount(".5"), "0.5", "leading dot");
 eq(positiveAmount("1e3"), null, "exponent");
+
+// Token selection tracks unique tokenArg even when display aliases collide,
+// and custom tokens aliased "DRK" are never mistaken for native DRK.
+const posing = "7xKq3mZt5dVb8sNf2wRj9pLc4hGy6uEa1oTi";
+eq(tokenLabel({ [posing]: " drk" }, posing), "7xKq3m…1oTi", "another token does not pass as DRK");
+eq(
+  treasuryChoices({ balances: [{ token: posing, amount: "5" }], note: null }, { [posing]: "DRK" })
+    .map((c) => c.tokenArg)
+    .join(),
+  `,${posing}`,
+  "DRK stays on offer next to a token that is named like it",
+);
+const dupTokens = [
+  { tokenArg: "id-one", label: "GOV", available: "1" },
+  { tokenArg: "id-two", label: "GOV", available: "9" },
+];
+eq(
+  selectedToken(newFlow("fund", { tokens: dupTokens, tokenArg: "id-two", tokenLabel: "GOV" }))?.tokenArg,
+  "id-two",
+  "select second duplicate-alias token by tokenArg",
+);
+eq(
+  selectedToken(newFlow("fund", { tokens: dupTokens, tokenArg: "id-two", tokenLabel: "GOV" }))?.available,
+  "9",
+  "use second duplicate-alias token balance",
+);
 
 // Flow: propose walks amount → recipient → duration → review.
 let flow = newFlow("propose", { tokens: [{ tokenArg: null, label: "DRK", available: "1" }] });

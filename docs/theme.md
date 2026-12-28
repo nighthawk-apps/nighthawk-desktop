@@ -54,7 +54,7 @@ Cyberpunk and Paper are drawn: chalk on a blackboard and colored pencil on paper
 
 `border` resets `border-image`, so write `border-image` after it.
 
-- Amounts, addresses, recovery words, QR codes and errors stay on a flat ground, without grain or drawings.
+- Addresses, recovery words, QR codes and errors stay on a flat ground, without grain or drawings. The wallet summary shows the street behind the balance, at the strength of `--art-street-faint`, which keeps text above 4.5:1.
 - A fill is opaque: a flat deeper shade lies under the grain, so a label never lands on a hole.
-- `src/web/lib/theme-contrast.test.ts` fails when a text color drops below 4.5:1.
+- `src/web/lib/theme-contrast.test.ts` fails when a text color drops below 4.5:1, also over the street on Paper.
 - With `prefers-contrast: more` the drawings are off. With `prefers-reduced-motion` lines appear already drawn.

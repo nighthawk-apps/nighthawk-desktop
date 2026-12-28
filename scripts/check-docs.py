@@ -29,7 +29,12 @@ def read(path, pattern):
 
 
 VERSION = read("package.json", r'"version": "(.+)"')
-PIN_BLACKHAWK = read(".github/workflows/release.yml", r"^\s+ref: ([0-9a-f]{40})$")
+PIN_RELEASES = re.findall(r"^\s+ref: ([0-9a-f]{40})$", (ROOT / ".github/workflows/release.yml").read_text(), re.M)
+PIN_CIS = re.findall(r"^\s+ref: ([0-9a-f]{40})$", (ROOT / ".github/workflows/ci.yml").read_text(), re.M)
+ALL_PINS = set(PIN_RELEASES + PIN_CIS)
+if len(PIN_RELEASES) < 1 or len(PIN_CIS) < 1 or len(ALL_PINS) != 1:
+    sys.exit(f"check-docs: mismatched blackhawk workflow pins: release={PIN_RELEASES} ci={PIN_CIS}")
+PIN_BLACKHAWK = PIN_RELEASES[0]
 TLS = read("src-tauri/src/paths.rs", r'"([0-9a-f]{64})"')
 XMRIG = read("scripts/build-xmrig.sh", r'^XMRIG_VERSION="(.+)"')
 
@@ -43,7 +48,7 @@ for path, pattern in (
 # (what, the value from the code, a pattern whose first group must equal it)
 FACTS = [
     ("version", VERSION, r"^\*\*(\d+\.\d+\.\d+)\*\* ·"),
-    ("Blackhawk commit", PIN_BLACKHAWK[:7], r"`blackhawk` `[\d.]+` @ `([0-9a-f]{7})`"),
+    ("Blackhawk commit", PIN_BLACKHAWK, r"`blackhawk` `[\d.]+` @ `([0-9a-f]{7,40})`"),
     ("TLS pin", TLS, r"`([0-9a-f]{64})`"),
     ("XMRig version", XMRIG, r"XMRig(?:\]\([^)]*\))? (\d+\.\d+\.\d+)"),
 ]
@@ -94,8 +99,10 @@ def main():
             continue
         for what, value, pattern in FACTS:
             for match in re.finditer(pattern, text, re.M):
-                if match.group(1) != value:
-                    errors.append(f"{name}:{line(text, match)}: {what} {match.group(1)}, the code says {value}")
+                found = match.group(1)
+                mismatch = not value.startswith(found) if what == "Blackhawk commit" else found != value
+                if mismatch:
+                    errors.append(f"{name}:{line(text, match)}: {what} {found}, the code says {value}")
         for pattern, why in STALE:
             for match in re.finditer(pattern, text):
                 errors.append(f"{name}:{line(text, match)}: '{match.group(0)}': {why}")

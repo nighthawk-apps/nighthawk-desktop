@@ -26,6 +26,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+      - name: Check that the tag is this version
+        if: startsWith(inputs.tag || github.ref_name, 'v')
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          version="$(jq -r .version package.json)"
+          test "$TAG" = "v$version" || { echo "Tag $TAG, but the source is $version."; exit 1; }
+          python3 scripts/check-docs.py
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

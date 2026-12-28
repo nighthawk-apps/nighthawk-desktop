@@ -1,8 +1,7 @@
 import {
   evaluateSendBalance,
-  isValidDrkAmount,
   parseAtomicDecimal,
-  parseDrkAtomic,
+  parseTokenAtomic,
 } from "./amount.ts";
 import { spendReady, type LightSyncState, type TokenBalance } from "./api.ts";
 import {
@@ -61,7 +60,7 @@ export function validateFeeEstimate(input: {
     return { ok: false, code: "invalid_recipient" };
   }
   const amount = input.amount.trim();
-  if (!isValidDrkAmount(amount)) {
+  if (parseTokenAtomic(amount, input.tokenId) === null) {
     return { ok: false, code: "invalid_amount" };
   }
   const memoClean = input.memo
@@ -90,7 +89,7 @@ export function validateSendSubmission(input: {
   const base = validateFeeEstimate(input);
   if (!base.ok) return base;
 
-  const amountAtomic = parseDrkAtomic(base.amount);
+  const amountAtomic = parseTokenAtomic(base.amount, base.tokenId);
   if (amountAtomic === null) {
     return { ok: false, code: "invalid_amount" };
   }

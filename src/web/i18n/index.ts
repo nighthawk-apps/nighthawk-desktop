@@ -205,9 +205,9 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   const cat = catalogs[current] || catalogs.en;
   let s = cat[key] ?? catalogs.en[key] ?? key;
   if (vars) {
-    for (const [k, v] of Object.entries(vars)) {
-      s = s.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
-    }
+    s = s.replace(/\{([A-Za-z0-9_]+)\}/g, (match, k: string) =>
+      Object.hasOwn(vars, k) ? String(vars[k]) : match,
+    );
   }
   return s;
 }

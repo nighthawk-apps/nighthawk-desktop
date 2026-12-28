@@ -47,12 +47,14 @@ export class ChatOutbox {
     try {
       for (const item of this.items.filter((i) => i.notBefore <= now)) {
         if (!ready()) break;
+        if (!this.items.includes(item)) continue;
         try {
           await send(item);
           this.items = this.items.filter((i) => i !== item);
         } catch (error: unknown) {
           // A lost connection is not the fault of the line.
           if (!ready()) break;
+          if (!this.items.includes(item)) continue;
           item.attempts += 1;
           item.notBefore = now + 1000 * 2 ** item.attempts;
           if (item.attempts >= MAX_ATTEMPTS) {

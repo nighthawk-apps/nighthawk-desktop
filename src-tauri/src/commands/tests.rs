@@ -1,15 +1,18 @@
+#[cfg(unix)]
+use super::kill_miner_without_lock;
 use super::{
     XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, build_bootstrap, call_frame,
     call_reject_for_offer, chat_retry_direct_with, chat_session_direct, chat_session_is_direct,
     chat_start_with, chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
     dm_contact_card_verify, end_leftover_miners, ensure_chat_direct_allowed, file_sha256_hex,
-    install_miner_handle, is_resend_transport_down, known_xmrig_hashes, mine_start_with,
-    mine_stop_inner, miner_socks5_proxy, open_handle, parse_contact_card_input, parse_hashrate,
-    recover_vault_checked, resend_due_with, resolve_xmrig_candidate, sanitize_nickname,
-    set_chat_session_direct, set_wallet_network, start_miner_proxy, transport_kind_for_prefs,
-    validate_host_port, validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save,
-    validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with,
-    xmrig_sidecar_filename, xmrig_triple_filename,
+    install_miner_handle, is_resend_transport_down, is_same_app_parent, known_xmrig_hashes,
+    mine_start_with, mine_stop_inner, miner_socks5_proxy, open_handle, parse_contact_card_input,
+    parse_hashrate, recover_vault_checked, resend_due_with, resolve_xmrig_candidate,
+    sanitize_nickname, save_contact_and_thread, set_chat_session_direct, set_wallet_network,
+    start_miner_proxy, transport_kind_for_prefs, validate_host_port, validate_lwd_url,
+    validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
+    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
+    xmrig_triple_filename,
 };
 use crate::paths::Network;
 use crate::prefs::Prefs;
@@ -1542,4 +1545,138 @@ fn the_next_start_ends_only_a_miner_without_an_app() {
     with_app.kill().unwrap();
     with_app.wait().unwrap();
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn is_same_app_parent_matches_appimage_mount_dirs() {
+    use std::path::Path;
+    let own = Path::new("/tmp/.mount_AAA111/usr/bin/nighthawk-app-desktop");
+    let sibling = Path::new("/tmp/.mount_BBB222/usr/bin/nighthawk-app-desktop");
+    let other_bin = Path::new("/tmp/.mount_BBB222/usr/bin/other-app");
+    let non_mount = Path::new("/tmp/not_mount/usr/bin/nighthawk-app-desktop");
+    assert!(is_same_app_parent(Some(own), Some(own)));
+    assert!(is_same_app_parent(Some(own), Some(sibling)));
+    assert!(!is_same_app_parent(Some(own), Some(other_bin)));
+    assert!(!is_same_app_parent(Some(own), Some(non_mount)));
+}
+
+#[test]
+fn chat_start_clears_stale_session_direct_flag() {
+    let _t = TransportTestGuard::enter();
+    let prefs = Prefs {
+        use_nym: true,
+        use_tor: false,
+        ..Prefs::default()
+    };
+    let state = AppState::new(prefs);
+    set_chat_session_direct(true);
+    let captured = Arc::new(parking_lot::Mutex::new(None));
+    let cap_clone = Arc::clone(&captured);
+    tauri::async_runtime::block_on(chat_start_with(
+        &state,
+        move |_net, _prefs, _path, desired| {
+            *cap_clone.lock() = Some((chat_session_direct(), desired));
+            Ok(())
+        },
+    ))
+    .unwrap();
+    assert!(!chat_session_direct());
+    assert_eq!(*captured.lock(), Some((false, TransportKind::Nym)));
+
+    // A start that is refused leaves the clearnet session as it is, and its notice too.
+    set_chat_session_direct(true);
+    let refused = chat_start_with(&state, |_, _, _, _| Err("already running".into()));
+    assert!(tauri::async_runtime::block_on(refused).is_err());
+    assert!(chat_session_direct());
+}
+
+#[cfg(unix)]
+#[test]
+fn the_second_signal_ends_the_miner_while_its_lock_is_held() {
+    let state = AppState::new(Prefs::default());
+    let mut child = std::process::Command::new("sleep")
+        .arg("20")
+        .spawn()
+        .unwrap();
+    state
+        .miner_pid
+        .store(child.id(), std::sync::atomic::Ordering::SeqCst);
+    let _held_lock = state.miner.lock();
+    kill_miner_without_lock(&state);
+    assert!(!child.wait().unwrap().success());
+
+    // The system may give the id to another program. That one is left alone.
+    let mut shell = std::process::Command::new("sh")
+        .args(["-c", "sleep 20 & echo $!; wait"])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    std::io::BufRead::read_line(
+        &mut std::io::BufReader::new(shell.stdout.take().unwrap()),
+        &mut line,
+    )
+    .unwrap();
+    let stranger = line.trim().parse().unwrap();
+    state
+        .miner_pid
+        .store(stranger, std::sync::atomic::Ordering::SeqCst);
+    kill_miner_without_lock(&state);
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    assert!(
+        shell.try_wait().unwrap().is_none(),
+        "ended a stranger's process"
+    );
+    let _ = std::process::Command::new("kill").arg(line.trim()).status();
+    let _ = shell.wait();
+}
+
+#[test]
+fn a_changed_key_drops_what_waits_for_the_old_one() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let dir = std::env::temp_dir().join(format!("nh_rotate_{}", rand::random::<u64>()));
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::paths::set_wallet_data_root(Some(dir.clone()));
+    let pass = "rotate-pass";
+    let save = |label: &str, key: u8, epoch: u64| {
+        let public_b58 = bs58::encode([key; 32]).into_string();
+        let new = crate::dm_store::NewContact {
+            label,
+            public_b58: &public_b58,
+            nhid: Some("nhid1bob"),
+            dm_epoch: epoch,
+            ..Default::default()
+        };
+        save_contact_and_thread(pass, new).unwrap().1
+    };
+    let queue = |channel: &str| {
+        let item = crate::dm_outbox::PendingDm {
+            delivery_id: format!("to-{channel}"),
+            channel: channel.into(),
+            text: "for the holder of the key".into(),
+            attempts: 0,
+            next_attempt_ms: 0,
+            failed: false,
+        };
+        crate::dm_outbox::add(pass, item).unwrap();
+    };
+    let waiting = || -> Vec<String> {
+        let items = crate::dm_outbox::load(pass).unwrap();
+        items.into_iter().map(|i| i.channel).collect()
+    };
+    assert_eq!(save("Bob", 1, 1), None);
+    queue("Bob");
+    queue("Alice");
+    // A new name takes the waiting messages along.
+    assert_eq!(save("Bobby", 1, 1).as_deref(), Some("Bob"));
+    assert_eq!(waiting(), ["Bobby", "Alice"]);
+    // A new key does not, with or without a new name.
+    assert_eq!(save("Robert", 2, 2).as_deref(), Some("Bobby"));
+    assert_eq!(waiting(), ["Alice"]);
+    queue("Robert");
+    assert_eq!(save("", 3, 3), None);
+    assert_eq!(waiting(), ["Alice"]);
+
+    crate::paths::set_wallet_data_root(None);
+    let _ = std::fs::remove_dir_all(&dir);
 }

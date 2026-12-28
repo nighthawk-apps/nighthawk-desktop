@@ -20,6 +20,7 @@ import {
   utf8ByteLength,
 } from "../lib/payment-uri";
 import {
+  canEmitChatReceipt,
   CHAT_RECEIPT_EVENT,
   consumeChatPayContext,
   encodeReceiptForChat,
@@ -231,6 +232,8 @@ export class SendFlow extends LitElement {
 
   private onRecipientInput(e: Event) {
     const v = (e.target as HTMLInputElement).value;
+    // Another recipient, or another amount for the same one, does not pay the chat request.
+    this.chatPayContext = null;
     // Live-detect drk: URIs as the user pastes
     if (/^drk:/i.test(v.trim())) {
       const parsed = applyRecipientPaste(v);
@@ -239,16 +242,13 @@ export class SendFlow extends LitElement {
         return;
       }
     }
-    this.chatPayContext = null;
     this.recipient = v;
   }
 
   private onRecipientPaste(e: ClipboardEvent) {
     const text = e.clipboardData?.getData("text") ?? "";
-    if (!/^drk:/i.test(text.trim())) {
-      this.chatPayContext = null;
-      return;
-    }
+    this.chatPayContext = null;
+    if (!/^drk:/i.test(text.trim())) return;
     const parsed = applyRecipientPaste(text);
     if (!parsed) return;
     e.preventDefault();
@@ -280,9 +280,10 @@ export class SendFlow extends LitElement {
       const parsed = applyRecipientPaste(code.data);
       if (!parsed) {
         // Raw QR payload that isn't a drk: URI — use as address if plausible
-        if (code.data.trim().length >= 16 && !/\s/.test(code.data.trim())) {
+        const trimmed = code.data.trim();
+        if (addressLooksValid(trimmed)) {
           this.chatPayContext = null;
-          this.recipient = code.data.trim();
+          this.recipient = trimmed;
           this.scanHint = t("send.address_filled_qr");
           return;
         }
@@ -357,7 +358,7 @@ export class SendFlow extends LitElement {
     if (expectedAddr && expectedAddr !== address.trim()) {
       return;
     }
-    if (!this.chatPayContext.dmMode && this.chatPayContext.channel.startsWith("#")) {
+    if (!canEmitChatReceipt(this.chatPayContext)) {
       return;
     }
     const receipt: ChatReceipt = {

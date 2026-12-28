@@ -525,11 +525,11 @@ pub fn upsert_contact(
     save_contact(wallet_pass, new).map(|(contacts, _)| contacts)
 }
 
-/// Returns the contacts, and the name this contact had before if it was known.
+/// Returns the contacts, and what was saved for this contact before if it was known.
 pub fn save_contact(
     wallet_pass: &str,
     new: NewContact<'_>,
-) -> Result<(Vec<DmContactStored>, Option<String>)> {
+) -> Result<(Vec<DmContactStored>, Option<DmContactStored>)> {
     let _guard = DM_STORE_LOCK.lock();
     let pk = new.public_b58.trim();
     if pk.is_empty() {
@@ -554,11 +554,21 @@ pub fn save_contact(
                 .iter()
                 .position(|c| c.nhid.is_some() && c.nhid.as_deref() == new.nhid)
         });
-    let previous = known.map(|i| contacts[i].clone());
-    if previous
-        .as_ref()
-        .is_some_and(|c| c.public_b58 != pk && new.dm_epoch <= c.dm_epoch)
+    if let Some(nhid) = new.nhid
+        && contacts
+            .iter()
+            .enumerate()
+            .any(|(i, c)| Some(i) != known && c.nhid.as_deref() == Some(nhid))
     {
+        return Err(anyhow!(
+            "Another saved contact already belongs to this Nighthawk ID."
+        ));
+    }
+    let previous = known.map(|i| contacts[i].clone());
+    if previous.as_ref().is_some_and(|c| {
+        (c.public_b58 != pk && new.dm_epoch <= c.dm_epoch)
+            || (c.nhid.is_some() && new.nhid.is_some() && new.dm_epoch < c.dm_epoch)
+    }) {
         return Err(anyhow!(
             "This contact card is older than the saved one. Ask your contact for the current card."
         ));
@@ -646,7 +656,7 @@ pub fn save_contact(
             forget_legacy_contact_unlocked(wallet_pass, &old.public_b58)?;
         }
     }
-    Ok((contacts, previous.map(|c| c.label)))
+    Ok((contacts, previous))
 }
 
 pub fn remove_contact(
@@ -1024,7 +1034,11 @@ mod tests {
         };
         save("", 1, Some("nhid1bob"), 3).unwrap();
         let (list, before) = save("Bob from work", 1, Some("nhid1bob"), 3).unwrap();
-        assert_eq!(before.as_deref(), Some("bob"), "named by the card first");
+        assert_eq!(
+            before.map(|c| c.label).as_deref(),
+            Some("bob"),
+            "named by the card first"
+        );
         let id = list[0].id.clone();
 
         let (list, _) = save("", 2, Some("nhid1bob"), 4).unwrap();
@@ -1098,6 +1112,32 @@ mod tests {
         let (list, _) = save("Bob", 3, Some("nhid1bob"), 5, Some(&pq2)).unwrap();
         assert_eq!(list[0].public_b58, key(3));
         assert_eq!(list[0].pq_public_b64.as_deref(), Some(pq2.as_str()));
+
+        // Same key with a lower epoch must be rejected so retired keys cannot be replayed.
+        assert!(
+            save("Bob", 3, Some("nhid1bob"), 1, Some(&pq2)).is_err(),
+            "same-key epoch rollback must be rejected"
+        );
+        assert_eq!(load_contacts(pass).unwrap()[0].dm_epoch, 5);
+
+        // Duplicate NHID binding via a separate raw-key entry must be rejected.
+        save("BobOld", 9, None, 0, None).unwrap();
+        assert!(
+            save("BobOld", 9, Some("nhid1bob"), 0, None).is_err(),
+            "raw-key entry must not steal an existing contact's NHID"
+        );
+        let after = load_contacts(pass).unwrap();
+        let bob_old = after.iter().find(|c| c.public_b58 == key(9)).unwrap();
+        assert_eq!(bob_old.nhid, None);
+        let (rotated, _) = save("", 10, Some("nhid1bob"), 6, None).unwrap();
+        assert_eq!(
+            rotated
+                .iter()
+                .find(|c| c.nhid.as_deref() == Some("nhid1bob"))
+                .unwrap()
+                .public_b58,
+            key(10)
+        );
 
         clear();
         crate::paths::set_wallet_data_root(None);

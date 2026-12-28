@@ -4,8 +4,10 @@ export const DRK_DECIMALS = 8;
 const MAX_DRK_HUMAN = 21_000_000n;
 
 const MAX_DRK_ATOMIC = MAX_DRK_HUMAN * 10n ** BigInt(DRK_DECIMALS);
+/** The most the chain can count. Only DRK has a smaller supply. */
+export const MAX_TOKEN_ATOMIC = (1n << 64n) - 1n;
 
-export function parseDrkAtomic(amount: string): bigint | null {
+export function parseDrkAtomic(amount: string, max = MAX_DRK_ATOMIC): bigint | null {
   const trimmed = amount.trim();
   if (!trimmed || !/^\d+(\.\d+)?$/.test(trimmed)) return null;
   const [wholeRaw, fracRaw = ""] = trimmed.split(".");
@@ -13,7 +15,7 @@ export function parseDrkAtomic(amount: string): bigint | null {
   const whole = BigInt(wholeRaw || "0");
   const frac = (fracRaw + "0".repeat(DRK_DECIMALS)).slice(0, DRK_DECIMALS);
   const atomic = whole * 10n ** BigInt(DRK_DECIMALS) + BigInt(frac || "0");
-  if (atomic <= 0n || atomic > MAX_DRK_ATOMIC) return null;
+  if (atomic <= 0n || atomic > max) return null;
   return atomic;
 }
 
@@ -49,6 +51,11 @@ export function isValidDrkAmount(amount: string): boolean {
   return parseDrkAtomic(amount) !== null;
 }
 
+/** An amount of the token with this id, or of DRK without one. */
+export function parseTokenAtomic(amount: string, tokenId: string | null | undefined): bigint | null {
+  return parseDrkAtomic(amount, isNativeTokenId(tokenId) ? MAX_DRK_ATOMIC : MAX_TOKEN_ATOMIC);
+}
+
 export type SendBalanceCode =
   | "insufficient_drk_amount_and_fee"
   | "unknown_token"
@@ -57,10 +64,15 @@ export type SendBalanceCode =
 
 export type SendBalance = { ok: true } | { ok: false; code: SendBalanceCode };
 
-/** Same rule as Android: an unknown token id is not DRK, and a custom token
- *  still needs a separate DRK balance for the fee. */
 export const NATIVE_DRK_TOKEN_ID = "241vANigf1Cy3ytjM1KHXiVECxgxdK4yApddL8KcLssb";
 
+export function isNativeTokenId(tokenId: string | null | undefined): boolean {
+  const id = tokenId?.trim() ?? "";
+  return !id || id.toUpperCase() === "DRK" || id === NATIVE_DRK_TOKEN_ID;
+}
+
+/** Same rule as Android: an unknown token id is not DRK, and a custom token
+ *  still needs a separate DRK balance for the fee. */
 export function evaluateSendBalance(input: {
   amountAtomic: bigint;
   tokenId: string;
@@ -70,11 +82,7 @@ export function evaluateSendBalance(input: {
   feeAtomic: bigint;
 }): SendBalance {
   const tokenId = input.tokenId.trim();
-  const native =
-    !tokenId ||
-    tokenId.toUpperCase() === "DRK" ||
-    tokenId === NATIVE_DRK_TOKEN_ID;
-  if (native) {
+  if (isNativeTokenId(tokenId)) {
     const required = input.amountAtomic + input.feeAtomic;
     if (input.drkAtomic < required) {
       return { ok: false, code: "insufficient_drk_amount_and_fee" };

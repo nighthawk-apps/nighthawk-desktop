@@ -50,4 +50,4 @@ The Mine tab starts the bundled `xmrig` after checking its signature or hash, wi
 
 ## Versions
 
-`src-tauri/Cargo.toml` uses the sibling checkout `../blackhawk`. Release builds use the Blackhawk commit that `.github/workflows/release.yml` names. The normal checks use Blackhawk's `main` branch, so they show early when a change there breaks the app.
+`src-tauri/Cargo.toml` uses the sibling checkout `../blackhawk`. Both `.github/workflows/ci.yml` and `.github/workflows/release.yml` pin the same Blackhawk commit so CI and releases stay reproducible.

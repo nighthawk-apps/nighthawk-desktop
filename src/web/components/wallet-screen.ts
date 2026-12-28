@@ -14,7 +14,8 @@ import {
   type TxRecord,
 } from "../lib/api";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { formatDrkAtomic, formatNetDrk, isValidDrkAmount, parseAtomicDecimal } from "../lib/amount";
+import { formatDrkAtomic, formatNetDrk, MAX_TOKEN_ATOMIC, parseAtomicDecimal, parseDrkAtomic } from "../lib/amount";
+import { addressLooksValid } from "../lib/payment-uri";
 import {
   formatLightSyncBanner,
   formatLightSyncMethod,
@@ -163,7 +164,7 @@ export class WalletScreen extends LitElement {
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
-      margin-right: 8px;
+      margin-inline-end: 8px;
     }
     button:disabled {
       opacity: 0.6;
@@ -380,12 +381,12 @@ export class WalletScreen extends LitElement {
       try {
         this.tokens = await api.listTokenBalances();
       } catch {
-        this.tokens = [];
+        if (!background) this.tokens = [];
       }
       try {
         this.mintAuthorities = await api.listMintAuthorities();
       } catch {
-        this.mintAuthorities = [];
+        if (!background) this.mintAuthorities = [];
       }
       const extras: Record<string, { memo?: string; recipient?: string }> = {};
       for (const t of this.txs.slice(0, 20)) {
@@ -431,7 +432,11 @@ export class WalletScreen extends LitElement {
   }
 
   private async copy() {
-    await navigator.clipboard.writeText(this.address);
+    try {
+      await navigator.clipboard.writeText(this.address);
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
   }
 
   private openTransfer(tab: "request" | "receive" | "send") {
@@ -471,12 +476,12 @@ export class WalletScreen extends LitElement {
 
   private async mintToken() {
     if (!this.mintTargetTokenId) return;
-    if (!isValidDrkAmount(this.mintAmount)) {
+    if (parseDrkAtomic(this.mintAmount, MAX_TOKEN_ATOMIC) === null) {
       this.error = t("wallet.invalid_mint_amount");
       return;
     }
     const recipient = (this.mintRecipient || this.address).trim();
-    if (!recipient) {
+    if (!addressLooksValid(recipient)) {
       this.error = t("wallet.recipient_required");
       return;
     }
@@ -547,7 +552,10 @@ export class WalletScreen extends LitElement {
       ${this.reorgBanner()}
       ${this.view === "summary"
         ? html`
-      <div class="balance ${this.discreet ? "discreet" : ""}">${drk} DRK</div>
+      <div
+        class="balance ${this.discreet ? "discreet" : ""}"
+        aria-hidden=${this.discreet ? "true" : "false"}
+      >${drk} DRK</div>
       ${snap || !this.error
         ? html`<div class=${snap ? "sync-card" : "sync-pending"}>
             ${snap
@@ -654,7 +662,9 @@ export class WalletScreen extends LitElement {
                 (tok) => html`
                   <div class="token">
                     <span>${tok.displayLabel || `${tok.tokenId.slice(0, 16)}…`}</span>
-                    <span class=${this.discreet ? "discreet" : ""}
+                    <span
+                      class=${this.discreet ? "discreet" : ""}
+                      aria-hidden=${this.discreet ? "true" : "false"}
                       >${formatDrkAtomic(parseAtomicDecimal(tok.balanceAtomic) ?? 0n)}</span
                     >
                   </div>

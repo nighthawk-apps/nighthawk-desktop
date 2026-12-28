@@ -74,7 +74,7 @@
   --color-steel-border: #343D47;
   --color-steel-border-muted: #283038;
 
-  --color-accent: #5E9BAF;
+  --color-accent: #72B1C4;
   --color-accent-pressed: #4F8799;
   --color-accent-deep: #3F6F80;
   --color-accent-muted: #7DADB9;
@@ -88,20 +88,20 @@
 
   --color-text-header: #E8EBEF;
   --color-text-body: #C4CBD4;
-  --color-text-muted: #8F98A3;
+  --color-text-muted: #9DA6B1;
   --color-navigation-muted: #A8B2BD;
 
   --color-track-muted: #2F3740;
   --color-callout-fill: #232A32;
   --color-callout-on: #B7C0CA;
   --color-accent-subtle-container: #243038;
-  --color-flow-network: #5E9BAF;
-  --color-flow-decrypt: #B48EAD;
+  --color-flow-network: #72B1C4;
+  --color-flow-decrypt: #C6A3BF;
   --color-flow-tree: #7FC4A0;
   --color-flow-omr: #E6C07B;
 
   /* Semantic (Android Dark.dangerous / onDangerous) */
-  --color-dangerous: #CF6679;
+  --color-dangerous: #EC8C9D;
   --color-on-dangerous: #1C1B1F;
   --color-dangerous-banner-bg: #3A2228;
   --color-dangerous-banner-fg: #F0C8D0;
@@ -109,7 +109,7 @@
   --color-overlay: rgba(0, 0, 0, 0.4);
   --color-highlight: rgba(255, 255, 255, 0.08);
 
-  /* Stealth: Outfit headings, Source Sans 3 body. Mono is for keys only.
+  /* Stealth: Outfit headings, DejaVu Sans Mono body.
      Sizes follow Android bodyMedium (14) / bodyLarge (16) / titleLarge (21),
      one step up from the old 12px UI so desktop text matches the phone app. */
   --font-family-display: "Outfit", system-ui, sans-serif;
@@ -125,8 +125,8 @@
   --chat-nick-2: #9BBDCF;
   --chat-nick-3: #9DEA79;
   --chat-nick-4: #A8B2BD;
-  --chat-nick-5: #9C5776;
-  --chat-nick-6: #4F8799;
+  --chat-nick-5: #D894B2;
+  --chat-nick-6: #7BB1C2;
   --chat-nick-7: #C5CED6;
   --font-size-xs: 0.875rem;  /* 14 bodyMedium */
   --font-size-sm: 1rem;      /* 16 bodyLarge */
@@ -184,7 +184,7 @@
   --color-accent: #2c333a;
   --color-accent-pressed: #1c2228;
   --color-accent-deep: #12171c;
-  --color-accent-muted: #5c6570;
+  --color-accent-muted: #4C5560;
   --color-on-accent: #f7f8fa;
   --color-secondary-fill: #d7dee6;
   --color-secondary-fill-highlight: #c9d2dc;
@@ -192,34 +192,35 @@
   --color-ink-panel-lift: #d7dee6;
   --color-text-header: #1f2832;
   --color-text-body: #1f2832;
-  --color-text-muted: #5c6570;
-  --color-navigation-muted: #7a8490;
+  --color-text-muted: #4C5560;
+  --color-navigation-muted: #4C5560;
   --color-track-muted: #adb6bf;
   --color-callout-fill: #e4e9ef;
-  --color-callout-on: #5c6570;
+  --color-callout-on: #4C5560;
   --color-accent-subtle-container: #d7dee6;
-  --color-dangerous: #b3261e;
+  --color-dangerous: #A11E17;
   --color-on-dangerous: #ffffff;
   --color-dangerous-banner-bg: #fdecec;
   --color-dangerous-banner-fg: #7a1b14;
+  --color-warning: #7A4700;
   --color-overlay: rgba(0, 0, 0, 0.2);
   --color-highlight: rgba(44, 51, 58, 0.12);
-  --color-status-ok: #1E7E52;
-  --color-status-warn: #B26A00;
-  --color-status-info: #1D4ED8;
+  --color-status-ok: #0E603B;
+  --color-status-warn: #7A4700;
+  --color-status-info: #1A46C2;
   --color-row-hover: rgba(18, 23, 28, 0.06);
   --chat-nick-0: #1F5F72;
-  --chat-nick-1: #1D4ED8;
+  --chat-nick-1: #1A46C2;
   --chat-nick-2: #2B546A;
-  --chat-nick-3: #1E6F3D;
+  --chat-nick-3: #175B31;
   --chat-nick-4: #3E4C59;
   --chat-nick-5: #7A2852;
   --chat-nick-6: #235A6C;
   --chat-nick-7: #475467;
-  --color-flow-network: #1F6F8B;
-  --color-flow-decrypt: #8E3B8C;
-  --color-flow-tree: #2F7D4F;
-  --color-flow-omr: #A86A00;
+  --color-flow-network: #125268;
+  --color-flow-decrypt: #7E317C;
+  --color-flow-tree: #0E603B;
+  --color-flow-omr: #7A4700;
 }
 
 /* Midnight: deeper base, violet accent (Android Midnight). */
@@ -230,8 +231,8 @@
   --color-elevated: #172032;
   --color-steel-border: #303848;
   --color-steel-border-muted: #252c38;
-  --color-accent: #9b87f5;
-  --color-accent-pressed: #6b55c4;
+  --color-accent: #A594F9;
+  --color-accent-pressed: #8A76E8;
   --color-accent-deep: #0b0816;
   --color-accent-muted: #b8a8ff;
   --color-on-accent: #0b0816;
@@ -241,17 +242,17 @@
   --color-ink-panel-lift: #172032;
   --color-text-header: #eae4ff;
   --color-text-body: #c5cbd9;
-  --color-text-muted: #939aaf;
+  --color-text-muted: #9BA2B8;
   --color-navigation-muted: #c5cbd9;
   --color-track-muted: #252c38;
   --color-callout-fill: #1e2838;
   --color-callout-on: #dde2ee;
   --color-accent-subtle-container: #221c34;
-  --color-dangerous: #cf6679;
+  --color-dangerous: #EB899A;
   --color-on-dangerous: #1c1b1f;
   --color-overlay: rgba(0, 0, 0, 0.45);
   --color-highlight: rgba(155, 135, 245, 0.18);
-  --color-flow-network: #9B87F5;
+  --color-flow-network: #A594F9;
   --color-flow-decrypt: #F58AC7;
   --color-flow-tree: #6FD3C1;
   --color-flow-omr: #FFD37A;
@@ -331,7 +332,7 @@
   --color-elevated: #242647;
   --color-steel-border: #3c3f62;
   --color-steel-border-muted: #2e3154;
-  --color-accent: #5e9baf;
+  --color-accent: #74B4C8;
   --color-accent-pressed: #4f8799;
   --color-accent-deep: #3f6f80;
   --color-accent-muted: #8ec4d4;
@@ -348,7 +349,7 @@
   --color-callout-fill: #1e2040;
   --color-callout-on: #e6e8f8;
   --color-accent-subtle-container: #16303c;
-  --color-dangerous: #cf6679;
+  --color-dangerous: #EA8899;
   --color-on-dangerous: #1c1b1f;
   --color-dangerous-banner-bg: #3a2228;
   --color-dangerous-banner-fg: #f0c8d0;
@@ -360,8 +361,8 @@
   --color-row-hover: rgba(255, 255, 255, 0.06);
   --font-family-display: "Outfit", system-ui, sans-serif;
   --font-family-base: "Source Sans 3", system-ui, sans-serif;
-  --color-flow-network: #5e9baf;
-  --color-flow-decrypt: #b48ead;
+  --color-flow-network: #74B4C8;
+  --color-flow-decrypt: #C4A1BE;
   --color-flow-tree: #7fc4a0;
   --color-flow-omr: #e6c07b;
   --chat-nick-0: #8ec4d4;
@@ -370,12 +371,13 @@
   --chat-nick-3: #7fc4a0;
   --chat-nick-4: #c5c9e6;
   --chat-nick-5: #e09ab8;
-  --chat-nick-6: #5e9baf;
+  --chat-nick-6: #74B4C8;
   --chat-nick-7: #d5d8ee;
 }
 
 /* Cyberpunk: neon chalk on a blackboard. The board itself is `--shell-wallpaper`
-   from `lib/sketch.ts`; panels are solid, so text never sits on a drawing. */
+   from `lib/sketch.ts`. Panels are solid, except on the wallet summary, where the
+   street shows through them, faint enough for the text. */
 [data-theme="cyberpunk"] {
   color-scheme: dark;
   --color-moonlit: #0B0D12;

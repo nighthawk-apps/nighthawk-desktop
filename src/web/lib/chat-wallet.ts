@@ -95,6 +95,12 @@ export function isClearnetHttp(url: string): boolean {
   return lower.startsWith("http://") || lower.startsWith("https://");
 }
 
+export function canEmitChatReceipt(ctx: ChatPayContext | null | undefined): boolean {
+  if (!ctx || !ctx.dmMode) return false;
+  const ch = ctx.channel.trim();
+  return ch !== "" && !ch.startsWith("#");
+}
+
 export const CHAT_PAY_URI_KEY = "nighthawk.chatPayUri";
 export const CHAT_PAY_CONTEXT_KEY = "nighthawk.chatPayContext";
 export const CHAT_RECEIPT_EVENT = "nighthawk-chat-receipt";

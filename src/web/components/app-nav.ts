@@ -54,13 +54,14 @@ export class AppNav extends LitElement {
       border: none;
       background: transparent;
       color: var(--color-navigation-muted);
-      padding: 12px 12px 12px 14px;
+      padding-block: 12px;
+      padding-inline: 14px 12px;
       min-height: 48px;
       font-size: inherit;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
-      text-align: left;
+      text-align: start;
       border-radius: var(--border-radius-md, 8px);
     }
     .label {
@@ -80,7 +81,7 @@ export class AppNav extends LitElement {
     button.active::before {
       content: "";
       position: absolute;
-      left: 0;
+      inset-inline-start: 0;
       top: 12%;
       height: 76%;
       width: var(--mark-width);

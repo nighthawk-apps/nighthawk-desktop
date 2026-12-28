@@ -1,4 +1,4 @@
-import { parseAtomicDecimal } from "./amount.ts";
+import { NATIVE_DRK_TOKEN_ID, parseAtomicDecimal } from "./amount.ts";
 import type { LightSyncState, TokenBalance } from "./api.ts";
 import { MAX_PAYMENT_MEMO_BYTES, utf8ByteLength } from "./payment-uri.ts";
 import {
@@ -204,5 +204,13 @@ const badAtomic = validateSendSubmission({
 if (badAtomic.ok || badAtomic.code !== "invalid_amount") {
   throw new Error(`expected non-integer atomic balance to fail: ${JSON.stringify(badAtomic)}`);
 }
+
+// Only DRK stops at 21 million. A token can have any supply that the chain can count.
+for (const [tokenId, ok] of [["tok_gold", true], ["", false], [NATIVE_DRK_TOKEN_ID, false]] as const) {
+  const big = validateFeeEstimate({ sync: syncedSnap(), recipient: ADDR, amount: "50000000", tokenId });
+  if (big.ok !== ok) throw new Error(`50 million of "${tokenId}": ${JSON.stringify(big)}`);
+}
+const tooBig = { sync: syncedSnap(), recipient: ADDR, amount: "184467440737.09551616", tokenId: "tok_gold" };
+if (validateFeeEstimate(tooBig).ok) throw new Error("more than u64 atomic units must be refused");
 
 console.log("transfer-validation.test.ts ok");

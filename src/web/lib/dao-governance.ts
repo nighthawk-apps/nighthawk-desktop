@@ -4,7 +4,8 @@
  * token names and the stepped transaction flow state.
  */
 
-import { NATIVE_DRK_TOKEN_ID } from "./amount.ts";
+import { getLocale } from "../i18n/index.ts";
+import { isNativeTokenId, MAX_TOKEN_ATOMIC } from "./amount.ts";
 import { addressLooksValid } from "./payment-uri.ts";
 
 /* ── Voting clock ─────────────────────────────────────────────────────────
@@ -112,14 +113,11 @@ export type TokenAliases = Record<string, string>;
 /** DRK, an alias the wallet knows, or a shortened token id. */
 export function tokenLabel(aliases: TokenAliases, tokenId: string): string {
   const id = tokenId.trim();
-  if (!id || id.toUpperCase() === NATIVE || id === NATIVE_DRK_TOKEN_ID) return NATIVE;
+  if (isNativeTokenId(id)) return NATIVE;
   const alias = aliases[id];
-  if (alias) return alias;
+  // Another token must not pass as DRK.
+  if (alias && alias.trim().toUpperCase() !== NATIVE) return alias;
   return id.length > 12 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id;
-}
-
-export function isNativeToken(aliases: TokenAliases, tokenId: string | null | undefined): boolean {
-  return !tokenId || !tokenId.trim() || tokenLabel(aliases, tokenId) === NATIVE;
 }
 
 export function tokenAliasesFrom(
@@ -192,21 +190,27 @@ export function trimDecimal(value: string): string {
   return f ? `${w}.${f}` : w;
 }
 
+function writesDecimalComma(locale: string): boolean {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
+  return parts.some((p) => p.type === "decimal" && p.value === ",");
+}
+
 /**
  * What the user typed as a plain positive decimal with at most 8 places, or null.
  * A comma is a decimal comma, except in "1,000": that is refused, because it means
- * one thousand to one reader and one to another.
+ * one thousand to one reader and one to another. So is "1.000" in a language that
+ * writes the decimal comma.
  */
-export function positiveAmount(raw: string): string | null {
-  // Refuse ambiguous grouped-thousands forms ("1,000", "01,000", "001,234", "0,123,456"),
-  // while still accepting a single decimal comma after 0 ("0,125" → "0.125").
-  if (/^\s*(?:[1-9]\d{0,2}|0\d{1,2})(,\d{3})+\s*$/.test(raw)) return null;
-  if (/^\s*0(,\d{3}){2,}\s*$/.test(raw)) return null;
-  const value = raw.trim().replace(",", ".");
+export function positiveAmount(raw: string, locale: string = getLocale()): string | null {
+  const typed = raw.trim();
+  // "0,125" cannot be a thousand, "0,123,456" is not a number.
+  if (/^(?!0,\d{3}$)\d+(,\d{3})+$/.test(typed)) return null;
+  if (/^[1-9]\d{0,2}\.\d{3}$/.test(typed) && writesDecimalComma(locale)) return null;
+  const value = typed.replace(",", ".");
   if (!/^(\d+\.?\d*|\.\d+)$/.test(value)) return null;
+  if ((value.split(".")[1] ?? "").length > DAO_AMOUNT_DECIMALS) return null;
   const plain = trimDecimal(value.startsWith(".") ? `0${value}` : value.replace(/\.$/, ""));
-  const frac = plain.split(".")[1] ?? "";
-  if (frac.length > DAO_AMOUNT_DECIMALS || !/[1-9]/.test(plain)) return null;
+  if (!/[1-9]/.test(plain) || units(plain) > MAX_TOKEN_ATOMIC) return null;
   return plain;
 }
 
@@ -249,7 +253,9 @@ export interface DaoTxFlowState {
   step: DaoTxStep;
   voteYes: boolean;
   tokens: TokenChoice[];
+  tokenArg: string;
   tokenLabel: string;
+  treasuryNote: TreasuryNote | null;
   amountInput: string;
   recipient: string;
   durationWindows: number;
@@ -281,7 +287,9 @@ export function newFlow(kind: DaoTxKind, init: Partial<DaoTxFlowState> = {}): Da
     step: flowSteps(kind)[0],
     voteYes: true,
     tokens: [],
+    tokenArg: "",
     tokenLabel: NATIVE,
+    treasuryNote: null,
     amountInput: "",
     recipient: "",
     durationWindows: DEFAULT_WINDOWS,
@@ -295,8 +303,9 @@ export function newFlow(kind: DaoTxKind, init: Partial<DaoTxFlowState> = {}): Da
   };
 }
 
+/** Two tokens can share a name, so the id decides. */
 export function selectedToken(f: DaoTxFlowState): TokenChoice | null {
-  return f.tokens.find((t) => t.label === f.tokenLabel) ?? null;
+  return f.tokens.find((t) => (t.tokenArg ?? "") === f.tokenArg) ?? null;
 }
 
 /** Funding cannot exceed the wallet balance, a proposal cannot exceed what the treasury holds: drk refuses both. */
@@ -374,11 +383,11 @@ export function previousStep(f: DaoTxFlowState): DaoTxFlowState | null {
 /** Proposal tokens: what the treasury holds, with DRK always offered. */
 export function treasuryChoices(treasury: DaoTreasury, aliases: TokenAliases): TokenChoice[] {
   const held = treasury.balances.map((b) => ({
-    tokenArg: b.token,
+    tokenArg: isNativeTokenId(b.token) ? null : b.token,
     label: tokenLabel(aliases, b.token),
     available: b.amount,
   }));
-  return held.some((c) => c.label === NATIVE)
+  return held.some((c) => c.tokenArg === null)
     ? held
     : [{ tokenArg: null, label: NATIVE, available: null }, ...held];
 }

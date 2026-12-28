@@ -221,7 +221,8 @@ export interface WalletProfiles {
 export const api = {
   appStatus: () => invokeCmd<AppStatus>("app_status"),
   getPrefs: () => invokeCmd<Prefs>("get_prefs"),
-  setPrefs: (prefs: Prefs) => invokeCmd<void>("set_prefs", { prefs }),
+  /** A returned text is a warning to show; the preferences are saved. */
+  setPrefs: (prefs: Prefs) => invokeCmd<string | null>("set_prefs", { prefs }),
 
   walletExists: () => invokeCmd<boolean>("wallet_exists"),
   generateMnemonic: () => invokeCmd<string[]>("generate_mnemonic"),
@@ -421,7 +422,8 @@ export const api = {
     ),
   mineStop: () => invokeCmd<void>("mine_stop"),
 
-  setNetwork: (network: Network) => invokeCmd<void>("set_network", { network }),
+  /** A returned text is a warning to show; the network is set. */
+  setNetwork: (network: Network) => invokeCmd<string | null>("set_network", { network }),
   backupMnemonic: () => invokeCmd<string[]>("backup_mnemonic"),
   wipeWallet: () => invokeCmd<void>("wipe_wallet"),
   openExternalUrl: (url: string) =>

@@ -74,6 +74,22 @@ export class MainApp extends LitElement {
       min-height: 0;
       min-width: 0;
     }
+    /* The street fills the window behind the wallet summary, faint enough to read over. */
+    .shell.street {
+      position: relative;
+      isolation: isolate;
+      background: var(--shell-wallpaper, none);
+      background-color: var(--color-moonlit, #0e1012);
+    }
+    .shell.street::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--art-street, none);
+      opacity: var(--art-street-faint, 0);
+      pointer-events: none;
+    }
     .pane {
       display: flex;
       flex-direction: column;
@@ -85,6 +101,16 @@ export class MainApp extends LitElement {
       background: var(--shell-wallpaper, none);
       background-color: var(--color-moonlit, #0e1012);
       box-shadow: var(--pane-shadow);
+    }
+    .shell.street .pane {
+      background: var(--art-panel, var(--color-moonlit, #0e1012));
+    }
+    .shell.street app-nav,
+    .shell.street wallet-chrome {
+      background: var(--art-panel, var(--color-charcoal-raised));
+    }
+    .shell.street wallet-switcher {
+      background: var(--art-panel, var(--color-charcoal-deep));
     }
     main {
       flex: 1;
@@ -179,8 +205,12 @@ export class MainApp extends LitElement {
       await this.ensureScreens();
       this.phase = "ready";
       this.startSyncPolling();
-      const prefs = await api.getPrefs();
-      this.network = prefs.network;
+      try {
+        const prefs = await api.getPrefs();
+        this.network = prefs.network;
+      } catch {
+        /* keep status.network if transient prefs read fails */
+      }
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
       this.phase = exists ? "unlock-error" : "onboarding";
@@ -255,8 +285,12 @@ export class MainApp extends LitElement {
       await this.ensureScreens();
       this.phase = "ready";
       this.startSyncPolling();
-      const prefs = await api.getPrefs();
-      this.network = prefs.network;
+      try {
+        const prefs = await api.getPrefs();
+        this.network = prefs.network;
+      } catch {
+        /* keep current network if transient prefs read fails */
+      }
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
       this.phase = "unlock-error";
@@ -320,15 +354,16 @@ export class MainApp extends LitElement {
     this.persistShell();
   };
 
-  private onPrefsChanged = async () => {
+  private onPrefsChanged = async (e: CustomEvent<string | null>) => {
+    if (e.detail) this.notice = e.detail;
     const p = await api.getPrefs();
     this.network = p.network;
     const st = await api.appStatus().catch(() => null);
     if (st && !st.walletOpen && (await api.walletExists().catch(() => false))) {
       try {
         this.notice = (await api.openWallet()) ?? "";
-      } catch (e: unknown) {
-        this.notice = `${t("wallet.could_not_open")} ${formatInvokeError(e)}`;
+      } catch (error: unknown) {
+        this.notice = `${t("wallet.could_not_open")} ${formatInvokeError(error)}`;
       }
     }
   };
@@ -427,7 +462,7 @@ export class MainApp extends LitElement {
     const onWallet = this.shell.tab === "wallet";
     return html`
       <div
-        class="shell"
+        class=${onWallet && this.shell.section === "summary" ? "shell street" : "shell"}
         @tab-change=${this.onTabChange}
         @section-change=${this.onSectionChange}
         @open-transfer=${this.onOpenTransfer}

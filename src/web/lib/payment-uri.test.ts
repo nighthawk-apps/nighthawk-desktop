@@ -22,3 +22,10 @@ for (const memo of ["fn5%2BPz4%3D", "fn5+Pz4=", "fn5-Pz4"]) {
 }
 
 console.log("payment-uri.test.ts ok");
+
+// Two amounts in one link: one wallet would pay the first and another the second.
+for (const query of ["amount=1&amount=1000", "amount=1&AMOUNT=1000"]) {
+  if (parsePaymentUri(`drk:drk1abc?${query}`) !== null) {
+    throw new Error(`${query} must be refused`);
+  }
+}

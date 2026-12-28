@@ -83,12 +83,13 @@ pub(super) fn stop_miner_if_running(state: &AppState) {
     transport_manager::set_allow_unauth_socks_for_miner(false);
 }
 
+/// Returns a warning to show, if the reopened wallet has one.
 #[tauri::command]
 pub async fn set_prefs(
     app: AppHandle,
     state: State<'_, AppState>,
     mut prefs: Prefs,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let _lifecycle = state.lifecycle_lock.lock().await;
     validate_prefs_for_save(&prefs)?;
     prefs.chat_nick = sanitize_nickname(prefs.chat_nick.trim())?;
@@ -115,11 +116,11 @@ pub async fn set_prefs(
             || old.birthday_height != prefs.birthday_height
             || transport_changed;
         let stop_miner_needed = transport_changed || old.stratum_url != prefs.stratum_url;
+        save_prefs(&prefs).map_err(map_err)?;
         transport_manager::set_direct_disabled(prefs.disable_direct_connection);
         if prefs.disable_direct_connection {
             super::set_chat_session_direct(false);
         }
-        save_prefs(&prefs).map_err(map_err)?;
         *guard = prefs.clone();
         (
             old,
@@ -157,8 +158,9 @@ pub async fn set_prefs(
         .await
         .map_err(|e| format!("Transport reconfigure interrupted: {e}"))??;
     }
+    let mut warning = None;
     if needs_wallet_reopen && secure_store::wallet_exists() {
-        open_existing_wallet_locked(&app, state.inner())
+        warning = open_existing_wallet_locked(&app, state.inner())
             .await
             .map_err(|e| format!("Preferences saved, but failed to reopen wallet: {e}"))?;
     }
@@ -172,15 +174,16 @@ pub async fn set_prefs(
         .await
         .map_err(|e| format!("Chat restart interrupted: {e}"))??;
     }
-    Ok(())
+    Ok(warning)
 }
 
+/// Returns a warning to show, if the reopened wallet has one.
 #[tauri::command]
 pub async fn set_network(
     app: AppHandle,
     state: State<'_, AppState>,
     network: String,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let _lifecycle = state.lifecycle_lock.lock().await;
     let network: Network = network.parse()?;
     stop_miner_if_running(&state);
@@ -221,6 +224,13 @@ pub async fn set_network(
     } else {
         Ok(None)
     };
+    // Without an open wallet chat stays off: a message that arrives now could not be saved.
+    let warning = reopen_res.map_err(|e| {
+        format!(
+            "Network switched to {}, but failed to reopen wallet: {e}",
+            network.as_str()
+        )
+    })?;
     if was_darkirc_active {
         let app_clone = app.clone();
         let prefs_for_chat = prefs.clone();
@@ -231,13 +241,7 @@ pub async fn set_network(
         .await
         .map_err(|e| format!("Network chat restart interrupted: {e}"))??;
     }
-    reopen_res.map_err(|e| {
-        format!(
-            "Network switched to {}, but failed to reopen wallet: {e}",
-            network.as_str()
-        )
-    })?;
-    Ok(())
+    Ok(warning)
 }
 
 pub(super) fn validate_lwd_url(url: &str) -> Result<url::Url, String> {
@@ -290,17 +294,17 @@ where
     state
         .lifecycle_gen
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let root = crate::paths::app_root();
-    let _ = std::fs::remove_file(root.join("xmrig.json"));
-    let _ = std::fs::remove_file(root.join("xmrig.log"));
     let dir = crate::paths::wallet_data_root();
     let _ = std::fs::remove_file(dir.join("xmrig.json"));
     let _ = std::fs::remove_file(dir.join("xmrig.log"));
     let _ = std::fs::remove_dir_all(crate::paths::network_dir(Network::Testnet));
     let _ = std::fs::remove_dir_all(crate::paths::network_dir(Network::Mainnet));
     let _ = std::fs::remove_file(crate::paths::address_book_path());
+    let _ = std::fs::remove_file(dir.join("address_book.db.lost-key"));
     let _ = std::fs::remove_file(dir.join("vault.dat"));
+    let _ = std::fs::remove_file(dir.join("vault.dat.lost-key"));
     let _ = std::fs::remove_file(dir.join("vault.meta.json"));
+    let _ = std::fs::remove_file(dir.join("vault.meta.json.lost-key"));
     let _ = std::fs::remove_file(dir.join("vault.key"));
     crate::dm_store::clear();
     crate::dm_outbox::clear();

@@ -29,7 +29,7 @@ export class WalletSwitcher extends LitElement {
       flex: none;
       box-sizing: border-box;
       background: var(--color-charcoal-deep);
-      border-right: 1px solid var(--color-steel-border-muted);
+      border-inline-end: 1px solid var(--color-steel-border-muted);
       border-image: var(--rule-side);
       font-family: "Source Sans 3", var(--font-family-display), system-ui, sans-serif;
     }

@@ -1,4 +1,5 @@
 import {
+  canEmitChatReceipt,
   CHAT_PAY_CONTEXT_KEY,
   CHAT_PAY_URI_KEY,
   consumeChatPayContext,
@@ -82,4 +83,17 @@ for (const [text, only] of [
   ["no payment here", false],
 ] as const) {
   if (isOnlyPayment(text) !== only) throw new Error(`isOnlyPayment(${text}) should be ${only}`);
+}
+
+if (canEmitChatReceipt({ raw: "drk:x", channel: "#general", dmMode: true, receiptId: "1" })) {
+  throw new Error("receipt must never emit to a public #channel even if dmMode is true");
+}
+if (canEmitChatReceipt({ raw: "drk:x", channel: "  ", dmMode: true, receiptId: "2" })) {
+  throw new Error("receipt must never emit with blank channel");
+}
+if (canEmitChatReceipt({ raw: "drk:x", channel: "Alice", dmMode: false, receiptId: "3" })) {
+  throw new Error("receipt must never emit when dmMode is false");
+}
+if (!canEmitChatReceipt({ raw: "drk:x", channel: "Alice", dmMode: true, receiptId: "4" })) {
+  throw new Error("receipt should emit in valid DM context");
 }
