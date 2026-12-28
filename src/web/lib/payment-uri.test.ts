@@ -40,8 +40,13 @@ for (const amount of [".", "1..", "1e3", "-1", "0."]) {
 
 console.log("payment-uri.test.ts ok");
 
+if (parsePaymentUri("drk:drk1abc?amount=1&token=drk")?.amount !== "1") {
+  throw new Error("a request that names DRK must be read");
+}
+
 // Two amounts in one link: one wallet would pay the first and another the second.
-for (const query of ["amount=1&amount=1000", "amount=1&AMOUNT=1000"]) {
+// And this wallet would pay a request for another token in DRK.
+for (const query of ["amount=1&amount=1000", "amount=1&AMOUNT=1000", "amount=1&token=USDC"]) {
   if (parsePaymentUri(`drk:drk1abc?${query}`) !== null) {
     throw new Error(`${query} must be refused`);
   }

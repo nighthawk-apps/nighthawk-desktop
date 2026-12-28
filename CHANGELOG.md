@@ -17,5 +17,9 @@ Notes for releases before 3.4.1 are on the [releases page](https://github.com/ni
 - **Wallet:** a warning about the wallet file is shown after a change in the settings too. Erasing the wallet also removes the copies kept from a lost key.
 - **Settings:** the language list shows the language in use, not always the first one. The token list of a DAO payment keeps the chosen token after going back a step.
 - **Appearance:** the street fills the whole wallet summary, and right-to-left languages mirror more of the app.
+- **Payments:** when the answer to a payment is lost, the form is cleared, no "failed" receipt goes to the chat, and a DAO transaction offers no "Retry". The payment may still go through, and a second one would pay twice.
+- **Payments:** a payment link that asks for a token other than DRK is refused. It was paid in DRK.
+- **Wallet:** one mint makes at most 92,233,720,368.54775807 tokens, the most a wallet can show.
+- **Settings:** one unreadable field in the settings file no longer replaces the server and the network by the defaults.
 - **Security:** `zbus` 5.19.1 on Linux, which a single malformed message can no longer cut off (RUSTSEC-2026-0724).
 - **Security:** the bundled SQLite is updated (RUSTSEC-2026-0459).

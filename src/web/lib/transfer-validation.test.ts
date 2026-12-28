@@ -210,7 +210,7 @@ for (const [tokenId, ok] of [["tok_gold", true], ["", false], [NATIVE_DRK_TOKEN_
   const big = validateFeeEstimate({ sync: syncedSnap(), recipient: ADDR, amount: "50000000", tokenId });
   if (big.ok !== ok) throw new Error(`50 million of "${tokenId}": ${JSON.stringify(big)}`);
 }
-const tooBig = { sync: syncedSnap(), recipient: ADDR, amount: "184467440737.09551616", tokenId: "tok_gold" };
-if (validateFeeEstimate(tooBig).ok) throw new Error("more than u64 atomic units must be refused");
+const tooBig = { sync: syncedSnap(), recipient: ADDR, amount: "92233720368.54775808", tokenId: "tok_gold" };
+if (validateFeeEstimate(tooBig).ok) throw new Error("more than i64 atomic units must be refused");
 
 console.log("transfer-validation.test.ts ok");

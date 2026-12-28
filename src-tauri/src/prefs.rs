@@ -88,6 +88,25 @@ pub(crate) fn normalize_loaded_prefs(mut prefs: Prefs) -> Prefs {
     prefs
 }
 
+/// The fields of a damaged file that can still be read, and defaults for the rest.
+/// Above all the server: the default one is public, and the user may run their own.
+fn readable_prefs(damaged: &str) -> Prefs {
+    let mut prefs = Prefs::default();
+    let Ok(serde_json::Value::Object(fields)) = serde_json::from_str(damaged) else {
+        return prefs;
+    };
+    for (name, value) in fields {
+        let Ok(serde_json::Value::Object(mut candidate)) = serde_json::to_value(&prefs) else {
+            return prefs;
+        };
+        candidate.insert(name, value);
+        if let Ok(accepted) = serde_json::from_value(candidate.into()) {
+            prefs = accepted;
+        }
+    }
+    prefs
+}
+
 pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
     let path = prefs_path();
     match fs::read_to_string(&path) {
@@ -97,15 +116,17 @@ pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
                 tracing::warn!("prefs.json corrupt ({e}); backing up and failing closed with Tor");
                 let bak = path.with_extension("json.corrupt.bak");
                 let _ = fs::rename(&path, &bak);
-                (
-                    Prefs {
-                        disable_direct_connection: true,
-                        use_tor: true,
-                        use_nym: false,
-                        ..Prefs::default()
-                    },
-                    true,
-                )
+                let prefs = Prefs {
+                    disable_direct_connection: true,
+                    use_tor: true,
+                    use_nym: false,
+                    ..readable_prefs(&s)
+                };
+                // The start of the app reads the file more than once.
+                if let Err(e) = save_prefs(&prefs) {
+                    tracing::warn!("could not save the repaired prefs.json: {e}");
+                }
+                (prefs, true)
             }
         },
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Prefs::default(), false),
@@ -137,6 +158,43 @@ pub fn save_prefs(prefs: &Prefs) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_unreadable_field_does_not_replace_the_server() {
+        let damaged = r#"{"network":"mainnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"ab","mineThreads":"many","chatNick":"n"}"#;
+        assert!(serde_json::from_str::<Prefs>(damaged).is_err());
+        let prefs = readable_prefs(damaged);
+        assert_eq!(prefs.network, Network::Mainnet);
+        assert_eq!(prefs.lightwallet_url, "https://own.example");
+        assert_eq!(prefs.lightwallet_tls_pin_sha256.as_deref(), Some("ab"));
+        assert_eq!(prefs.mine_threads, Prefs::default().mine_threads);
+        assert_eq!(readable_prefs("{").network, Prefs::default().network);
+    }
+
+    /// The app reads the settings twice at its start, and the second time got the defaults.
+    #[test]
+    fn a_repaired_file_is_read_again() {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let root = std::env::temp_dir().join(format!("nh-prefs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        crate::paths::set_app_root_override(Some(root.clone()));
+        fs::create_dir_all(prefs_path().parent().unwrap()).unwrap();
+        fs::write(
+            prefs_path(),
+            r#"{"lightwalletUrl":"https://own.example","mineThreads":"many"}"#,
+        )
+        .unwrap();
+        let first = load_prefs_checked();
+        let second = load_prefs_checked();
+        crate::paths::set_app_root_override(None);
+        let _ = fs::remove_dir_all(&root);
+        assert!(first.1 && !second.1);
+        for (prefs, _) in [first, second] {
+            assert_eq!(prefs.lightwallet_url, "https://own.example");
+            assert!(prefs.use_tor && !prefs.use_nym && prefs.disable_direct_connection);
+        }
+    }
 
     #[test]
     fn default_strict_omr_only_is_off() {

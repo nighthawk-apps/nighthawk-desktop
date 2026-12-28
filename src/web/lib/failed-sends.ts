@@ -30,3 +30,9 @@ export function saveSeenFailedSends(seen: Iterable<string>) {
     /* Without storage the notice comes back after a restart. */
   }
 }
+
+/** The core ends an error with these words when the transaction was handed over and the answer was
+ * lost. To send again at once could pay twice. */
+export function mayStillLand(error: string): boolean {
+  return error.toLowerCase().includes("may still go through");
+}

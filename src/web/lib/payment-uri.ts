@@ -104,6 +104,10 @@ export function parsePaymentUri(raw: string): PaymentUri | null {
       params.set(key, value);
     }
 
+    // This wallet would pay the request in DRK.
+    const token = params.get("token");
+    if (token && token.toUpperCase() !== "DRK") return null;
+
     let amount: string | undefined;
     const amountParam = params.get("amount");
     if (amountParam != null && amountParam !== "") {

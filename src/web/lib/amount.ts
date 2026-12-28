@@ -4,8 +4,8 @@ export const DRK_DECIMALS = 8;
 const MAX_DRK_HUMAN = 21_000_000n;
 
 const MAX_DRK_ATOMIC = MAX_DRK_HUMAN * 10n ** BigInt(DRK_DECIMALS);
-/** The most the chain can count. Only DRK has a smaller supply. */
-export const MAX_TOKEN_ATOMIC = (1n << 64n) - 1n;
+/** The largest balance the wallet core reports, and the most one mint makes. Only DRK has a smaller supply. */
+export const MAX_TOKEN_ATOMIC = (1n << 63n) - 1n;
 
 export function parseDrkAtomic(amount: string, max = MAX_DRK_ATOMIC): bigint | null {
   const trimmed = amount.trim();

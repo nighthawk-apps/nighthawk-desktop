@@ -1,6 +1,7 @@
 import {
   SEEN_FAILED_SENDS_KEY,
   loadSeenFailedSends,
+  mayStillLand,
   nextFailedSend,
   saveSeenFailedSends,
 } from "./failed-sends.ts";
@@ -25,6 +26,10 @@ const txs = [tx("e", "Broadcasted"), tx("d", "Failed"), tx("c", "Reverted"), tx(
 same(nextFailedSend(txs, new Set())?.txHash, "b", "the oldest comes first");
 same(nextFailedSend(txs, new Set(["b"]))?.txHash, "d", "then the next one");
 same(nextFailedSend(txs, new Set(["b", "d"]))?.txHash, undefined, "each one is told once");
+
+const lost = "Timed out. The payment may still go through. Check your history before you send it again.";
+same(mayStillLand(lost), true, "a second payment could pay twice");
+same(mayStillLand("Not enough DRK"), false, "nothing was sent");
 
 const stored = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {

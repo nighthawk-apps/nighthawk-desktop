@@ -49,6 +49,7 @@ import {
   type TreasuryNote,
 } from "../lib/dao-governance";
 import { backArrow, closesText, paymentTitle, phaseDetail, rulesSummary, windowsText } from "../lib/dao-text";
+import { mayStillLand } from "../lib/failed-sends";
 import { playNighthawkSound } from "../lib/sounds";
 import { paymentArt, paymentArtStyles } from "./payment-art";
 import { t } from "../i18n";
@@ -761,15 +762,16 @@ export class DaoTxFlow extends LitElement {
         <button class="primary" @click=${() => this.close()}>${t("common.done")}</button>
       `;
     }
+    const lost = mayStillLand(this.error);
     return html`
       <div class="result" role="alert">
         <div class="badge fail" aria-hidden="true">✕</div>
         ${paymentArt("failed")}
         <h3 id="flow-title">${t("dao.failed_title")}</h3>
         ${this.error ? html`<p class="err center">${this.error}</p>` : nothing}
-        <p class="hint center">${t("dao.failed_hint")}</p>
+        ${lost ? nothing : html`<p class="hint center">${t("dao.failed_hint")}</p>`}
       </div>
-      <button class="primary" @click=${() => this.retry()}>${t("common.retry")}</button>
+      ${lost ? nothing : html`<button class="primary" @click=${() => this.retry()}>${t("common.retry")}</button>`}
       <button class="link" @click=${() => this.close()}>${t("common.close")}</button>
     `;
   }

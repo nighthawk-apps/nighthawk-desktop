@@ -10,6 +10,7 @@ import {
   type LightSyncState,
   type TokenBalance,
 } from "../lib/api";
+import { mayStillLand } from "../lib/failed-sends";
 import { formatDrkAtomic, NATIVE_DRK_TOKEN_ID, parseAtomicDecimal } from "../lib/amount";
 import { playNighthawkSound } from "../lib/sounds";
 import {
@@ -437,22 +438,30 @@ export class SendFlow extends LitElement {
         this.phase = "sent";
         playNighthawkSound("sent");
         this.emitChatReceipt("broadcasted", dest, this.result);
-        this.chatPayContext = null;
-        // Another click must not repeat the payment.
-        this.recipient = "";
-        this.amount = "";
-        this.memo = "";
-        this.selectedContactId = "";
-        this.scanHint = "";
+        this.clearPayment();
       } catch (e: unknown) {
         this.phase = "failed";
         this.error = formatInvokeError(e);
-        this.emitChatReceipt("failed", dest);
+        if (mayStillLand(this.error)) {
+          this.clearPayment();
+        } else {
+          this.emitChatReceipt("failed", dest);
+        }
         await showNotice(t("chat.payment_failed"), this.error);
       }
     } finally {
       this.busy = false;
     }
+  }
+
+  /** Another click must not repeat a payment that was made, or may have been. */
+  private clearPayment() {
+    this.chatPayContext = null;
+    this.recipient = "";
+    this.amount = "";
+    this.memo = "";
+    this.selectedContactId = "";
+    this.scanHint = "";
   }
 
   private tokenName(tokenId?: string): string {
