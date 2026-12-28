@@ -1,4 +1,4 @@
-import { parsePaymentUri, utf8ByteLength, type PaymentUri } from "./payment-uri.ts";
+import { isPaymentUri, parsePaymentUri, utf8ByteLength, type PaymentUri } from "./payment-uri.ts";
 
 export interface ChatInvoice extends PaymentUri {
   raw: string;
@@ -35,7 +35,7 @@ const MAX_CHAT_RECEIPT_BYTES = 512;
 export function findInvoice(text: string): ChatInvoice | null {
   for (const token of text.split(/\s+/)) {
     const raw = token.replace(/[.,;)]+$/, "");
-    if (!/^drk:/i.test(raw)) continue;
+    if (!isPaymentUri(raw)) continue;
     const parsed = parsePaymentUri(raw);
     if (!parsed?.address) continue;
     return { raw, ...parsed };

@@ -1,4 +1,4 @@
-import { isValidDrkAmount } from "./amount.ts";
+import { formatDrkAtomic, parseDrkAtomic } from "./amount.ts";
 
 /** DarkFi payment URI: `drk:<address>?amount=&memo=` (memo is UTF-8, then base64). */
 
@@ -10,6 +10,7 @@ export interface PaymentUri {
 }
 
 const MAX_ADDRESS_LENGTH = 256;
+const SCHEME = /^(drk|darkfi):/i;
 /** UnifOMR metadata encodes user-memo length as `u8` (FFI `MAX_PAYMENT_MEMO_BYTES`). */
 export const MAX_PAYMENT_MEMO_BYTES = 255;
 
@@ -53,15 +54,20 @@ function decodeBase64Memo(memoParam: string): string | undefined {
   }
 }
 
+/** True for a payment link, which a bare address is not. */
+export function isPaymentUri(text: string): boolean {
+  return SCHEME.test(text.trim());
+}
+
 /**
- * Parse a `drk:` payment URI or a bare address.
+ * Parse a `drk:` or `darkfi:` payment URI or a bare address.
  * Returns null if the string is empty / not a usable address.
  */
 export function parsePaymentUri(raw: string): PaymentUri | null {
   const input = raw.trim();
   if (!input) return null;
 
-  if (!/^drk:/i.test(input)) {
+  if (!isPaymentUri(input)) {
     if (
       input.length > MAX_ADDRESS_LENGTH ||
       /\s/.test(input) ||
@@ -75,7 +81,7 @@ export function parsePaymentUri(raw: string): PaymentUri | null {
   }
 
   try {
-    const withoutScheme = input.replace(/^drk:/i, "");
+    const withoutScheme = input.replace(SCHEME, "");
     const q = withoutScheme.indexOf("?");
     const addressRaw = (q >= 0 ? withoutScheme.slice(0, q) : withoutScheme)
       .replace(/^\/\//, "")
@@ -101,10 +107,10 @@ export function parsePaymentUri(raw: string): PaymentUri | null {
     let amount: string | undefined;
     const amountParam = params.get("amount");
     if (amountParam != null && amountParam !== "") {
-      if (!isValidDrkAmount(amountParam)) {
-        return null;
-      }
-      amount = amountParam;
+      // Older phone versions write "7." and ".5".
+      const atomic = parseDrkAtomic(amountParam.replace(/^\./, "0.").replace(/\.$/, ""));
+      if (atomic === null) return null;
+      amount = formatDrkAtomic(atomic);
     }
 
     let memo: string | undefined;

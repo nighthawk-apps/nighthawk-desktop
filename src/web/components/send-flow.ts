@@ -18,6 +18,7 @@ import {
   MAX_PAYMENT_MEMO_BYTES,
   truncateUtf8Bytes,
   utf8ByteLength,
+  isPaymentUri,
 } from "../lib/payment-uri";
 import {
   canEmitChatReceipt,
@@ -235,7 +236,7 @@ export class SendFlow extends LitElement {
     // Another recipient, or another amount for the same one, does not pay the chat request.
     this.chatPayContext = null;
     // Live-detect drk: URIs as the user pastes
-    if (/^drk:/i.test(v.trim())) {
+    if (isPaymentUri(v)) {
       const parsed = applyRecipientPaste(v);
       if (parsed) {
         this.applyParsed(parsed);
@@ -248,7 +249,7 @@ export class SendFlow extends LitElement {
   private onRecipientPaste(e: ClipboardEvent) {
     const text = e.clipboardData?.getData("text") ?? "";
     this.chatPayContext = null;
-    if (!/^drk:/i.test(text.trim())) return;
+    if (!isPaymentUri(text)) return;
     const parsed = applyRecipientPaste(text);
     if (!parsed) return;
     e.preventDefault();
@@ -423,7 +424,7 @@ export class SendFlow extends LitElement {
       }
       try {
         const parsed = applyRecipientPaste(this.recipient);
-        if (parsed && /^drk:/i.test(this.recipient.trim())) {
+        if (parsed && isPaymentUri(this.recipient)) {
           this.applyParsed(parsed);
         }
         this.phase = "sending";

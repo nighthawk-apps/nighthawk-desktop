@@ -1224,6 +1224,7 @@ fn wipe_wallet_helper_clears_chat_session_direct_and_serializes_on_lifecycle_loc
         let child = spawn_test_sleep_child();
         let pid = child.id();
         *state.miner.lock() = Some(test_miner_handle(child));
+        state.miner_pid.store(pid, Ordering::SeqCst);
         transport_manager::set_allow_unauth_socks_for_miner(true);
         set_chat_session_direct(true);
         assert!(chat_session_direct());
@@ -1269,6 +1270,7 @@ fn wipe_wallet_helper_clears_chat_session_direct_and_serializes_on_lifecycle_loc
         assert!(!chat_session_is_direct());
         assert!(state.miner.lock().is_none());
         assert_pid_dead(pid);
+        assert_eq!(state.miner_pid.load(Ordering::SeqCst), 0);
         assert_eq!(transport_manager::socks_method(&[0x00]), 0xff);
         assert_eq!(state.lifecycle_gen.load(Ordering::SeqCst), gen_before + 1);
         assert!(!vault_file.exists());

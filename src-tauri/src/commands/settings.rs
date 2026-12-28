@@ -79,6 +79,10 @@ pub(super) fn stop_miner_if_running(state: &AppState) {
     if let Some(mut m) = taken {
         let _ = m.child.kill();
         let _ = m.child.wait();
+        // The system may give the id to another child of this app.
+        state
+            .miner_pid
+            .store(0, std::sync::atomic::Ordering::SeqCst);
     }
     transport_manager::set_allow_unauth_socks_for_miner(false);
 }

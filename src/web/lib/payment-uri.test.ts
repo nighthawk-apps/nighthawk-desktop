@@ -21,6 +21,23 @@ for (const memo of ["fn5%2BPz4%3D", "fn5+Pz4=", "fn5-Pz4"]) {
   }
 }
 
+// What the phones write or read as well.
+for (const [link, amount] of [
+  ["drk:drk1abc?amount=7.", "7"],
+  ["drk:drk1abc?amount=.5", "0.5"],
+  ["darkfi:drk1abc?amount=1.50", "1.5"],
+]) {
+  const read = parsePaymentUri(link);
+  if (read?.address !== "drk1abc" || read.amount !== amount) {
+    throw new Error(`${link} was read as ${JSON.stringify(read)}`);
+  }
+}
+for (const amount of [".", "1..", "1e3", "-1", "0."]) {
+  if (parsePaymentUri(`drk:drk1abc?amount=${amount}`) !== null) {
+    throw new Error(`amount ${amount} must be refused`);
+  }
+}
+
 console.log("payment-uri.test.ts ok");
 
 // Two amounts in one link: one wallet would pay the first and another the second.
