@@ -17,3 +17,4 @@ Notes for releases before 3.4.1 are on the [releases page](https://github.com/ni
 - **Wallet:** a warning about the wallet file is shown after a change in the settings too. Erasing the wallet also removes the copies kept from a lost key.
 - **Appearance:** the street fills the whole wallet summary, and right-to-left languages mirror more of the app.
 - **Security:** `zbus` 5.19.1 on Linux, which a single malformed message can no longer cut off (RUSTSEC-2026-0724).
+- **Security:** the bundled SQLite is updated (RUSTSEC-2026-0459).

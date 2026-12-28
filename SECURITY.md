@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-Security fixes are applied to the latest `main` branch and current `3.3.x` release line of Nighthawk Desktop.
+Security fixes are applied to the latest `main` branch and current `3.4.x` release line of Nighthawk Desktop.
 
 | Version | Supported |
 | --- | --- |
-| `3.3.x` | Yes |
+| `3.4.x` | Yes |
 | `< 3.3.0` | No |
 
 ## Reporting a Vulnerability
