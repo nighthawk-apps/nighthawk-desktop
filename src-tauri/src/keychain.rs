@@ -123,8 +123,9 @@ pub fn set(service: &str, account: &str, value: &str) -> Result<(), KeychainErro
         _ => {
             // Only remove an entry we know did not exist before; avoid wiping a
             // pre-existing valid entry on a transient read-back error.
+            // The copy in kernel memory stays: it may be the only good one left.
             if confirmed_missing {
-                delete(service, account);
+                delete_permanent(service, account);
             }
             Err(KeychainError::Unavailable)
         }
@@ -142,16 +143,20 @@ pub fn works(service: &str, account: &str) -> bool {
 }
 
 pub fn delete(service: &str, account: &str) {
+    delete_permanent(service, account);
+    #[cfg(target_os = "linux")]
+    if let Some(entry) = kernel_entry(service, account) {
+        let _ = entry.delete_credential();
+    }
+}
+
+fn delete_permanent(service: &str, account: &str) {
     // The keyring crate reads an entry before it deletes it, so on macOS an
     // entry that refuses to be read would stay and block a new one.
     #[cfg(target_os = "macos")]
     let _ = security_framework::passwords::delete_generic_password(service, account);
     #[cfg(not(target_os = "macos"))]
     if let Ok(entry) = permanent_entry(service, account) {
-        let _ = entry.delete_credential();
-    }
-    #[cfg(target_os = "linux")]
-    if let Some(entry) = kernel_entry(service, account) {
         let _ = entry.delete_credential();
     }
 }

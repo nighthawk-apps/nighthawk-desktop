@@ -25,8 +25,14 @@ fn quit_on_signal(app: tauri::AppHandle) {
         if signals.next().is_some() {
             app.exit(0);
         }
-        // Asked again: the window does not answer.
+        // Asked again: the window does not answer, so the miner has to be ended here.
         if signals.next().is_some() {
+            if let Some(state) = app.try_state::<AppState>()
+                && let Some(mut miner) = state.miner.try_lock()
+                && let Some(m) = miner.as_mut()
+            {
+                let _ = m.child.kill();
+            }
             std::process::exit(1);
         }
     });

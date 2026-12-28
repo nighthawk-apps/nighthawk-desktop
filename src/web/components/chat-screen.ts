@@ -118,6 +118,7 @@ export class ChatScreen extends LitElement {
   /** Chat runs on clearnet for this session although saved prefs pick Nym/Tor. */
   @state() private sessionDirect = false;
   private directFallbackRunning = false;
+  private startRunning = false;
   /** Messages held until DarkIRC reports connected, matching the mobile outbox. */
   private outbox = new ChatOutbox();
   /** Public channels left with /leave. The daemon still delivers them. */
@@ -274,9 +275,11 @@ export class ChatScreen extends LitElement {
         }
         // After a successful session, daemon death → schedule reconnect.
         // (Do not treat waiting_for_peers as fatal — that is normal DAG sync.)
+        // `start` reports its own failure: "stopped" is normal while it opens Nym or Tor.
         if (
           this.autoReconnect &&
           this.wasConnected &&
+          !this.startRunning &&
           (next === "failed" || next === "not_running" || next === "stopped")
         ) {
           this.scheduleReconnect();
@@ -1248,6 +1251,15 @@ export class ChatScreen extends LitElement {
   }
 
   private async start() {
+    this.startRunning = true;
+    try {
+      await this.startSession();
+    } finally {
+      this.startRunning = false;
+    }
+  }
+
+  private async startSession() {
     this.error = "";
     this.peerWaitMs = 0;
     this.offerClearnet = false;
