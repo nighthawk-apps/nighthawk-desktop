@@ -426,7 +426,6 @@ export class DaoTxFlow extends LitElement {
             <label for="token">${t("dao.token")}</label>
             <select
               id="token"
-              .value=${f.tokenArg}
               @change=${(e: Event) => {
                 const value = (e.target as HTMLSelectElement).value;
                 const choice = f.tokens.find((c) => (c.tokenArg ?? "") === value);
@@ -436,7 +435,10 @@ export class DaoTxFlow extends LitElement {
                 });
               }}
             >
-              ${f.tokens.map((c) => html`<option value=${c.tokenArg ?? ""}>${c.label}</option>`)}
+              ${f.tokens.map(
+                (c) =>
+                  html`<option value=${c.tokenArg ?? ""} .selected=${(c.tokenArg ?? "") === f.tokenArg}>${c.label}</option>`,
+              )}
             </select>
           `
         : nothing}

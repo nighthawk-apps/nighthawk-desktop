@@ -1023,11 +1023,18 @@ export class ChatScreen extends LitElement {
     }
   }
 
-  private copyMessage(text: string) {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
+  /** The toast says it is copied, so it waits until that is true. */
+  private async copyText(text: string, toast: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.showToast(toast);
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
     }
-    this.showToast(t("chat.copied_toast"));
+  }
+
+  private copyMessage(text: string) {
+    void this.copyText(text, t("chat.copied_toast"));
   }
 
   private renderChatBody(text: string) {
@@ -1222,10 +1229,7 @@ export class ChatScreen extends LitElement {
 
   private copyContactCard() {
     if (!this.contactCardUri) return;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(this.contactCardUri);
-    }
-    this.showToast(t("chat.contact_card_copied"));
+    void this.copyText(this.contactCardUri, t("chat.contact_card_copied"));
   }
 
   /**

@@ -17,7 +17,7 @@
 
 | Android token | CSS variable | Stealth value |
 |---|---|---|
-| `accent` | `--color-accent` | `#5E9BAF` |
+| `accent` | `--color-accent` | `#72B1C4` |
 | `onAccent` | `--color-on-accent` | `#081018` |
 | `accentSubtleContainer` | `--color-accent-subtle-container` | `#243038` |
 | `secondaryFill` | `--color-secondary-fill` | `#252D36` |
@@ -27,7 +27,7 @@
 | `charcoalRaised` | `--color-charcoal-raised` | `#171C22` |
 | `elevated` | `--color-elevated` | `#1F252D` |
 | `steelBorder` | `--color-steel-border` | `#343D47` |
-| `dangerous` | `--color-dangerous` | `#CF6679` |
+| `dangerous` | `--color-dangerous` | `#EC8C9D` |
 
 ```css
 .card {

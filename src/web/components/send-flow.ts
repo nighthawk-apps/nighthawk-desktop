@@ -496,7 +496,6 @@ export class SendFlow extends LitElement {
     return html`
       <label>${t("send.token_label")}</label>
       <select
-        .value=${this.tokenId}
         @change=${(e: Event) => {
           const val = (e.target as HTMLSelectElement).value;
           this.tokenId = val;
@@ -505,12 +504,12 @@ export class SendFlow extends LitElement {
           }
         }}
       >
-        <option value="">${t("token.drk_native")}${this.balanceOf(NATIVE_DRK_TOKEN_ID)}</option>
+        <option value="" .selected=${!this.tokenId}>${t("token.drk_native")}${this.balanceOf(NATIVE_DRK_TOKEN_ID)}</option>
         ${this.tokens
           .filter((tok) => tok.tokenId !== NATIVE_DRK_TOKEN_ID)
           .map(
             (tok) => html`
-              <option value=${tok.tokenId}>${this.tokenName(tok.tokenId)}${this.balanceOf(tok.tokenId)}</option>
+              <option value=${tok.tokenId} .selected=${tok.tokenId === this.tokenId}>${this.tokenName(tok.tokenId)}${this.balanceOf(tok.tokenId)}</option>
             `,
           )}
       </select>
@@ -524,7 +523,6 @@ export class SendFlow extends LitElement {
       <label>${t("wallet.address_book")}</label>
       <div class="row tight">
         <select
-          .value=${this.selectedContactId}
           @change=${(e: Event) => {
             const id = (e.target as HTMLSelectElement).value;
             this.selectedContactId = id;
@@ -535,9 +533,10 @@ export class SendFlow extends LitElement {
             }
           }}
         >
-          <option value="">${t("send.select_contact")}</option>
+          <option value="" .selected=${!this.selectedContactId}>${t("send.select_contact")}</option>
           ${this.book.map(
-            (c) => html`<option value=${c.id}>${c.label}</option>`,
+            (c) =>
+              html`<option value=${c.id} .selected=${c.id === this.selectedContactId}>${c.label}</option>`,
           )}
         </select>
         ${this.selectedContactId

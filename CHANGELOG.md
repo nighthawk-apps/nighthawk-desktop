@@ -15,6 +15,7 @@ Notes for releases before 3.4.1 are on the [releases page](https://github.com/ni
 - **DAO:** tokens with the same name are told apart. "1.000" is refused in languages where it means one thousand, and the treasury says why it shows no balance.
 - **Wallet:** a token other than DRK can be sent and minted in amounts above 21 million. Hidden balances are also hidden from screen readers. Times in the history are in UTC.
 - **Wallet:** a warning about the wallet file is shown after a change in the settings too. Erasing the wallet also removes the copies kept from a lost key.
+- **Settings:** the language list shows the language in use, not always the first one. The token list of a DAO payment keeps the chosen token after going back a step.
 - **Appearance:** the street fills the whole wallet summary, and right-to-left languages mirror more of the app.
 - **Security:** `zbus` 5.19.1 on Linux, which a single malformed message can no longer cut off (RUSTSEC-2026-0724).
 - **Security:** the bundled SQLite is updated (RUSTSEC-2026-0459).

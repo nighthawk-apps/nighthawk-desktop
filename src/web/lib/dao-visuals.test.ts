@@ -31,7 +31,15 @@ const rounded = (id: string) => {
   return [sign.stars.map((s) => [Math.round(s.x * 1000), Math.round(s.y * 1000)]), sign.lines, sign.bright];
 };
 const VECTOR_ID = "AWnAra8wXPxKfJ6qBqXt3Kto83RLCrC32wWZCZUMfwgy";
-eq(rounded(VECTOR_ID), rounded(VECTOR_ID), "a sign does not change");
+eq(
+  rounded(VECTOR_ID),
+  [
+    [[467, 82], [877, 478], [715, 785], [377, 799], [230, 377]],
+    [[0, 1], [1, 2], [2, 3], [3, 4], [0, 3]],
+    3,
+  ],
+  "the sign the phones draw",
+);
 if (JSON.stringify(rounded(VECTOR_ID)) === JSON.stringify(rounded(`${VECTOR_ID.slice(0, -1)}z`))) {
   throw new Error("one other letter must give another sign");
 }
@@ -73,5 +81,4 @@ eq(clockMarks(42, { kind: "voting", secondsLeft: 21 * 14_400 }), { marks: 24, le
 eq(clockMarks(18, { kind: "voting", secondsLeft: null }), { marks: 18, left: 18 }, "tip unknown");
 eq(clockMarks(18, ended), { marks: 18, left: 0 }, "closed");
 
-if (process.argv.includes("--print")) console.log(JSON.stringify(rounded(VECTOR_ID)));
 console.log("dao-visuals tests passed");

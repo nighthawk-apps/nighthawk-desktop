@@ -489,7 +489,6 @@ export class SettingsScreen extends LitElement {
         <h3>${t("settings.display")}</h3>
         <label>${t("settings.language")}</label>
         <select
-          .value=${this.locale}
           @change=${(e: Event) => {
             const next = (e.target as HTMLSelectElement).value as LocaleCode;
             this.locale = next;
@@ -498,7 +497,8 @@ export class SettingsScreen extends LitElement {
           }}
         >
           ${supportedLocales.map(
-            (loc) => html`<option value=${loc.code}>${loc.label}</option>`,
+            (loc) =>
+              html`<option value=${loc.code} .selected=${loc.code === this.locale}>${loc.label}</option>`,
           )}
         </select>
         <label>${t("settings.theme")}</label>
