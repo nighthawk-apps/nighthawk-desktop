@@ -77,7 +77,16 @@ pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedCon
     if !(t.to_ascii_lowercase().starts_with("nighthawk://card") || t.starts_with('{')) {
         return None;
     }
-    Some(match blackhawk::parse_contact_card(t.to_string()) {
+    Some(accept_parsed_card(blackhawk::parse_contact_card(
+        t.to_string(),
+    )))
+}
+
+/// Accept a parse result only if the card's signature was verified.
+pub(super) fn accept_parsed_card(
+    parsed: Result<blackhawk::ParsedContactCard, DarkfiWalletNativeError>,
+) -> Result<VerifiedContactCard, String> {
+    match parsed {
         Ok(card) if card.signature_verified => match card.dm_public_b58 {
             Some(public_b58) => Ok(VerifiedContactCard {
                 public_b58,
@@ -90,7 +99,7 @@ pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedCon
         },
         Ok(_) => Err("This contact card's signature could not be verified.".into()),
         Err(e) => Err(format!("Invalid contact card: {e}")),
-    })
+    }
 }
 
 /// Check a pasted contact card before saving it. `Ok(None)` for a raw DarkIRC key.
