@@ -184,14 +184,24 @@ mod tests {
         );
     }
 
+    /// The password of the default keychain, which must be a throwaway one.
+    #[cfg(target_os = "macos")]
+    fn test_keychain_password() -> String {
+        let [_, password] = [
+            "NIGHTHAWK_TEST_KEYCHAIN",
+            "NIGHTHAWK_TEST_KEYCHAIN_PASSWORD",
+        ]
+        .map(|name| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set")));
+        password
+    }
+
     /// macOS lets only the app that saved an entry read it. A build with another
     /// signature is refused, and must still be able to replace the entry.
     #[cfg(target_os = "macos")]
     #[test]
+    #[ignore = "requires NIGHTHAWK_TEST_KEYCHAIN and NIGHTHAWK_TEST_KEYCHAIN_PASSWORD"]
     fn an_entry_that_refuses_to_be_read_can_be_replaced() {
-        if std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_none() {
-            return;
-        }
+        test_keychain_password();
         let _quiet =
             security_framework::os::macos::keychain::SecKeychain::disable_user_interaction()
                 .unwrap();
@@ -219,11 +229,10 @@ mod tests {
     /// entry is, also the good ones.
     #[cfg(target_os = "macos")]
     #[test]
+    #[ignore = "requires NIGHTHAWK_TEST_KEYCHAIN and NIGHTHAWK_TEST_KEYCHAIN_PASSWORD"]
     fn a_locked_keychain_is_told_from_a_refused_entry() {
         use security_framework::os::macos::keychain::SecKeychain;
-        let Ok(password) = std::env::var("NIGHTHAWK_TEST_KEYCHAIN_PASSWORD") else {
-            return;
-        };
+        let password = test_keychain_password();
         let _quiet = SecKeychain::disable_user_interaction().unwrap();
         let (service, account) = ("com.nighthawkapps.desktop.test", "locked");
         set(service, account, "good").unwrap();
