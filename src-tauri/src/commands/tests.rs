@@ -1457,6 +1457,76 @@ fn recovery_needs_the_words_of_the_wallet_that_is_here() {
     secure_store::wipe_secrets().unwrap();
 }
 
+/// The keychain refuses the key of the address book, as after an update of an
+/// unsigned Mac app. Recovery must leave an address book that works, also when
+/// only the entry is left and no file.
+#[cfg(target_os = "macos")]
+#[test]
+fn recovery_replaces_an_address_book_key_that_is_refused() {
+    use crate::address_book::{self, AddressBookEntry};
+    use crate::keychain::{self, KeychainError};
+
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_recover_book");
+    let _quiet =
+        security_framework::os::macos::keychain::SecKeychain::disable_user_interaction().unwrap();
+    let prefs = Prefs::default();
+    let root = crate::paths::wallet_data_root();
+    let (service, account) = (
+        "com.nighthawkapps.desktop.addressbook",
+        address_book::keyring_account_for_root(&root),
+    );
+    if !keychain::works(service, &account) {
+        assert!(std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_none());
+        return;
+    }
+    let entry = |label: &str| AddressBookEntry {
+        id: label.into(),
+        label: label.into(),
+        address: format!("drk1{label}"),
+        notes: String::new(),
+    };
+    let book = root.join("address_book.db");
+    let aside = root.join("address_book.db.lost-key");
+
+    for has_book in [true, false] {
+        address_book::upsert_entry(entry("old")).unwrap();
+        let old = std::fs::read(&book).unwrap();
+        if !has_book {
+            std::fs::remove_file(&book).unwrap();
+        }
+        keychain::delete(service, &account);
+        let added = std::process::Command::new("/usr/bin/security")
+            .args(["add-generic-password", "-T", "", "-w", "old"])
+            .args(["-s", service, "-a", &account])
+            .status()
+            .unwrap();
+        assert!(added.success());
+        assert!(matches!(
+            keychain::get(service, &account),
+            Err(KeychainError::Unavailable)
+        ));
+        assert_eq!(address_book::list_entries().is_err(), has_book);
+
+        let words = generate_darkfi_mnemonic();
+        assert_eq!(recover_vault_checked(&words, &prefs), Ok(()));
+        assert_eq!(aside.exists(), has_book);
+        if has_book {
+            assert_eq!(std::fs::read(&aside).unwrap(), old);
+        }
+        assert!(address_book::list_entries().unwrap().is_empty());
+        address_book::upsert_entry(entry("new")).unwrap();
+        let entries = address_book::list_entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].label, "new");
+
+        secure_store::wipe_secrets().unwrap();
+        address_book::delete_key_for_root(&root);
+        std::fs::remove_file(&book).unwrap();
+        let _ = std::fs::remove_file(&aside);
+    }
+}
+
 /// Without a database nothing can tell whether the words belong to the vault.
 #[test]
 fn words_that_nothing_can_check_do_not_replace_a_vault() {
