@@ -39,7 +39,7 @@ struct AddressBookFile {
     entries: Vec<AddressBookEntry>,
 }
 
-fn keyring_account_for_root(data_root: &Path) -> String {
+pub(crate) fn keyring_account_for_root(data_root: &Path) -> String {
     format!(
         "addr_{}",
         hex::encode(&Sha256::digest(data_root.to_string_lossy().as_bytes())[..8])
@@ -62,20 +62,26 @@ pub fn delete_key_for_root(data_root: &Path) {
 }
 
 /// Without its key the file can never be read again, and it would block every
-/// new entry. Move it to `address_book.db.lost-key`.
+/// new entry. Move it to `address_book.db.lost-key`. An entry that the keychain
+/// refuses to show is lost too, and is deleted so that a new key can be saved.
+/// In a locked keychain the entry may be fine, so nothing changes.
 pub fn set_aside_if_key_is_lost() {
     let _guard = ADDR_BOOK_LOCK.lock();
     let path = address_book_path();
     let account = keyring_account_for_root(&crate::paths::wallet_data_root());
-    if path.exists()
-        && matches!(
-            keychain::get(KEYRING_SERVICE, &account),
-            Err(KeychainError::Missing)
-        )
-    {
-        let mut aside = path.clone().into_os_string();
-        aside.push(".lost-key");
-        let _ = fs::rename(&path, aside);
+    let refused = match keychain::get(KEYRING_SERVICE, &account) {
+        Err(KeychainError::Missing) => false,
+        Err(KeychainError::Unavailable) if keychain::works(KEYRING_SERVICE, &account) => true,
+        _ => return,
+    };
+    let mut aside = path.clone().into_os_string();
+    aside.push(".lost-key");
+    let moved = match fs::rename(&path, aside) {
+        Ok(()) => true,
+        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+    };
+    if refused && moved {
+        keychain::delete(KEYRING_SERVICE, &account);
     }
 }
 
