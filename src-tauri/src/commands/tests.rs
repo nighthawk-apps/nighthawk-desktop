@@ -451,6 +451,20 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
 }
 
 #[test]
+fn contact_card_without_a_verified_signature_is_refused() {
+    let card = blackhawk::format_contact_card(vec![7u8; 32], 0, 0, None, Vec::new(), 1_710_000_123)
+        .expect("card");
+    let mut parsed = blackhawk::parse_contact_card(card.uri).expect("valid card");
+    let accepted = super::accept_parsed_card(Ok(parsed.clone())).expect("verified card");
+    assert_eq!(accepted.public_b58, card.dm_public_b58);
+
+    // The same card, only unverified.
+    parsed.signature_verified = false;
+    let err = super::accept_parsed_card(Ok(parsed)).expect_err("unverified card");
+    assert!(err.contains("could not be verified"), "{err}");
+}
+
+#[test]
 fn signed_pq_contact_rename_via_raw_key_preserves_pq_and_unsigned_link_is_refused() {
     let _guard = crate::paths::test_wallet_root_guard();
     let tmp_dir = std::env::temp_dir().join(format!("nh_cmd_pq_{}", rand::random::<u64>()));
