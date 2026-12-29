@@ -9,8 +9,7 @@ use aes_gcm::{
 };
 use anyhow::{Context, Result, anyhow};
 use parking_lot::Mutex;
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -150,12 +149,12 @@ fn derive_contacts_key(wallet_pass: &str) -> [u8; 32] {
 fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("{e}"))?;
     let mut nonce_bytes = [0u8; 12];
-    rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    rand::rng().fill_bytes(&mut nonce_bytes);
+    let nonce = Nonce::from(nonce_bytes);
     let mut out = nonce_bytes.to_vec();
     out.extend(
         cipher
-            .encrypt(nonce, plaintext)
+            .encrypt(&nonce, plaintext)
             .map_err(|e| anyhow!("encrypt dm keys: {e}"))?,
     );
     Ok(out)
@@ -167,9 +166,9 @@ fn open_seal(key: &[u8; 32], blob: &[u8]) -> Result<Vec<u8>> {
     }
     let (nonce_bytes, ct) = blob.split_at(12);
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("{e}"))?;
-    let nonce = Nonce::from_slice(nonce_bytes);
+    let nonce = Nonce::try_from(nonce_bytes).map_err(|e| anyhow!("{e}"))?;
     cipher
-        .decrypt(nonce, ct)
+        .decrypt(&nonce, ct)
         .map_err(|_| anyhow!("Failed to decrypt DM keys (wrong wallet session?)"))
 }
 
@@ -367,7 +366,7 @@ fn resolve_nhid_root(
         });
     }
     let mut root = Zeroizing::new([0u8; 32]);
-    OsRng.fill_bytes(&mut root[..]);
+    rand::rng().fill_bytes(&mut root[..]);
     Ok(ResolvedNhid {
         root,
         epoch: 0,
@@ -723,6 +722,19 @@ pub fn clear() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Files written by earlier releases must still open. The sealed bytes come
+    /// from Node's crypto module, so they do not depend on the aes-gcm crate.
+    #[test]
+    fn opens_a_blob_sealed_by_another_implementation() {
+        let key: [u8; 32] = std::array::from_fn(|i| i as u8);
+        let blob = hex::decode(concat!(
+            "000102030405060708090a0b",
+            "296bb173b18da36ce6b542a5be47453a53901e5be7442e2b78"
+        ))
+        .unwrap();
+        assert_eq!(open_seal(&key, &blob).unwrap(), b"nighthawk");
+    }
 
     #[test]
     fn contacts_encryption_roundtrip_and_no_plaintext_leak() {

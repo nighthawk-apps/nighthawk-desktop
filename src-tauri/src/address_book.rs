@@ -11,7 +11,7 @@ use aes_gcm::{
 };
 use anyhow::{Context, Result, anyhow};
 use parking_lot::Mutex;
-use rand::RngCore;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -111,7 +111,7 @@ where
         }),
         Err(KeychainError::Missing) => {
             let mut key = [0u8; 32];
-            rand::thread_rng().fill_bytes(&mut key);
+            rand::rng().fill_bytes(&mut key);
             let encoded = hex::encode(key);
             set(&encoded).map_err(|_| {
                 anyhow!("OS keychain rejected saving the address book encryption key")
@@ -181,9 +181,9 @@ fn load() -> Result<AddressBookFile> {
 
         let key = read_address_book_key()?;
         let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| anyhow!("{e}"))?;
-        let nonce = Nonce::from_slice(nonce_slice);
+        let nonce = Nonce::try_from(nonce_slice).map_err(|e| anyhow!("{e}"))?;
         let decrypted = cipher
-            .decrypt(nonce, ciphertext)
+            .decrypt(&nonce, ciphertext)
             .map_err(|e| anyhow!("failed to decrypt address book db: {e}"))?;
 
         let file: AddressBookFile =
@@ -201,11 +201,11 @@ fn save(book: &AddressBookFile) -> Result<()> {
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| anyhow!("{e}"))?;
 
     let mut nonce_bytes = [0u8; 12];
-    rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    rand::rng().fill_bytes(&mut nonce_bytes);
+    let nonce = Nonce::from(nonce_bytes);
 
     let ciphertext = cipher
-        .encrypt(nonce, plaintext.as_slice())
+        .encrypt(&nonce, plaintext.as_slice())
         .map_err(|e| anyhow!("failed to encrypt address book: {e}"))?;
 
     let mut out = Vec::with_capacity(ADDR_BOOK_MAGIC.len() + 12 + ciphertext.len());

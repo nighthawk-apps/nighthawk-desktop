@@ -18,7 +18,7 @@ use anyhow::{Context, Result, anyhow};
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use parking_lot::Mutex;
 use pbkdf2::pbkdf2_hmac;
-use rand::RngCore;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -166,7 +166,7 @@ fn ensure_keychain_master_key() -> Result<[u8; 32], KeychainError> {
         Ok(master) => Ok(master.key),
         Err(KeychainError::Missing) => {
             let mut key = [0u8; 32];
-            rand::thread_rng().fill_bytes(&mut key);
+            rand::rng().fill_bytes(&mut key);
             keychain::set(KEYRING_SERVICE, &keyring_account(), &hex::encode(key))?;
             Ok(key)
         }
@@ -235,12 +235,12 @@ fn derive_key_for_write(salt: &[u8]) -> Result<([u8; 32], bool, bool)> {
 fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("{e}"))?;
     let mut nonce_bytes = [0u8; 12];
-    rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    rand::rng().fill_bytes(&mut nonce_bytes);
+    let nonce = Nonce::from(nonce_bytes);
     let mut out = nonce_bytes.to_vec();
     out.extend(
         cipher
-            .encrypt(nonce, plaintext)
+            .encrypt(&nonce, plaintext)
             .map_err(|e| anyhow!("encrypt vault: {e}"))?,
     );
     Ok(out)
@@ -252,9 +252,9 @@ fn open_seal(key: &[u8; 32], blob: &[u8]) -> Result<Vec<u8>> {
     }
     let (nonce_bytes, ct) = blob.split_at(12);
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| anyhow!("{e}"))?;
-    let nonce = Nonce::from_slice(nonce_bytes);
+    let nonce = Nonce::try_from(nonce_bytes).map_err(|e| anyhow!("{e}"))?;
     cipher
-        .decrypt(nonce, ct)
+        .decrypt(&nonce, ct)
         .map_err(|_| anyhow!("Corrupt vault"))
 }
 
@@ -303,7 +303,7 @@ fn write_vault_files(mnemonic: &[String], wallet_pass: &str, overwrite: bool) ->
     }
     ensure_vault_dir()?;
     let mut salt = [0u8; 16];
-    rand::thread_rng().fill_bytes(&mut salt);
+    rand::rng().fill_bytes(&mut salt);
     let (key, keychain_backed, file_backed) = derive_key_for_write(&salt)?;
     let key = Zeroizing::new(key);
     let payload = VaultPayload {
@@ -499,11 +499,11 @@ fn legacy_delete_all() {
 /// Deterministic 32-byte wallet pass, Base64 — aligned across Android, iOS, and Desktop.
 /// Derived as HMAC-SHA256("nighthawk-drk-wallet-pass-v1", normalized_phrase).
 pub fn wallet_pass_for_mnemonic(mnemonic: &[String]) -> String {
-    use hmac::digest::Mac;
+    use hmac::{KeyInit, Mac};
     type HmacSha256 = hmac::Hmac<sha2::Sha256>;
 
     let phrase = mnemonic.join(" ").trim().to_lowercase();
-    let mut mac = <HmacSha256 as Mac>::new_from_slice(b"nighthawk-drk-wallet-pass-v1")
+    let mut mac = <HmacSha256 as KeyInit>::new_from_slice(b"nighthawk-drk-wallet-pass-v1")
         .expect("HMAC can take key of any size");
     mac.update(phrase.as_bytes());
     let result = mac.finalize().into_bytes();
@@ -635,6 +635,39 @@ pub fn wipe_secrets() -> Result<()> {
 mod tests {
     use super::*;
     use std::fs;
+
+    /// Files written by earlier releases must still open. The sealed bytes come
+    /// from Node's crypto module, so they do not depend on the aes-gcm crate.
+    #[test]
+    fn opens_a_blob_sealed_by_another_implementation() {
+        let key: [u8; 32] = std::array::from_fn(|i| i as u8);
+        let blob = hex::decode(concat!(
+            "000102030405060708090a0b",
+            "296bb173b18da36ce6b542a5be47453a53901e5be7442e2b78"
+        ))
+        .unwrap();
+        assert_eq!(open_seal(&key, &blob).unwrap(), b"nighthawk");
+    }
+
+    /// The keys of existing vaults and wallets. Expected values from Python's
+    /// hashlib and hmac.
+    #[test]
+    fn derived_keys_match_another_implementation() {
+        let salt: [u8; 16] = std::array::from_fn(|i| i as u8);
+        assert_eq!(
+            hex::encode(derive_key_pbkdf2(&salt)),
+            "0b2bbbf4b507aec17ada3234b3e9fc2be4e335ce4346e982f8ef90042ff7cd0f"
+        );
+        assert_eq!(
+            hex::encode(mix_master(&[9u8; 32], &salt)),
+            "58d3e79dd8020bd6f68807748c559af49a922e1aeb10b79fc6b0a68b49c2fe79"
+        );
+        let words = ["Abandon", "ability", "able"].map(String::from);
+        assert_eq!(
+            wallet_pass_for_mnemonic(&words),
+            "Q5SDlrwrXnl+BHBjiQprEBYFZU8iHEsIwW9nzrHlLjU="
+        );
+    }
 
     #[test]
     fn key_fingerprint_is_not_the_raw_key() {

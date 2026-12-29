@@ -18,19 +18,19 @@ tauri-plugin-opener = "2.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
-dirs = "6"
+dirs = "7"
 # Linux: the Secret Service keeps the keys. `linux-native` is the kernel keyring,
 # only to pick up keys that 3.3.4 and older left there.
 keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native", "sync-secret-service", "crypto-rust"] }
-aes-gcm = "0.10"
-rand = "0.8"
-base64 = "0.22"
-sha2 = "0.10"
-pbkdf2 = "0.12"
-hmac = "0.12"
+aes-gcm = "0.11"
+rand = "0.10"
+base64 = "0.23"
+sha2 = "0.11"
+pbkdf2 = "0.13"
+hmac = "0.13"
 hex = "0.4"
 bs58 = "0.5"
-parking_lot = "0.12"
+parking_lot = "0.13"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # Cap at 1.8.3: nym-crypto (via nym-smolmix) requires blake3 < 1.8.4.
@@ -70,3 +70,7 @@ nym-sdk = { path = "../../blackhawk/vendor/nym-sdk" }
 
 [lints.rust]
 warnings = "deny"
+
+[package.metadata.cargo-machete]
+# Only caps the version, see above.
+ignored = ["blake3"]

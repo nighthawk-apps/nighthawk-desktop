@@ -4,7 +4,7 @@ use crate::paths::{app_root, apply_wallet_profile, wallets_registry_path};
 use crate::prefs::{load_prefs, load_prefs_checked, save_prefs};
 use anyhow::{Context, Result, anyhow};
 use parking_lot::Mutex;
-use rand::RngCore;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -114,7 +114,7 @@ pub fn create_profile(label: String) -> Result<WalletProfile> {
     let _guard = WALLETS_LOCK.lock();
     let mut reg = load_raw()?;
     let mut suffix = [0u8; 4];
-    rand::thread_rng().fill_bytes(&mut suffix);
+    rand::rng().fill_bytes(&mut suffix);
     let id = format!("w{}_{}", now_secs(), hex::encode(suffix));
     let profile = WalletProfile {
         id: id.clone(),
