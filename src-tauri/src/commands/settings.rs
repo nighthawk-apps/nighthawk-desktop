@@ -25,7 +25,7 @@ pub(super) fn validate_socks_port(port: u32, label: &str) -> Result<(), String> 
     }
 }
 
-pub(super) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
+pub(crate) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
     // The wallet closes to change its server, so an address that cannot open it
     // again must be refused here, before anything is saved.
     if prefs.lightwallet_url.trim().is_empty() {
