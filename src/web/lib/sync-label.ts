@@ -5,15 +5,23 @@ export function isLightSyncLive(snap: LightSyncState): boolean {
   return ["Synced", "Syncing", "Scanning"].includes(snap.status);
 }
 
+export function isOmrHalted(snap: LightSyncState): boolean {
+  return snap.status === "Error" && snap.fallbackReason !== "" && snap.fallbackReason !== "None";
+}
+
+export function isOmrOverflow(snap: LightSyncState): boolean {
+  return snap.fallbackReason === "OmrWindowOverflow";
+}
+
 export function formatLightSyncMethod(snap: LightSyncState): string {
+  if (isOmrHalted(snap)) return t("wallet.omr_paused");
   const m = snap.syncMethod || snap.syncType || "Unknown";
   const base = /unifomr|omr/i.test(m)
-    ? "UnifOMR"
+    ? "UnifOMR v4"
     : /trial/i.test(m)
       ? t("sync.method_trial")
       : m;
   if (snap.status === "Connecting") return `${base} · ${t("sync.connecting")}`;
-  if (snap.status === "Degraded") return `${base} · ${t("sync.fallback")}`;
   if (!isLightSyncLive(snap)) return `${base} · ${t("sync.not_connected")}`;
   return base;
 }

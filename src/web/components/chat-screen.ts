@@ -1,7 +1,14 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { askConfirm } from "../lib/confirm";
-import { api, formatInvokeError, type ChatMessage, type DmKeypair } from "../lib/api";
+import {
+  api,
+  formatInvokeError,
+  type ChatMessage,
+  type DmKeypair,
+  type LightSyncState,
+  type PaymentNotice,
+} from "../lib/api";
 import "./flow-sync-wave";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { ChatOutbox } from "../lib/chat-outbox";
@@ -11,6 +18,7 @@ import { playNighthawkSound } from "../lib/sounds";
 import {
   bumpDmUnread,
   clearDmUnread,
+  contactSupportsWalletFrames,
   isSignedContactCard,
   parseNighthawkContactInput,
   type DmContact,
@@ -37,7 +45,11 @@ import {
   canEmitChatReceipt,
   CHAT_RECEIPT_EVENT,
   findInvoice,
+  formatNoticeAmount,
+  isClueKeyFrame,
   isOnlyPayment,
+  isPaymentNoticeFrame,
+  isReservedWalletFrame,
   isClearnetHttp,
   parseReceipt,
   stageChatPayContext,
@@ -85,8 +97,26 @@ export class ChatScreen extends LitElement {
   @state() private requestMemo = "";
   @state() private requestError = "";
   @state() private localeTick = 0;
+  @state() private paymentNotices: Record<
+    string,
+    { state: "ok"; notice: PaymentNotice } | { state: "error" }
+  > = {};
+  private noticePending = new Set<string>();
+  private lastNoticeRefreshHeight = -1;
+  private lastNoticeRefreshStatus = "";
+  private unlistenReorg?: UnlistenFn;
   private onLocale = () => {
     this.localeTick++;
+  };
+  private onSyncUpdated = (e: Event) => {
+    const snap = (e as CustomEvent<LightSyncState>).detail;
+    if (!snap) return;
+    const heightMoved = snap.scannedHeight !== this.lastNoticeRefreshHeight;
+    const becameSynced = snap.status === "Synced" && this.lastNoticeRefreshStatus !== "Synced";
+    if (!heightMoved && !becameSynced) return;
+    this.lastNoticeRefreshHeight = snap.scannedHeight;
+    this.lastNoticeRefreshStatus = snap.status;
+    this.refreshPendingPaymentNotices();
   };
   /** Per-channel history (oldest → newest), like mobile channelMessages. */
   private channelMessages: Record<string, ChatMessage[]> = {};
@@ -199,19 +229,31 @@ export class ChatScreen extends LitElement {
   }
 
   /** Send now, or keep the wire text until DarkIRC is connected. */
-  private async deliverChat(channel: string, wire: string) {
+  private async deliverChat(channel: string, wire: string): Promise<boolean> {
     if (!this.chatReady()) {
       this.outbox.push(channel, wire);
       this.error = t("chat.queued_until_connected");
-      return;
+      return false;
     }
     await api.chatSend(channel, wire);
+    return true;
   }
 
   private async flushOutbox() {
     if (this.outbox.size === 0) return;
     const failed = await this.outbox.flush(
-      (item) => api.chatSend(item.channel, item.wire),
+      async (item) => {
+        await api.chatSend(item.channel, item.wire);
+        if (item.wire.trim().startsWith("drk:")) {
+          const contact = this.dmContacts.find((c) => sameChannel(c.label.trim(), item.channel));
+          if (contact && contactSupportsWalletFrames(contact)) {
+            const addr = (await api.walletAddress().catch(() => "")).trim();
+            if (addr) {
+              await api.shareClueKey(contact.label, addr).catch(() => {});
+            }
+          }
+        }
+      },
       () => this.chatReady(),
     );
     for (const { item, error } of failed) {
@@ -521,6 +563,29 @@ export class ChatScreen extends LitElement {
       color: var(--color-text-muted);
       word-break: break-all;
     }
+    .m .pay-card.muted {
+      border-color: var(--color-steel-border-muted);
+      border-image: var(--frame);
+      color: var(--color-text-muted);
+    }
+    .m .pay-card .notice-status {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+    }
+    .m .pay-card .notice-status.verified {
+      color: var(--color-status-ok);
+      font-weight: 600;
+    }
+    .m .pay-card .notice-status.warn {
+      color: var(--color-warning);
+    }
+    .m .pay-card details.pay-details {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+    }
+    .m .pay-card details.pay-details summary {
+      cursor: pointer;
+    }
     .m .pay-card button {
       align-self: flex-start;
       padding: 6px 14px;
@@ -787,6 +852,10 @@ export class ChatScreen extends LitElement {
     }
     await this.restorePrivateMessages();
     window.addEventListener(CHAT_RECEIPT_EVENT, this.onChatReceipt);
+    window.addEventListener("nighthawk-sync-updated", this.onSyncUpdated);
+    this.unlistenReorg = await api.onReorg(() => {
+      this.refreshAllPaymentNotices();
+    });
     this.unlisten = await api.onChatMessage(async (m) => {
       await this.ingestMessage(m);
     });
@@ -807,15 +876,85 @@ export class ChatScreen extends LitElement {
   private async restorePrivateMessages() {
     try {
       for (const m of await api.dmHistory()) {
+        if (isClueKeyFrame(m.message)) continue;
         const key = chanKey(m.channel);
-        const seenKey = `${key}\0${m.eventId}`;
+        const seenKey = m.eventId.startsWith(ACKED_EVENT_PREFIX)
+          ? `${key.toLowerCase()}\0${m.eventId}`
+          : `${key}\0${m.eventId}`;
         if (this.seenEventIds.has(seenKey)) continue;
         this.seenEventIds.add(seenKey);
         this.channelMessages[key] = [...(this.channelMessages[key] ?? []), m];
         if (!this.channelsList.some((c) => sameChannel(c, key))) {
           this.channelsList = [...this.channelsList, key];
         }
+        if (isPaymentNoticeFrame(m.message)) {
+          void this.resolvePaymentNotice(m.message);
+        }
       }
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
+  }
+
+  private async resolvePaymentNotice(message: string) {
+    if (this.noticePending.has(message)) return;
+    this.noticePending.add(message);
+    try {
+      const notice = await api.paymentNotice(message);
+      this.paymentNotices = {
+        ...this.paymentNotices,
+        [message]: { state: "ok", notice },
+      };
+    } catch {
+      this.paymentNotices = {
+        ...this.paymentNotices,
+        [message]: { state: "error" },
+      };
+    } finally {
+      this.noticePending.delete(message);
+    }
+  }
+
+  private refreshPendingPaymentNotices() {
+    const targets = new Set<string>();
+    for (const [msg, entry] of Object.entries(this.paymentNotices)) {
+      if (
+        entry.state === "error" ||
+        entry.notice.status === "Sent" ||
+        entry.notice.status === "Pending" ||
+        entry.notice.status === "MaybeMissed"
+      ) {
+        targets.add(msg);
+      }
+    }
+    for (const m of this.messages) {
+      if (isPaymentNoticeFrame(m.message) && !(m.message in this.paymentNotices)) {
+        targets.add(m.message);
+      }
+    }
+    for (const msg of targets) {
+      void this.resolvePaymentNotice(msg);
+    }
+  }
+
+  private refreshAllPaymentNotices() {
+    const targets = new Set<string>(Object.keys(this.paymentNotices));
+    for (const m of this.messages) {
+      if (isPaymentNoticeFrame(m.message)) {
+        targets.add(m.message);
+      }
+    }
+    for (const msg of targets) {
+      void this.resolvePaymentNotice(msg);
+    }
+  }
+
+  private async recoverMaybeMissedNotice() {
+    this.error = "";
+    try {
+      await api.setUnifomrV4Enabled(false);
+      await api.walletRescan();
+      this.showToast(t("wallet.omr_overflow_action"));
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
     }
@@ -850,14 +989,20 @@ export class ChatScreen extends LitElement {
   }
 
   private async ingestMessage(m: ChatMessage) {
+    if (isClueKeyFrame(m.message)) return;
     const key = chanKey(m.channel);
-    const seenKey = `${key}\0${m.eventId}`;
+    const seenKey = m.eventId.startsWith(ACKED_EVENT_PREFIX)
+      ? `${key.toLowerCase()}\0${m.eventId}`
+      : `${key}\0${m.eventId}`;
     if (this.seenEventIds.has(seenKey)) return;
     this.seenEventIds.add(seenKey);
     this.ingestedEvents += 1;
     if (this.seenEventIds.size > ChatScreen.MAX_SEEN_EVENT_IDS) {
       const oldest = this.seenEventIds.values().next().value;
       if (oldest !== undefined) this.seenEventIds.delete(oldest);
+    }
+    if (isPaymentNoticeFrame(m.message)) {
+      void this.resolvePaymentNotice(m.message);
     }
 
     // The daemon already saltbox-decrypts nick DMs before this event.
@@ -979,10 +1124,13 @@ export class ChatScreen extends LitElement {
     super.disconnectedCallback();
     window.removeEventListener("nh-locale-changed", this.onLocale);
     window.removeEventListener(CHAT_RECEIPT_EVENT, this.onChatReceipt);
+    window.removeEventListener("nighthawk-sync-updated", this.onSyncUpdated);
     this.unlisten?.();
     this.unlistenCall?.();
     this.unlistenDelivered?.();
     this.unlistenDeliveryFailed?.();
+    this.unlistenReorg?.();
+    this.unlistenReorg = undefined;
     this.stopStatusPoll();
     if (this.reconnectTimer) window.clearTimeout(this.reconnectTimer);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
@@ -1070,12 +1218,16 @@ export class ChatScreen extends LitElement {
 
   private payInvoice(raw: string) {
     const dmMode = !this.channel.trim().startsWith("#") && this.dmMode;
+    const contact = dmMode
+      ? this.dmContacts.find((c) => sameChannel(c.label.trim(), this.channel))
+      : undefined;
     stageChatPayContext({
       raw,
       channel: this.channel,
       dmMode,
       peerPublic: dmMode && this.peerPublic.trim() ? this.peerPublic.trim() : undefined,
       receiptId: `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      supportsWalletFrames: contactSupportsWalletFrames(contact),
     });
     this.dispatchEvent(
       new CustomEvent("open-transfer", {
@@ -1141,9 +1293,21 @@ export class ChatScreen extends LitElement {
             : t("chat.wallet_address_not_ready");
         return;
       }
+      const targetChannel = this.channel;
+      const targetDmMode = this.dmMode;
       this.draft = prepared.uri;
       this.showRequestModal = false;
-      await this.send();
+      const sent = await this.send();
+      if (sent && threadIsEncrypted(targetDmMode, targetChannel)) {
+        const contact = this.dmContacts.find((c) => sameChannel(c.label.trim(), targetChannel));
+        if (contactSupportsWalletFrames(contact)) {
+          try {
+            await api.shareClueKey(contact!.label, address);
+          } catch {
+            /* non-fatal companion call */
+          }
+        }
+      }
     } catch (e: unknown) {
       this.requestError = formatInvokeError(e);
     }
@@ -1451,11 +1615,17 @@ export class ChatScreen extends LitElement {
     }
   }
 
-  private async send() {
-    if (!this.draft.trim()) return;
+  private async send(): Promise<boolean> {
+    if (!this.draft.trim()) return false;
     const text = this.draft.trim();
     this.draft = "";
     this.error = "";
+
+    if (isReservedWalletFrame(text)) {
+      this.draft = text;
+      this.error = "Reserved wallet frame prefix cannot be sent manually";
+      return false;
+    }
 
     if (text.startsWith("/")) {
       const parts = text.split(/\s+/);
@@ -1468,7 +1638,7 @@ export class ChatScreen extends LitElement {
             this.pushSystem(
               "Usage: /nick <name> (1–24 alphanumeric/underscore characters)",
             );
-            return;
+            return false;
           }
           try {
             await api.setChatNick(arg);
@@ -1480,12 +1650,12 @@ export class ChatScreen extends LitElement {
             this.error = msg;
             this.pushSystem(msg);
           }
-          return;
+          return false;
         }
         case "/join": {
           if (!arg) {
             this.pushSystem("Usage: /join <#channel>");
-            return;
+            return false;
           }
           const normalized = arg.startsWith("#") ? arg : `#${arg}`;
           const targetChan = chanKey(normalized);
@@ -1495,7 +1665,7 @@ export class ChatScreen extends LitElement {
           }
           this.switchChannel(targetChan);
           this.pushSystem(`Joined channel: ${targetChan}`, targetChan);
-          return;
+          return false;
         }
         case "/part":
         case "/leave": {
@@ -1511,49 +1681,56 @@ export class ChatScreen extends LitElement {
           }
           this.loadChannel(this.channelsList[0]);
           this.pushSystem(`Left channel: ${leaving}`);
-          return;
+          return false;
         }
         case "/clear": {
           await this.forgetThread(this.channel);
           this.messages = [];
-          return;
+          return false;
         }
         case "/me": {
           if (!arg) {
             this.pushSystem("Usage: /me <action>");
-            return;
+            return false;
           }
           try {
             const nick = this.nick || (await api.getChatNick());
             const actionText = `* ${nick} ${arg}`;
             this.pushOptimistic(nick, actionText);
             await this.deliverChat(this.channel, actionText);
+            return true;
           } catch (e: unknown) {
             this.error = formatInvokeError(e);
+            return false;
           }
-          return;
         }
         case "/msg": {
           const labels = this.dmContacts.map((c) => c.label.trim());
           const { target: name, text: msgContent } = splitMessageTarget(arg, labels);
           if (!msgContent) {
             this.pushSystem("Usage: /msg <target> <message>");
-            return;
+            return false;
+          }
+          if (isReservedWalletFrame(msgContent)) {
+            this.draft = text;
+            this.error = "Reserved wallet frame prefix cannot be sent manually";
+            return false;
           }
           const target =
             labels.find((l) => l.toLowerCase() === name.toLowerCase()) ?? name;
           if (!target.startsWith("#") && !labels.includes(target)) {
             this.draft = text;
             this.error = t("chat.dm_select_contact_first");
-            return;
+            return false;
           }
           try {
             await this.deliverChat(target, msgContent);
             this.pushSystem(`→ ${target}: ${msgContent}`);
+            return true;
           } catch (e: unknown) {
             this.error = formatInvokeError(e);
+            return false;
           }
-          return;
         }
         case "/whoami": {
           try {
@@ -1562,14 +1739,14 @@ export class ChatScreen extends LitElement {
           } catch (e: unknown) {
             this.error = formatInvokeError(e);
           }
-          return;
+          return false;
         }
         case "/channels":
         case "/list": {
           this.pushSystem(
             `Channels: ${this.channelsList.join(", ")}\nActive: ${this.channel}`,
           );
-          return;
+          return false;
         }
         case "/help": {
           this.pushSystem(`Available DarkIRC commands:
@@ -1582,13 +1759,13 @@ export class ChatScreen extends LitElement {
   /me <action> — Send action message (* nick action)
   /msg <target> <text> — Send message to nick or #channel
   /help — Show this help message`);
-          return;
+          return false;
         }
         default: {
           this.pushSystem(
             `Unknown command '${cmd}'. Type /help for DarkIRC commands.`,
           );
-          return;
+          return false;
         }
       }
     }
@@ -1597,20 +1774,20 @@ export class ChatScreen extends LitElement {
       if (this.dmMode && this.channel.trim().startsWith("#")) {
         this.draft = text;
         this.error = t("chat.dm_select_contact_first");
-        return;
+        return false;
       }
       if (threadIsEncrypted(this.dmMode, this.channel)) {
         if (!this.dmKeys || !this.peerPublic.trim()) {
           this.draft = text;
           this.error = t("chat.dm_generate_keys_first");
-          return;
+          return false;
         }
       }
       const nick = this.nick || (await api.getChatNick()) || "me";
       const channel = this.channel;
       const shown = this.pushOptimistic(nick, text);
       try {
-        await this.deliverChat(channel, text);
+        return await this.deliverChat(channel, text);
       } catch (e: unknown) {
         // It did not go out: take the bubble back and keep the text for another try.
         this.removeMessage(channel, shown);
@@ -1619,6 +1796,7 @@ export class ChatScreen extends LitElement {
       }
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
+      return false;
     }
   }
 
@@ -1686,6 +1864,31 @@ export class ChatScreen extends LitElement {
     return `${hour}:${minute}`;
   }
 
+  private async shareClueKeyWithContact(c: DmContact) {
+    if (!contactSupportsWalletFrames(c)) return;
+    const ok = await askConfirm({
+      message: t("chat.share_clue_key_note"),
+      action: t("chat.share_clue_key"),
+    });
+    if (!ok) return;
+    this.error = "";
+    try {
+      const address = (await api.walletAddress()).trim();
+      if (!address) {
+        this.error = t("chat.wallet_address_not_ready");
+        return;
+      }
+      const queued = await api.shareClueKey(c.label, address);
+      this.showToast(
+        queued
+          ? t("chat.share_clue_key_queued")
+          : t("chat.share_clue_key_already_shared"),
+      );
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
+  }
+
   private contactRow(c: DmContact) {
     const selected = c.publicB58 === this.peerPublic;
     return html`<div class="contact ${selected ? "selected" : ""}">
@@ -1693,9 +1896,82 @@ export class ChatScreen extends LitElement {
         ${c.label}
         ${c.unread > 0 ? html`<span class="badge">${c.unread}</span>` : null}
       </button>
+      ${selected && contactSupportsWalletFrames(c)
+        ? html`<button type="button" @click=${() => this.shareClueKeyWithContact(c)}>
+            ${t("chat.share_clue_key")}
+          </button>`
+        : null}
       ${selected
         ? html`<button @click=${() => this.deleteContact(c.id)}>${t("common.remove")}</button>`
         : null}
+    </div>`;
+  }
+
+  private renderPaymentNoticeCard(message: string) {
+    const entry = this.paymentNotices[message];
+    if (!entry) {
+      if (!this.noticePending.has(message)) {
+        void this.resolvePaymentNotice(message);
+      }
+      return html`<div class="pay-card muted">
+        <div class="status">${t("common.loading")}</div>
+      </div>`;
+    }
+    if (entry.state === "error") {
+      return html`<div class="pay-card muted">
+        <div class="pay-title">${t("chat.payment_notice_unreadable")}</div>
+      </div>`;
+    }
+    const n = entry.notice;
+    const title = n.isOutgoing
+      ? t("chat.payment_notice_outgoing")
+      : t("chat.payment_notice_incoming");
+    const amount = formatNoticeAmount(n.valueAtomic, n.tokenId, n.tokenLabel);
+    let statusText: string;
+    let statusClass = "notice-status";
+    switch (n.status) {
+      case "Sent":
+        statusText = t("chat.payment_notice_sent");
+        break;
+      case "Pending":
+        statusText = t("chat.payment_notice_pending");
+        break;
+      case "MaybeMissed":
+        statusText = t("chat.payment_notice_maybe_missed");
+        statusClass = "notice-status warn";
+        break;
+      case "Verified":
+        statusText = t("chat.payment_notice_verified", {
+          height: n.verifiedHeight ?? 0,
+        });
+        statusClass = "notice-status verified";
+        break;
+      case "Expired":
+        statusText = t("chat.payment_notice_expired");
+        break;
+    }
+    return html`<div class="pay-card">
+      <div class="pay-title">${title} · ${amount}</div>
+      <div class=${statusClass}>${statusText}</div>
+      ${n.status === "MaybeMissed"
+        ? html`<button
+            type="button"
+            class="primary"
+            @click=${(e: Event) => {
+              e.stopPropagation();
+              void this.recoverMaybeMissedNotice();
+            }}
+          >
+            ${t("wallet.omr_overflow_action")}
+          </button>`
+        : null}
+      <details
+        class="pay-details"
+        @click=${(e: Event) => e.stopPropagation()}
+      >
+        <summary>${t("chat.payment_notice_claimed_tx")}</summary>
+        <div class="pay-tx">${n.claimedTxHash}</div>
+      </details>
     </div>`;
   }
 
@@ -1853,10 +2129,13 @@ export class ChatScreen extends LitElement {
                   : ""}"
                 title=${t("chat.copy_hint")}
                 @contextmenu=${(e: MouseEvent) => {
+                  if (isPaymentNoticeFrame(m.message)) return;
                   e.preventDefault();
                   this.copyMessage(m.message);
                 }}
-                @touchstart=${() => this.handleTouchStart(m.message)}
+                @touchstart=${() => {
+                  if (!isPaymentNoticeFrame(m.message)) this.handleTouchStart(m.message);
+                }}
                 @touchend=${() => this.handleTouchEnd()}
                 @touchcancel=${() => this.handleTouchEnd()}
               >
@@ -1896,11 +2175,15 @@ export class ChatScreen extends LitElement {
                         </button>`}
                   </div>`;
                 })()}
+                ${isPaymentNoticeFrame(m.message)
+                  ? this.renderPaymentNoticeCard(m.message)
+                  : null}
                 ${(() => {
                   const receipt = parseReceipt(m.message);
                   if (!receipt) return null;
                   return html`<div class="pay-card">
                     <div class="pay-title">${t(`chat.payment_${receipt.phase}`)} · ${receipt.amount} DRK</div>
+                    <div class="status">${t("chat.receipt_unverified_badge")}</div>
                     ${receipt.txId ? html`<div class="pay-tx">${receipt.txId}</div>` : null}
                   </div>`;
                 })()}

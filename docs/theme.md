@@ -1,6 +1,6 @@
 # Themes
 
-`src/web/styles/theme.css` defines every colour, font and size as a CSS variable. Components use the variables and no fixed colours. The dark base values match the Android app's `StealthTokens` in `ui-design-lib/…/theme/internal/Color.kt`.
+`src/web/styles/theme.css` defines every colour, font and size as a CSS variable. Components use the variables and no fixed colours. The dark base values come from the Android app's dark theme (`ui-design-lib/…/theme/internal/Color.kt`). Of the `StealthTokens` colours, `accent` (`#72B1C4` here, `#5E9BAF` on Android) and `textMuted` (`#9DA6B1` here, `#8F98A3` on Android) differ. Outside `StealthTokens`, desktop also uses its own `dangerous` (`#EC8C9D`, Android `Dark.dangerous` `#CF6679`), `flowNetwork` (`#72B1C4`, Android `#5E9BAF`) and `flowDecrypt` (`#C6A3BF`, Android `#B48EAD`).
 
 | Theme | `data-theme` on `<html>` |
 |---|---|

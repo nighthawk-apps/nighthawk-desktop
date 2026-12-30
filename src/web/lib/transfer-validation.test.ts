@@ -21,6 +21,8 @@ function syncedSnap(overrides: Partial<LightSyncState> = {}): LightSyncState {
     syncMethod: "TrialDecrypt",
     fallbackReason: "None",
     fallbackUserMessage: "",
+    omrOverflowHeight: null,
+    clueKeyStatus: "Unknown",
     protoVersionMismatch: false,
     ...overrides,
   };
@@ -110,13 +112,13 @@ if (!exactBalanceOk.memo || utf8ByteLength(exactBalanceOk.memo) > MAX_PAYMENT_ME
   throw new Error(`memo was not truncated to <= 255 bytes: ${exactBalanceOk.memo?.length}`);
 }
 
-// 4. Custom token balance & DRK fee enforcement + Degraded caught-up state allowed
+// 4. Custom token balance & DRK fee enforcement + Degraded/Error blocked
 const tokens: TokenBalance[] = [
   { tokenId: "tok_gold", displayLabel: "GOLD", balanceAtomic: "200000000" },
 ];
 
 const customOk = validateSendSubmission({
-  sync: syncedSnap({ status: "Degraded" }),
+  sync: syncedSnap({ status: "Synced" }),
   recipient: ADDR,
   amount: "1.5",
   tokenId: "tok_gold",
@@ -124,7 +126,20 @@ const customOk = validateSendSubmission({
   drkBalanceAtomic: "5420000",
 });
 if (!customOk.ok || customOk.amountAtomic !== 150_000_000n) {
-  throw new Error(`expected custom token send to pass on Degraded caught-up tip: ${JSON.stringify(customOk)}`);
+  throw new Error(`expected custom token send to pass on Synced tip: ${JSON.stringify(customOk)}`);
+}
+for (const blockedStatus of ["Degraded", "Error"]) {
+  const blocked = validateSendSubmission({
+    sync: syncedSnap({ status: blockedStatus }),
+    recipient: ADDR,
+    amount: "1.5",
+    tokenId: "tok_gold",
+    tokens,
+    drkBalanceAtomic: "5420000",
+  });
+  if (blocked.ok || blocked.code !== "not_spend_ready") {
+    throw new Error(`expected ${blockedStatus} to return not_spend_ready: ${JSON.stringify(blocked)}`);
+  }
 }
 
 const customLowDrkFee = validateSendSubmission({

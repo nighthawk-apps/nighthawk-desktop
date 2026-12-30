@@ -7,6 +7,7 @@ import {
   api,
   formatInvokeError,
   hasNewBlock,
+  isNoticeTxHash,
   spendReady,
   type LightSyncState,
   type MintAuthority,
@@ -20,6 +21,8 @@ import {
   formatLightSyncBanner,
   formatLightSyncMethod,
   isLightSyncLive,
+  isOmrHalted,
+  isOmrOverflow,
 } from "../lib/sync-label";
 import { formatTxTime } from "../lib/tx-time";
 import { getLocale, t } from "../i18n";
@@ -43,6 +46,7 @@ export class WalletScreen extends LitElement {
   @state() private tokenMessage = "";
   @state() private reorgMsg = "";
   @state() private refreshing = false;
+  @state() private switchingToTrial = false;
   @state() private tokenBusy = false;
   @state() private showGenerateToken = false;
   @state() private newTokenAlias = "";
@@ -217,6 +221,29 @@ export class WalletScreen extends LitElement {
       font-size: var(--font-size-sm);
       margin-bottom: 12px;
     }
+    .omr-halt-card {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: var(--border-radius-md);
+      background: var(--color-dangerous-banner-bg);
+      color: var(--color-dangerous-banner-fg);
+      border: var(--frame-border);
+      border-image: var(--frame-danger);
+      font-size: var(--font-size-sm);
+    }
+    .omr-halt-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .info-notice {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--border-radius-md);
+      background: var(--color-callout-fill);
+      color: var(--color-callout-on);
+      border: 1px solid var(--color-status-info);
+      font-size: var(--font-size-xs);
+    }
     .token {
       display: flex;
       justify-content: space-between;
@@ -390,6 +417,7 @@ export class WalletScreen extends LitElement {
       }
       const extras: Record<string, { memo?: string; recipient?: string }> = {};
       for (const t of this.txs.slice(0, 20)) {
+        if (isNoticeTxHash(t.txHash)) continue;
         const [memo, recipient] = await Promise.all([
           api.transactionPaymentMemo(t.txHash).catch(() => null),
           api.transactionRecipient(t.txHash).catch(() => null),
@@ -436,6 +464,20 @@ export class WalletScreen extends LitElement {
       await navigator.clipboard.writeText(this.address);
     } catch (e: unknown) {
       this.error = formatInvokeError(e);
+    }
+  }
+
+  private async switchToTrialDecryption() {
+    if (this.switchingToTrial) return;
+    this.error = "";
+    this.switchingToTrial = true;
+    try {
+      await api.setUnifomrV4Enabled(false);
+      await this.reload();
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    } finally {
+      this.switchingToTrial = false;
     }
   }
 
@@ -575,11 +617,50 @@ export class WalletScreen extends LitElement {
                     · ${snap.omrAvailable ? t("wallet.omr_available") : t("wallet.omr_unavailable")}
                     ${isLightSyncLive(snap) && !spendReady(snap) ? ` · ${t("send.wait_error")}` : ""}
                   </div>
-                  ${snap.fallbackUserMessage
-                    ? html`<div class="warn" style="margin-top:8px;margin-bottom:0">
-                        ${snap.fallbackUserMessage}
+                  ${isOmrOverflow(snap)
+                    ? (() => {
+                        const overflowHeight = snap.omrOverflowHeight ?? snap.scannedHeight;
+                        return html`<div class="omr-halt-card" role="alert">
+                          <div class="omr-halt-title">
+                            ${t("wallet.omr_overflow_title", { height: overflowHeight })}
+                          </div>
+                          <div>
+                            ${t("wallet.omr_overflow_body", { height: overflowHeight })}
+                          </div>
+                          <button
+                            ?disabled=${this.switchingToTrial}
+                            @click=${this.switchToTrialDecryption}
+                          >
+                            ${t("wallet.omr_overflow_action")}
+                          </button>
+                        </div>`;
+                      })()
+                    : isOmrHalted(snap)
+                      ? html`<div class="warn" style="margin-top:8px;margin-bottom:0" role="alert">
+                          ${snap.fallbackUserMessage}
+                          <div>
+                            <button
+                              ?disabled=${this.switchingToTrial}
+                              @click=${this.switchToTrialDecryption}
+                            >
+                              ${t("wallet.omr_overflow_action")}
+                            </button>
+                          </div>
+                        </div>`
+                      : snap.fallbackUserMessage
+                        ? html`<div class="warn" style="margin-top:8px;margin-bottom:0">
+                            ${snap.fallbackUserMessage}
+                          </div>`
+                        : null}
+                  ${snap.clueKeyStatus === "DirectoryFull"
+                    ? html`<div class="info-notice" role="status">
+                        ${t("wallet.omr_directory_full")}
                       </div>`
-                    : null}
+                    : snap.clueKeyStatus === "Failed"
+                      ? html`<div class="sub" style="margin-top:8px;margin-bottom:0">
+                          ${t("wallet.omr_clue_key_failed")}
+                        </div>`
+                      : null}
                   ${snap.protoVersionMismatch
                     ? html`<div class="warn" style="margin-top:8px;margin-bottom:0;color:var(--color-status-warn)">
                         ⚠️ ${t("wallet.proto_mismatch")}
@@ -759,7 +840,7 @@ export class WalletScreen extends LitElement {
             return html`
               <div class="tx">
                 <div class="tx-head">
-                  <span>${tx.summary || `${tx.txHash.slice(0, 16)}…`}</span>
+                  <span>${tx.summary || (isNoticeTxHash(tx.txHash) ? t("chat.payment_notice_incoming") : `${tx.txHash.slice(0, 16)}…`)}</span>
                   ${this.discreet || !formatNetDrk(tx.netAtomic)
                     ? null
                     : html`<span class="tx-net">${formatNetDrk(tx.netAtomic)}</span>`}

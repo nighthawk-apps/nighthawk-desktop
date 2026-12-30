@@ -12,6 +12,21 @@ export interface DmContact {
   lastSeenAt: number;
   unread: number;
   ratchetCapable?: boolean;
+  pqPublicB64?: string | null;
+  signatureVerified?: boolean;
+  capabilities?: string[];
+}
+
+/** True strictly when a contact has a verified signed card with `"omr4"` and a PQ ratchet key. */
+export function contactSupportsWalletFrames(
+  contact: DmContact | null | undefined,
+): boolean {
+  return Boolean(
+    contact &&
+      contact.signatureVerified &&
+      contact.pqPublicB64 &&
+      contact.capabilities?.includes("omr4"),
+  );
 }
 
 export interface ParsedContactInput {

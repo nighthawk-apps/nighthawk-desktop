@@ -53,8 +53,8 @@ export interface Prefs {
   lightwalletTlsPinSha256: string | null;
   feeTier: FeeTier;
   activeWalletId: string;
-  /** UnifOMR-only sync (no trial-decrypt fallback). Default false. */
-  strictOmrOnly: boolean;
+  /** Opt-in UnifOMR v4 sync (never falls back to trial decryption). Default false. */
+  unifOmrV4: boolean;
   /** Permanently disable Direct clearnet fallback under Settings → Advanced. Default false. */
   disableDirectConnection?: boolean;
 }
@@ -77,6 +77,21 @@ export interface SyncSnapshot {
   chainTip: number;
 }
 
+export type ClueKeyStatus = "Unknown" | "Registered" | "DirectoryFull" | "Failed";
+export type PaymentNoticeStatus = "Sent" | "Pending" | "MaybeMissed" | "Verified" | "Expired";
+
+export interface PaymentNotice {
+  isOutgoing: boolean;
+  valueAtomic: string;
+  tokenId: string;
+  tokenLabel: string | null;
+  recipientAddress: string;
+  /** Sender's unverified claim. Never display as verified. */
+  claimedTxHash: string;
+  status: PaymentNoticeStatus;
+  verifiedHeight: number | null;
+}
+
 export interface LightSyncState {
   status: string;
   syncType: string;
@@ -88,7 +103,14 @@ export interface LightSyncState {
   syncMethod: string;
   fallbackReason: string;
   fallbackUserMessage: string;
+  omrOverflowHeight: number | null;
+  clueKeyStatus: string;
   protoVersionMismatch: boolean;
+}
+
+/** True for wallet history rows learned only from an `NHPAY1:` payment notice. */
+export function isNoticeTxHash(txHash: string): boolean {
+  return txHash.startsWith("notice:");
 }
 
 /** The wallet finished a block it has not shown yet: tokens, votes and
@@ -97,14 +119,11 @@ export function hasNewBlock(snap: LightSyncState, shownHeight: number): boolean 
   return snap.chainTip > 0 && snap.scannedHeight >= snap.chainTip && snap.scannedHeight !== shownHeight;
 }
 
-/** Spend proofs need the Money tree at the tip. Notes may appear before that.
- *  `Degraded` is a caught-up wallet whose OMR path is down; the height check
- *  still keeps send off while the cursor is behind the tip.
- */
+/** Spend proofs need the Money tree at the tip. Notes may appear before that. */
 export function spendReady(snap: LightSyncState | null): boolean {
   if (!snap || snap.protoVersionMismatch) return false;
   if (snap.chainTip <= 0 || snap.scannedHeight < snap.chainTip) return false;
-  return snap.status === "Synced" || snap.status === "Degraded";
+  return snap.status === "Synced";
 }
 
 export interface TxRecord {
@@ -198,6 +217,10 @@ export interface DmContactRecord {
   unread: number;
   /** ML-KEM-768 key from the contact's signed card; absent for stock DarkIRC contacts. */
   pqPublicB64?: string | null;
+  /** True only when imported from an Ed25519-verified signed contact card. */
+  signatureVerified?: boolean;
+  /** Capabilities advertised on the verified signed contact card (e.g. "omr4"). */
+  capabilities?: string[];
 }
 
 export interface AddressBookEntry {
@@ -223,6 +246,8 @@ export const api = {
   getPrefs: () => invokeCmd<Prefs>("get_prefs"),
   /** A returned text is a warning to show; the preferences are saved. */
   setPrefs: (prefs: Prefs) => invokeCmd<string | null>("set_prefs", { prefs }),
+  setUnifomrV4Enabled: (enabled: boolean) =>
+    invokeCmd<void>("set_unifomr_v4_enabled", { enabled }),
 
   walletExists: () => invokeCmd<boolean>("wallet_exists"),
   generateMnemonic: () => invokeCmd<string[]>("generate_mnemonic"),
@@ -263,6 +288,7 @@ export const api = {
   walletAddresses: () => invokeCmd<string[]>("wallet_addresses"),
   walletRefresh: () => invokeCmd<SyncSnapshot>("wallet_refresh"),
   walletLightSync: () => invokeCmd<LightSyncState>("wallet_light_sync"),
+  walletRescan: () => invokeCmd<void>("wallet_rescan"),
   walletListTxs: () => invokeCmd<TxRecord[]>("wallet_list_txs"),
   listTokenBalances: () => invokeCmd<TokenBalance[]>("list_token_balances"),
   tokenGenerate: (alias?: string) =>
@@ -352,6 +378,8 @@ export const api = {
       nick: string | null;
       pqPublicB64: string | null;
       nhid: string | null;
+      signatureVerified?: boolean;
+      capabilities?: string[];
     } | null>("dm_contact_card_verify", { raw }),
   /** Private messages kept on this computer, oldest first. */
   dmHistory: () => invokeCmd<ChatMessage[]>("dm_history"),
@@ -391,6 +419,12 @@ export const api = {
   /** Returns the delivery id of a DM to a Nighthawk contact, otherwise "". */
   chatSend: (channel: string, message: string) =>
     invokeCmd<string>("chat_send", { channel, message }),
+  shareClueKey: (contact: string, paymentAddress: string) =>
+    invokeCmd<boolean>("chat_share_clue_key", { contact, paymentAddress }),
+  sendPaymentNotice: (contact: string, txHash: string) =>
+    invokeCmd<void>("chat_send_payment_notice", { contact, txHash }),
+  paymentNotice: (message: string) =>
+    invokeCmd<PaymentNotice>("chat_payment_notice", { message }),
   getChatNick: () => invokeCmd<string>("get_chat_nick"),
   setChatNick: (nickname: string) =>
     invokeCmd<void>("set_chat_nick", { nickname }),

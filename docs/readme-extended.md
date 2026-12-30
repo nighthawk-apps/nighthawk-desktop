@@ -6,14 +6,14 @@ Privacy design, build notes, the bundled miner, data folders, Windows notes and 
 
 - **Shielded-only ZK base layer (DarkFi Halo2):** Every transfer, custom token mint/send, and DAO governance action is shielded inside Halo2 zero-knowledge proofs against the global Merkle tree. Unlike Zcash, there are no transparent `t-addr` pools, no multi-pool value splits, and no TEX-style forced deshielding; unlike Monero (pre-FCMP++), anonymity sets are not limited to finite decoy ring signatures; unlike Namada/Penumbra/Pirate Chain, full-stack privacy spans wallet, DAO governance, and encrypted P2P chat.
 - **Network privacy on by default:** Defaults to embedded **Arti (Tor)** (`use_tor = true`) with **Nym mixnet** switching, fail-closed leaf TLS pinning, private/link-local stratum host rejection (loopback allowed for local `darkfid`), and a persistent **Settings → Advanced → Disable Direct Connections** lock.
-- **Private light-client sync:** Padded trial decryption runs by default; opt-in **UnifOMR v3 (Param2, ePrint 2026/910)** uses power-of-2 padded windows, a recipient-signed clue-key directory looked up by bucket, and fixed-shape message PIR (`FetchPirMessages`): one Round-2 request of the same size whether or not anything matched.
-- **Encrypted P2P chat & vault hardening:** DarkIRC runs in-process with `ChaChaBox` DMs upgraded automatically for Nighthawk contacts via a wallet-level **Double Ratchet (`NHDR1:`)**; DM contacts register in-memory via `register_dm_contact` / `clear_dm_contacts` (no plaintext SQLite DM keys).
+- **Private light-client sync:** Padded trial decryption runs by default; opt-in **UnifOMR v4** (`unifomr-v4`, Param2 + compact packed-payload BFV PIR) is built for busy chains. It uses aligned closed windows with at least 2,560 clue outputs (downloading ~0.90 MiB per 4,096-output window vs 1.9 MB normal sync), uploads ~31.1 MiB of session keys daily (quiet chains cost more total traffic than normal sync), returns up to 20 matches per window with an observable pause and trial-decryption recovery prompt on overflow, and uses a full-snapshot clue-key directory temporarily capped at 512 entries (with chat-shared clue keys working beyond that limit). DarkFi payments themselves use Pasta elliptic curves and are **not** post-quantum.
+- **Encrypted P2P chat & vault hardening:** DarkIRC runs in-process with `ChaChaBox` DMs upgraded automatically for Nighthawk contacts via a wallet-level **Double Ratchet (`NHDR1:`)**; verified `omr4` contacts support core-managed `NHCLUE1:` clue-key sharing (only on explicit user action or payment request) and `NHPAY1:` payment notices verified locally against normal sync with zero targeted RPCs. DM contacts register in-memory via `register_dm_contact` / `clear_dm_contacts` (no plaintext SQLite DM keys).
 
 ## Product & security notes
 
 - **UI & theming:** Lit frontend (**Wallet · Chat · DEX · DAO · Mine · Settings**; wallet actions **Request · Receive · Send**). Cyberpunk, neon chalk on a blackboard, is the default theme on light or dark systems; Paper is the same colors in pencil on a warm sheet; typography uses DejaVu Sans Mono, Source Sans 3, Outfit, and IBM Plex Mono.
 - **Shared `blackhawk` core:** Uses `../../blackhawk/crates/blackhawk` (`features = ["wallet", "darkirc", "nym"]`). Sent-tx session cache is FIFO-capped at 10,000; reorg `txs_affected` reflects wallet history rows (`block_height > rewind`). Light-sync polls continuously from `main-app`; **Send** reports **Broadcasted** only after `GetTransaction` confirms mempool inclusion.
-- **Instant sync & proto lockstep:** A new wallet starts at a recent checkpoint instead of block 0, and a restored one at its birthday height. Expects lightwalletd proto `3.0.0`; major-version mismatches surface a warning banner.
+- **Instant sync & proto lockstep:** A new wallet starts at a recent checkpoint instead of block 0, and a restored one at its birthday height. Expects lightwalletd proto `4.0.0`; major-version mismatches surface a warning banner.
 - **Vault & address book:** Local AES-256-GCM vault (`vault.dat`) and encrypted `address_book.db` (fails closed without plaintext fallback; preserves case-sensitive Base58 addresses), keyed via the system keychain (macOS Keychain, Windows Credential Manager, or the Secret Service on Linux, which GNOME Keyring, KWallet and KeePassXC provide). Auto-unlock without an app PIN is intentional — treat the OS user account and keychain as the unlock boundary.
 - **Per-wallet isolation:** Separate data directories per `testnet` / `mainnet` and multi-wallet profiles; wallet, chat, and vault commands target the currently open wallet handle.
 
@@ -36,7 +36,6 @@ parent/
 | Crate | Mirror |
 |---|---|
 | `kvdb-overlay` `accd2689` | `https://gitlab.com/nighthawk24/kvdb-overlay` |
-| RandomX `0e31d5a` | `https://codeberg.org/darkrenaissance/RandomX` |
 | `rust-url` branch `v258` | `https://github.com/darkrenaissance/rust-url` |
 
 Build notes:
@@ -96,5 +95,5 @@ Desktop invokes only outbound client paths in `blackhawk` (gRPC lightwallet sync
 
 ## Known issues
 
-1. UnifOMR is **off** by default. With it on, payments from `drk`, Moonshine, or a sender on another server stay invisible until a sync with it off.
+1. UnifOMR v4 is **off** by default. It targets busy chains (~31.1 MiB daily session-key upload, so quiet chains cost more total traffic than normal sync), returns up to 20 matches per window and pauses visibly on overflow (observable by the server, as is a recovery download), and uses a clue-key directory temporarily capped at 512 entries. Payments from `drk`, senders without clues, or another server stay invisible until a sync with trial decryption. DarkFi payments are not post-quantum.
 2. git.dark.fi does not publish the Nighthawk DarkFi pin — use the `blackhawk` submodule pin (`5d4ee050f`, `nighthawk24/darkfi` `nighthawk-testnet`) and the mirrors listed above.

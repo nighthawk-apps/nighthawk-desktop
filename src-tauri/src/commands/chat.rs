@@ -68,6 +68,8 @@ pub struct VerifiedContactCard {
     pub nhid: Option<String>,
     /// Which of its DM keys the NHID signed: it counts up when the contact changes keys.
     pub dm_epoch: u64,
+    pub capabilities: Vec<String>,
+    pub signature_verified: bool,
 }
 
 /// `None` when `raw` is not a signed card. Signed cards fail closed: a missing or
@@ -85,6 +87,8 @@ pub(super) fn verify_signed_contact_card(raw: &str) -> Option<Result<VerifiedCon
                 pq_public_b64: card.pq_public_b64,
                 nhid: card.nhid,
                 dm_epoch: card.dm_epoch.unwrap_or(0),
+                capabilities: card.capabilities,
+                signature_verified: true,
             }),
             None => Err("This contact card has no chat key.".into()),
         },
@@ -167,6 +171,8 @@ pub(super) fn parse_contact_card_input(raw: &str) -> Result<VerifiedContactCard,
         pq_public_b64: None,
         nhid: None,
         dm_epoch: 0,
+        capabilities: Vec::new(),
+        signature_verified: false,
     })
 }
 
@@ -212,6 +218,8 @@ pub fn dm_contacts_upsert(
         pq_public_b64: card.pq_public_b64.as_deref(),
         nhid: card.nhid.as_deref(),
         dm_epoch: card.dm_epoch,
+        signature_verified: card.signature_verified,
+        capabilities: &card.capabilities,
     };
     let (contacts, renamed_from) = save_contact_and_thread(&wallet_pass, new)?;
     if let Some(old_label) = renamed_from {
@@ -570,6 +578,98 @@ pub fn set_chat_nick(state: State<'_, AppState>, nickname: String) -> Result<(),
     Ok(())
 }
 
+/// True for wallet-frame prefixes managed solely by `blackhawk`.
+pub(super) fn is_reserved_wallet_frame(text: &str) -> bool {
+    let trimmed = text.trim_start();
+    trimmed.starts_with("NHCLUE1:") || trimmed.starts_with("NHPAY1:")
+}
+
+/// Look up a saved contact eligible for `NHCLUE1:` / `NHPAY1:` wallet frames
+/// and return its canonical registered label.
+pub(super) fn require_omr4_contact(wallet_pass: &str, contact: &str) -> Result<String, String> {
+    let target = contact.trim();
+    if target.is_empty() || target.starts_with('#') {
+        return Err(
+            "This contact does not have a verified Nighthawk UnifOMR v4 contact card.".into(),
+        );
+    }
+    let contacts = crate::dm_store::load_contacts(wallet_pass).map_err(map_err)?;
+    contacts
+        .into_iter()
+        .find(|c| c.label.trim().eq_ignore_ascii_case(target) && c.supports_wallet_frames())
+        .map(|c| c.label)
+        .ok_or_else(|| {
+            "This contact does not have a verified Nighthawk UnifOMR v4 contact card.".into()
+        })
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaymentNoticeDto {
+    pub is_outgoing: bool,
+    /// Atomic units as decimal string to avoid IEEE-754 precision loss.
+    pub value_atomic: String,
+    pub token_id: String,
+    pub token_label: Option<String>,
+    pub recipient_address: String,
+    /// Sender's unverified claim. Never show as verified.
+    pub claimed_tx_hash: String,
+    /// `"Sent" | "Pending" | "MaybeMissed" | "Verified" | "Expired"`
+    pub status: String,
+    /// Block height when `status == "Verified"`.
+    pub verified_height: Option<u32>,
+}
+
+#[tauri::command]
+pub async fn chat_share_clue_key(
+    state: State<'_, AppState>,
+    contact: String,
+    payment_address: String,
+) -> Result<bool, String> {
+    let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
+    let canonical = require_omr4_contact(&wallet_pass, &contact)?;
+    with_wallet_blocking(&state, move |w| {
+        w.share_clue_key(canonical, payment_address)
+            .map_err(ffi_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn chat_send_payment_notice(
+    state: State<'_, AppState>,
+    contact: String,
+    tx_hash: String,
+) -> Result<(), String> {
+    let wallet_pass = secure_store::load_wallet_pass().map_err(map_err)?;
+    let canonical = require_omr4_contact(&wallet_pass, &contact)?;
+    with_wallet_blocking(&state, move |w| {
+        w.send_payment_notice(canonical, tx_hash).map_err(ffi_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn chat_payment_notice(
+    state: State<'_, AppState>,
+    message: String,
+) -> Result<PaymentNoticeDto, String> {
+    with_wallet_blocking(&state, move |w| {
+        let n = w.payment_notice(message).map_err(ffi_err)?;
+        Ok(PaymentNoticeDto {
+            is_outgoing: n.is_outgoing,
+            value_atomic: n.value_atomic.to_string(),
+            token_id: n.token_id,
+            token_label: n.token_label,
+            recipient_address: n.recipient_address,
+            claimed_tx_hash: n.claimed_tx_hash,
+            status: format!("{:?}", n.status),
+            verified_height: n.verified_height,
+        })
+    })
+    .await
+}
+
 /// Send a chat line. Returns blackhawk's delivery id for a DM to a Nighthawk
 /// contact (kept in the DM outbox until `chat://delivered`), otherwise `""`.
 #[tauri::command]
@@ -580,6 +680,9 @@ pub async fn chat_send(
 ) -> Result<String, String> {
     let nick = state.prefs.lock().chat_nick.clone();
     let body = message.trim();
+    if is_reserved_wallet_frame(body) {
+        return Err("Reserved wallet frame prefix cannot be sent manually".into());
+    }
     if body.starts_with('/') {
         let parts: Vec<&str> = body.splitn(2, ' ').collect();
         let cmd = parts[0].to_lowercase();
@@ -611,6 +714,9 @@ pub async fn chat_send(
                 if msg_parts.len() == 2 {
                     let target = msg_parts[0].trim();
                     let text = msg_parts[1].trim();
+                    if is_reserved_wallet_frame(text) {
+                        return Err("Reserved wallet frame prefix cannot be sent manually".into());
+                    }
                     let target = target.to_string();
                     let text = text.to_string();
                     return tauri::async_runtime::spawn_blocking(move || {

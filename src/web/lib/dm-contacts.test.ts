@@ -1,6 +1,7 @@
 import {
   bumpDmUnread,
   clearDmUnread,
+  contactSupportsWalletFrames,
   isSignedContactCard,
   parseNighthawkContactInput,
   upsertDmContact,
@@ -47,4 +48,55 @@ if (!isSignedContactCard(signed) || !isSignedContactCard('{"id":"nhid1x"}') || i
 const rawKey = parseNighthawkContactInput("PkRawDarkIrc111");
 if (rawKey.publicB58 !== "PkRawDarkIrc111" || rawKey.ratchetCapable || rawKey.label) {
   throw new Error(`raw DarkIRC key must pass through: ${JSON.stringify(rawKey)}`);
+}
+
+const baseContact = {
+  id: "1",
+  label: "Alice",
+  publicB58: "PkAlice",
+  lastSeenAt: 0,
+  unread: 0,
+};
+if (contactSupportsWalletFrames(null) || contactSupportsWalletFrames(baseContact)) {
+  throw new Error("unsigned contact must not support wallet frames");
+}
+if (
+  contactSupportsWalletFrames({
+    ...baseContact,
+    signatureVerified: false,
+    pqPublicB64: "pq",
+    capabilities: ["dm", "omr4"],
+  })
+) {
+  throw new Error("unverified omr4 contact must not support wallet frames");
+}
+if (
+  contactSupportsWalletFrames({
+    ...baseContact,
+    signatureVerified: true,
+    pqPublicB64: null,
+    capabilities: ["dm", "omr4"],
+  })
+) {
+  throw new Error("verified omr4 contact without PQ key must not support wallet frames");
+}
+if (
+  contactSupportsWalletFrames({
+    ...baseContact,
+    signatureVerified: true,
+    pqPublicB64: "pq",
+    capabilities: ["dm", "dr", "pq"],
+  })
+) {
+  throw new Error("verified contact without omr4 capability must not support wallet frames");
+}
+if (
+  !contactSupportsWalletFrames({
+    ...baseContact,
+    signatureVerified: true,
+    pqPublicB64: "pq",
+    capabilities: ["dm", "dr", "pq", "omr4"],
+  })
+) {
+  throw new Error("verified contact with PQ key and omr4 must support wallet frames");
 }

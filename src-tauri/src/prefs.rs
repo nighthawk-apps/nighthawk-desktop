@@ -31,17 +31,13 @@ pub struct Prefs {
     /// Active multi-wallet profile id (`default` lives at the app root).
     #[serde(default = "default_wallet_id")]
     pub active_wallet_id: String,
-    /// Experimental UnifOMR. Default false: padded trial decryption.
-    /// Not maintained until DarkFi mainnet contracts are live.
-    #[serde(default = "default_strict_omr_only")]
-    pub strict_omr_only: bool,
+    /// Opt-in UnifOMR v4 sync (never falls back to trial decryption).
+    /// Default false: padded trial decryption.
+    #[serde(default)]
+    pub unif_omr_v4: bool,
     /// Permanently disable clearnet Direct fallback in Settings -> Advanced. Default false.
     #[serde(default)]
     pub disable_direct_connection: bool,
-}
-
-fn default_strict_omr_only() -> bool {
-    false
 }
 
 fn default_fee_tier() -> String {
@@ -75,7 +71,7 @@ impl Default for Prefs {
             lightwallet_tls_pin_sha256: network.default_lwd_tls_pin().map(str::to_string),
             fee_tier: default_fee_tier(),
             active_wallet_id: default_wallet_id(),
-            strict_omr_only: default_strict_omr_only(),
+            unif_omr_v4: false,
             disable_direct_connection: false,
         }
     }
@@ -197,16 +193,23 @@ mod tests {
     }
 
     #[test]
-    fn default_strict_omr_only_is_off() {
-        assert!(!default_strict_omr_only());
-        assert!(!Prefs::default().strict_omr_only);
+    fn default_unif_omr_v4_is_off_and_ignores_legacy_strict_omr_only() {
+        assert!(!Prefs::default().unif_omr_v4);
         assert!(!Prefs::default().disable_direct_connection);
         assert!(Prefs::default().use_tor);
-        let parsed: Prefs = serde_json::from_str(
-            r#"{"network":"testnet","lightwalletUrl":"http://127.0.0.1:9067","stratumUrl":"x","useTor":true,"torSocksPort":9150,"mineThreads":1,"chatNick":"n","birthdayHeight":0}"#,
+        let serialized = serde_json::to_value(Prefs::default()).unwrap();
+        assert_eq!(serialized.get("unifOmrV4"), Some(&serde_json::json!(false)));
+        assert!(serialized.get("strictOmrOnly").is_none());
+        let parsed_legacy: Prefs = serde_json::from_str(
+            r#"{"network":"testnet","lightwalletUrl":"http://127.0.0.1:9067","stratumUrl":"x","useTor":true,"torSocksPort":9150,"mineThreads":1,"chatNick":"n","birthdayHeight":0,"strictOmrOnly":true}"#,
         )
         .unwrap();
-        assert!(!parsed.strict_omr_only);
-        assert!(!parsed.disable_direct_connection);
+        assert!(!parsed_legacy.unif_omr_v4);
+        assert!(!parsed_legacy.disable_direct_connection);
+        let parsed_v4: Prefs = serde_json::from_str(
+            r#"{"network":"testnet","lightwalletUrl":"http://127.0.0.1:9067","stratumUrl":"x","useTor":true,"torSocksPort":9150,"mineThreads":1,"chatNick":"n","birthdayHeight":0,"unifOmrV4":true}"#,
+        )
+        .unwrap();
+        assert!(parsed_v4.unif_omr_v4);
     }
 }
