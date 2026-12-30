@@ -358,15 +358,22 @@ pub(super) fn miner_socks5_proxy(prefs: &Prefs, stratum_loopback: bool) -> Optio
 
 /// Where a running `proxy` listens. Nym takes a free port when another program
 /// holds the configured one, and that program must not get the miner's traffic.
-pub(super) fn dialled_proxy(proxy: &str) -> String {
+/// When a displaced Nym proxy has stopped, [`transport_manager::loopback_proxy_port`]
+/// returns `None`; this refuses the dial instead of falling back to the
+/// configured port.
+pub(super) fn dialled_proxy(proxy: &str) -> Result<String, String> {
     match proxy
         .rsplit_once(':')
         .map(|(host, port)| (host, port.parse()))
     {
         Some((host, Ok(port))) => {
-            format!("{host}:{}", transport_manager::loopback_proxy_port(port))
+            let port = transport_manager::loopback_proxy_port(port).ok_or_else(|| {
+                "The displaced Nym proxy has stopped; refusing to dial the configured port"
+                    .to_string()
+            })?;
+            Ok(format!("{host}:{port}"))
         }
-        _ => proxy.to_string(),
+        _ => Ok(proxy.to_string()),
     }
 }
 
@@ -639,7 +646,7 @@ where
     });
     let proxy_used = proxy.is_some();
     if let Some(ref socks5) = proxy {
-        pool["socks5"] = serde_json::json!(dialled_proxy(socks5));
+        pool["socks5"] = serde_json::json!(dialled_proxy(socks5)?);
     }
     let cfg = serde_json::json!({
         "donate-level": 0,

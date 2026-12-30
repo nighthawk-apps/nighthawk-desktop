@@ -45,7 +45,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned to the same Blackhawk commit as release.yml for reproducible CI.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: 066f0614c6c3d5582bc69daa7ffcbe9da0cdd190
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -114,7 +114,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned to the same Blackhawk commit as release.yml for reproducible CI.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: 066f0614c6c3d5582bc69daa7ffcbe9da0cdd190
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -161,6 +161,11 @@ jobs:
             -- --ignored --test-threads=1 | tee "$RUNNER_TEMP/keychain-tests.log"
           # A filter that matches nothing passes too.
           grep -q '^test result: ok\. 2 passed;' "$RUNNER_TEMP/keychain-tests.log"
+          NIGHTHAWK_TEST_KEYCHAIN=1 NIGHTHAWK_TEST_KEYCHAIN_PASSWORD="$password" \
+            cargo test --manifest-path src-tauri/Cargo.toml --locked --lib \
+            recovery_replaces_an_address_book_key_that_is_refused \
+            -- --ignored --test-threads=1 | tee "$RUNNER_TEMP/address-book-keychain-tests.log"
+          grep -q '^test result: ok\. 1 passed;' "$RUNNER_TEMP/address-book-keychain-tests.log"
       - name: Restore the keychains
         if: always()
         run: |

@@ -230,12 +230,42 @@ fn the_miner_follows_nym_to_another_port() {
     assert_eq!(proxy, format!("127.0.0.1:{configured}"));
 
     blackhawk::start_nym_proxy(configured.to_string()).unwrap();
-    let dialled = dialled_proxy(&proxy);
+    let dialled = dialled_proxy(&proxy).expect("Nym is running on the displaced port");
     let answers = std::net::TcpStream::connect(&dialled).is_ok();
     blackhawk::stop_nym_proxy();
     assert_ne!(dialled, proxy);
     assert!(answers, "nothing listens on {dialled}");
     // The settings still name the same proxy, so a start is not refused.
+    assert_eq!(miner_socks5_proxy(&prefs, false), Some(proxy));
+}
+
+/// After Nym moved off a taken port and then stopped, the miner must not be
+/// pointed at the configured port: another program still holds it and would
+/// receive the pool address and the wallet address.
+#[test]
+fn the_miner_refuses_the_configured_port_after_a_displaced_proxy_stops() {
+    let _t = TransportTestGuard::enter();
+    let other = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let configured = other.local_addr().unwrap().port();
+    let prefs = Prefs {
+        use_nym: true,
+        nym_socks_port: configured,
+        ..Default::default()
+    };
+    let proxy = miner_socks5_proxy(&prefs, false).unwrap();
+    assert_eq!(proxy, format!("127.0.0.1:{configured}"));
+
+    blackhawk::start_nym_proxy(configured.to_string()).unwrap();
+    let dialled = dialled_proxy(&proxy).expect("Nym is running on the displaced port");
+    assert_ne!(dialled, proxy);
+    blackhawk::stop_nym_proxy();
+
+    let err = dialled_proxy(&proxy).expect_err("a stopped displaced proxy must not be dialled");
+    assert!(
+        err.contains("displaced") && err.contains("stopped") && err.contains("refusing"),
+        "{err}"
+    );
+    assert_ne!(err, proxy);
     assert_eq!(miner_socks5_proxy(&prefs, false), Some(proxy));
 }
 
@@ -1490,10 +1520,15 @@ fn recovery_needs_the_words_of_the_wallet_that_is_here() {
 /// only the entry is left and no file.
 #[cfg(target_os = "macos")]
 #[test]
+#[ignore = "requires NIGHTHAWK_TEST_KEYCHAIN and NIGHTHAWK_TEST_KEYCHAIN_PASSWORD"]
 fn recovery_replaces_an_address_book_key_that_is_refused() {
     use crate::address_book::{self, AddressBookEntry};
     use crate::keychain::{self, KeychainError};
 
+    assert!(
+        std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_some(),
+        "NIGHTHAWK_TEST_KEYCHAIN is not set"
+    );
     let _guard = crate::paths::test_wallet_root_guard();
     let _profile = TestAppRoots::enter("nh_recover_book");
     let _quiet =
@@ -1504,10 +1539,10 @@ fn recovery_replaces_an_address_book_key_that_is_refused() {
         "com.nighthawkapps.desktop.addressbook",
         address_book::keyring_account_for_root(&root),
     );
-    if !keychain::works(service, &account) {
-        assert!(std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_none());
-        return;
-    }
+    assert!(
+        keychain::works(service, &account),
+        "the throwaway keychain must accept a new entry"
+    );
     let entry = |label: &str| AddressBookEntry {
         id: label.into(),
         label: label.into(),

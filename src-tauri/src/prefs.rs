@@ -86,6 +86,8 @@ pub(crate) fn normalize_loaded_prefs(mut prefs: Prefs) -> Prefs {
     prefs
 }
 
+/// Tor on, Nym off, and Direct disabled. A damaged or unreadable prefs file
+/// must not reopen a clearnet path.
 fn fail_closed(prefs: Prefs) -> Prefs {
     Prefs {
         disable_direct_connection: true,
@@ -109,11 +111,10 @@ fn with_fields(prefs: &Prefs, fields: impl IntoIterator<Item = (String, Value)>)
 /// The fields of a damaged file that can still be read, and defaults for the rest.
 /// Above all the server: the default one is public, and the user may run their own.
 /// Always fails closed with Tor, and always passes `validate_prefs_for_save`.
+/// UnifOMR v4 stays at its safe default (false) unless the file opts in.
 fn readable_prefs(damaged: &str) -> Prefs {
     let mut prefs = fail_closed(Prefs::default());
     let Ok(Value::Object(mut fields)) = serde_json::from_str(damaged) else {
-        // The choice is unknown.
-        prefs.strict_omr_only = true;
         return prefs;
     };
     // The network, server and pin belong together: all from the file, or all defaults.
@@ -124,8 +125,8 @@ fn readable_prefs(damaged: &str) -> Prefs {
         prefs = accepted;
         prefs.stratum_url = prefs.network.default_stratum().to_string();
     }
-    if let Some(strict) = fields.remove("strictOmrOnly") {
-        prefs.strict_omr_only = strict.as_bool().unwrap_or(true);
+    if let Some(v4) = fields.remove("unifOmrV4") {
+        prefs.unif_omr_v4 = v4.as_bool().unwrap_or(false);
     }
     for field in fields {
         if let Some(accepted) = with_fields(&prefs, [field]) {
@@ -155,14 +156,7 @@ pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Prefs::default(), false),
         Err(e) => {
             tracing::warn!("failed reading prefs.json ({e}); failing closed with Tor");
-            (
-                fail_closed(Prefs {
-                    // The choice is unknown.
-                    strict_omr_only: true,
-                    ..Prefs::default()
-                }),
-                true,
-            )
+            (fail_closed(Prefs::default()), true)
         }
     }
 }
@@ -287,25 +281,26 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_strict_omr_choice_is_strict() {
-        for (contents, strict) in [
-            (r#"{"strictOmrOnly":"yes"}"#, true),
-            (r#"{"strictOmrOnly":null}"#, true),
-            (r#"{"strictOmrOnly":true}"#, true),
-            (r#"{"strictOmrOnly":false}"#, false),
+    fn an_unreadable_unif_omr_v4_choice_stays_off() {
+        for (contents, v4) in [
+            (r#"{"unifOmrV4":"yes"}"#, false),
+            (r#"{"unifOmrV4":null}"#, false),
+            (r#"{"unifOmrV4":true}"#, true),
+            (r#"{"unifOmrV4":false}"#, false),
             (r#"{"chatNick":"n"}"#, false),
-            ("{", true),
-            ("[]", true),
+            (r#"{"strictOmrOnly":true}"#, false),
+            ("{", false),
+            ("[]", false),
         ] {
-            assert_eq!(repair(contents).strict_omr_only, strict, "{contents}");
+            assert_eq!(repair(contents).unif_omr_v4, v4, "{contents}");
         }
     }
 
     #[test]
-    fn a_file_that_cannot_be_read_is_strict() {
+    fn a_file_that_cannot_be_read_leaves_unif_omr_v4_off() {
         // Not UTF-8, so reading it is an IO error.
         for (prefs, damaged) in load_twice([0xff]) {
-            assert!(damaged && prefs.strict_omr_only);
+            assert!(damaged && !prefs.unif_omr_v4);
             assert!(prefs.use_tor && !prefs.use_nym && prefs.disable_direct_connection);
         }
     }
