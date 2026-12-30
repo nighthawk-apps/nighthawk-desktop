@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Pinned Blackhawk commit this desktop release builds against. The jobs read it
+  # from the checked-out file, never from the env context: a dispatched tag may pin
+  # another commit than the branch whose workflow runs.
+  BLACKHAWK_REF: 066f0614c6c3d5582bc69daa7ffcbe9da0cdd190
+
 jobs:
   build-linux:
     name: Build Linux (ubuntu-22.04)
@@ -26,6 +32,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+      - name: Read the Blackhawk pin of the checked-out source
+        id: blackhawk
+        shell: bash
+        run: |
+          # Older tags have the pin only in the ref: lines of their checkouts.
+          pin="$(tr -d '\r' < .github/workflows/release.yml |
+            sed -nE 's/^ +(BLACKHAWK_REF|ref): ([0-9a-f]{40}) *$/\2/p' | sort -u)"
+          if ! [[ "$pin" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected one Blackhawk pin in release.yml, found: ${pin:-none}" >&2
+            exit 1
+          fi
+          echo "ref=$pin" | tee -a "$GITHUB_OUTPUT"
       - name: Check that the tag is this version
         if: startsWith(inputs.tag || github.ref_name, 'v')
         shell: bash
@@ -39,8 +57,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nighthawk-apps/blackhawk
-          # Pinned Blackhawk commit this desktop release builds against.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: ${{ steps.blackhawk.outputs.ref }}
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -162,12 +179,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+      - name: Read the Blackhawk pin of the checked-out source
+        id: blackhawk
+        shell: bash
+        run: |
+          # Older tags have the pin only in the ref: lines of their checkouts.
+          pin="$(tr -d '\r' < .github/workflows/release.yml |
+            sed -nE 's/^ +(BLACKHAWK_REF|ref): ([0-9a-f]{40}) *$/\2/p' | sort -u)"
+          if ! [[ "$pin" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected one Blackhawk pin in release.yml, found: ${pin:-none}" >&2
+            exit 1
+          fi
+          echo "ref=$pin" | tee -a "$GITHUB_OUTPUT"
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nighthawk-apps/blackhawk
-          # Pinned Blackhawk commit this desktop release builds against.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: ${{ steps.blackhawk.outputs.ref }}
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -380,12 +408,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+      - name: Read the Blackhawk pin of the checked-out source
+        id: blackhawk
+        shell: bash
+        run: |
+          # Older tags have the pin only in the ref: lines of their checkouts.
+          pin="$(tr -d '\r' < .github/workflows/release.yml |
+            sed -nE 's/^ +(BLACKHAWK_REF|ref): ([0-9a-f]{40}) *$/\2/p' | sort -u)"
+          if ! [[ "$pin" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Expected one Blackhawk pin in release.yml, found: ${pin:-none}" >&2
+            exit 1
+          fi
+          echo "ref=$pin" | tee -a "$GITHUB_OUTPUT"
       - name: Checkout Blackhawk UniFFI core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nighthawk-apps/blackhawk
-          # Pinned Blackhawk commit this desktop release builds against.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: ${{ steps.blackhawk.outputs.ref }}
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it

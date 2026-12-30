@@ -29,6 +29,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: python3 scripts/check-docs.py
+      - run: python3 scripts/test-release-pin.py
       - run: pnpm install --frozen-lockfile
       - run: npx tsc --noEmit
       - run: pnpm test
@@ -44,7 +45,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned to the same Blackhawk commit as release.yml for reproducible CI.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: 066f0614c6c3d5582bc69daa7ffcbe9da0cdd190
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -113,7 +114,7 @@ jobs:
         with:
           repository: nighthawk-apps/blackhawk
           # Pinned to the same Blackhawk commit as release.yml for reproducible CI.
-          ref: c2163e5599190ffcde5ed769bb0235ec9246300e
+          ref: 066f0614c6c3d5582bc69daa7ffcbe9da0cdd190
           path: blackhawk
           submodules: recursive
       - name: Link the FFI crate where Cargo.toml expects it
@@ -140,3 +141,42 @@ jobs:
           done
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets --no-deps -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+      # These lock and refill the default keychain, so it is a throwaway one.
+      - name: Keychain tests
+        run: |
+          set -euo pipefail
+          security default-keychain -d user > "$RUNNER_TEMP/default-keychain"
+          security list-keychains -d user > "$RUNNER_TEMP/keychain-list"
+          keychain="$RUNNER_TEMP/nighthawk-test.keychain-db"
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          # Without -t and -u it never locks itself.
+          security set-keychain-settings "$keychain"
+          NIGHTHAWK_TEST_KEYCHAIN=1 NIGHTHAWK_TEST_KEYCHAIN_PASSWORD="$password" \
+            cargo test --manifest-path src-tauri/Cargo.toml --locked --lib keychain::tests \
+            -- --ignored --test-threads=1 | tee "$RUNNER_TEMP/keychain-tests.log"
+          # A filter that matches nothing passes too.
+          grep -q '^test result: ok\. 2 passed;' "$RUNNER_TEMP/keychain-tests.log"
+          NIGHTHAWK_TEST_KEYCHAIN=1 NIGHTHAWK_TEST_KEYCHAIN_PASSWORD="$password" \
+            cargo test --manifest-path src-tauri/Cargo.toml --locked --lib \
+            recovery_replaces_an_address_book_key_that_is_refused \
+            -- --ignored --test-threads=1 | tee "$RUNNER_TEMP/address-book-keychain-tests.log"
+          grep -q '^test result: ok\. 1 passed;' "$RUNNER_TEMP/address-book-keychain-tests.log"
+      - name: Restore the keychains
+        if: always()
+        run: |
+          set -euo pipefail
+          # xargs reads the quoted paths, and runs nothing for an empty file.
+          if [ -f "$RUNNER_TEMP/keychain-list" ]; then
+            xargs security list-keychains -d user -s < "$RUNNER_TEMP/keychain-list"
+          fi
+          if [ -f "$RUNNER_TEMP/default-keychain" ]; then
+            xargs security default-keychain -d user -s < "$RUNNER_TEMP/default-keychain"
+          fi
+          if [ -f "$RUNNER_TEMP/nighthawk-test.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/nighthawk-test.keychain-db"
+          fi

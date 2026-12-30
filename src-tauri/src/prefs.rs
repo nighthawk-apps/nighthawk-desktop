@@ -1,6 +1,8 @@
+use crate::commands::validate_prefs_for_save;
 use crate::paths::{Network, prefs_path};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::fs;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -84,19 +86,50 @@ pub(crate) fn normalize_loaded_prefs(mut prefs: Prefs) -> Prefs {
     prefs
 }
 
+/// Tor on, Nym off, and Direct disabled. A damaged or unreadable prefs file
+/// must not reopen a clearnet path.
+fn fail_closed(prefs: Prefs) -> Prefs {
+    Prefs {
+        disable_direct_connection: true,
+        use_tor: true,
+        use_nym: false,
+        ..prefs
+    }
+}
+
+/// `prefs` with these fields of a damaged file, if the result can be read and saved.
+fn with_fields(prefs: &Prefs, fields: impl IntoIterator<Item = (String, Value)>) -> Option<Prefs> {
+    let Ok(Value::Object(mut candidate)) = serde_json::to_value(prefs) else {
+        return None;
+    };
+    candidate.extend(fields);
+    let accepted = fail_closed(serde_json::from_value(candidate.into()).ok()?);
+    validate_prefs_for_save(&accepted).ok()?;
+    Some(accepted)
+}
+
 /// The fields of a damaged file that can still be read, and defaults for the rest.
 /// Above all the server: the default one is public, and the user may run their own.
+/// Always fails closed with Tor, and always passes `validate_prefs_for_save`.
+/// UnifOMR v4 stays at its safe default (false) unless the file opts in.
 fn readable_prefs(damaged: &str) -> Prefs {
-    let mut prefs = Prefs::default();
-    let Ok(serde_json::Value::Object(fields)) = serde_json::from_str(damaged) else {
+    let mut prefs = fail_closed(Prefs::default());
+    let Ok(Value::Object(mut fields)) = serde_json::from_str(damaged) else {
         return prefs;
     };
-    for (name, value) in fields {
-        let Ok(serde_json::Value::Object(mut candidate)) = serde_json::to_value(&prefs) else {
-            return prefs;
-        };
-        candidate.insert(name, value);
-        if let Ok(accepted) = serde_json::from_value(candidate.into()) {
+    // The network, server and pin belong together: all from the file, or all defaults.
+    // A missing one becomes null, which only the pin accepts.
+    let server = ["network", "lightwalletUrl", "lightwalletTlsPinSha256"]
+        .map(|name| (name.to_string(), fields.remove(name).unwrap_or_default()));
+    if let Some(accepted) = with_fields(&prefs, server) {
+        prefs = accepted;
+        prefs.stratum_url = prefs.network.default_stratum().to_string();
+    }
+    if let Some(v4) = fields.remove("unifOmrV4") {
+        prefs.unif_omr_v4 = v4.as_bool().unwrap_or(false);
+    }
+    for field in fields {
+        if let Some(accepted) = with_fields(&prefs, [field]) {
             prefs = accepted;
         }
     }
@@ -112,12 +145,7 @@ pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
                 tracing::warn!("prefs.json corrupt ({e}); backing up and failing closed with Tor");
                 let bak = path.with_extension("json.corrupt.bak");
                 let _ = fs::rename(&path, &bak);
-                let prefs = Prefs {
-                    disable_direct_connection: true,
-                    use_tor: true,
-                    use_nym: false,
-                    ..readable_prefs(&s)
-                };
+                let prefs = readable_prefs(&s);
                 // The start of the app reads the file more than once.
                 if let Err(e) = save_prefs(&prefs) {
                     tracing::warn!("could not save the repaired prefs.json: {e}");
@@ -128,15 +156,7 @@ pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Prefs::default(), false),
         Err(e) => {
             tracing::warn!("failed reading prefs.json ({e}); failing closed with Tor");
-            (
-                Prefs {
-                    disable_direct_connection: true,
-                    use_tor: true,
-                    use_nym: false,
-                    ..Prefs::default()
-                },
-                true,
-            )
+            (fail_closed(Prefs::default()), true)
         }
     }
 }
@@ -155,14 +175,45 @@ pub fn save_prefs(prefs: &Prefs) -> Result<()> {
 mod tests {
     use super::*;
 
+    /// Reads a prefs.json with these contents twice, as the start of the app does.
+    fn load_twice(contents: impl AsRef<[u8]>) -> [(Prefs, bool); 2] {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let root = std::env::temp_dir().join(format!("nh-prefs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        crate::paths::set_app_root_override(Some(root.clone()));
+        fs::write(prefs_path(), contents).unwrap();
+        let loaded = [load_prefs_checked(), load_prefs_checked()];
+        crate::paths::set_app_root_override(None);
+        let _ = fs::remove_dir_all(&root);
+        loaded
+    }
+
+    /// Repairs a damaged file, and checks that what was saved is valid and the same.
+    fn repair(contents: &str) -> Prefs {
+        let [(prefs, damaged), (saved, still_damaged)] = load_twice(contents);
+        assert!(damaged && !still_damaged, "{contents}");
+        assert_eq!(
+            serde_json::to_value(&prefs).unwrap(),
+            serde_json::to_value(&saved).unwrap(),
+            "{contents}"
+        );
+        assert_eq!(validate_prefs_for_save(&saved), Ok(()), "{contents}");
+        assert!(prefs.use_tor && !prefs.use_nym && prefs.disable_direct_connection);
+        prefs
+    }
+
     #[test]
     fn one_unreadable_field_does_not_replace_the_server() {
-        let damaged = r#"{"network":"mainnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"ab","mineThreads":"many","chatNick":"n"}"#;
-        assert!(serde_json::from_str::<Prefs>(damaged).is_err());
-        let prefs = readable_prefs(damaged);
+        let pin = "ab".repeat(32);
+        let damaged = format!(
+            r#"{{"network":"mainnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"{pin}","mineThreads":"many","chatNick":"n"}}"#
+        );
+        assert!(serde_json::from_str::<Prefs>(&damaged).is_err());
+        let prefs = readable_prefs(&damaged);
         assert_eq!(prefs.network, Network::Mainnet);
         assert_eq!(prefs.lightwallet_url, "https://own.example");
-        assert_eq!(prefs.lightwallet_tls_pin_sha256.as_deref(), Some("ab"));
+        assert_eq!(prefs.lightwallet_tls_pin_sha256, Some(pin));
         assert_eq!(prefs.mine_threads, Prefs::default().mine_threads);
         assert_eq!(readable_prefs("{").network, Prefs::default().network);
     }
@@ -170,24 +221,86 @@ mod tests {
     /// The app reads the settings twice at its start, and the second time got the defaults.
     #[test]
     fn a_repaired_file_is_read_again() {
-        let _guard = crate::paths::test_wallet_root_guard();
-        let root = std::env::temp_dir().join(format!("nh-prefs-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).unwrap();
-        crate::paths::set_app_root_override(Some(root.clone()));
-        fs::create_dir_all(prefs_path().parent().unwrap()).unwrap();
-        fs::write(
-            prefs_path(),
-            r#"{"lightwalletUrl":"https://own.example","mineThreads":"many"}"#,
-        )
-        .unwrap();
-        let first = load_prefs_checked();
-        let second = load_prefs_checked();
-        crate::paths::set_app_root_override(None);
-        let _ = fs::remove_dir_all(&root);
-        assert!(first.1 && !second.1);
-        for (prefs, _) in [first, second] {
-            assert_eq!(prefs.lightwallet_url, "https://own.example");
+        let pin = "ab".repeat(32);
+        let prefs = repair(&format!(
+            r#"{{"network":"testnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"{pin}","mineThreads":"many"}}"#
+        ));
+        assert_eq!(prefs.lightwallet_url, "https://own.example");
+        assert_eq!(prefs.lightwallet_tls_pin_sha256, Some(pin));
+    }
+
+    #[test]
+    fn a_damaged_server_group_is_replaced_as_a_whole() {
+        let pin = "ab".repeat(32);
+        for group in [
+            r#""network":"mainnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":7"#.to_string(),
+            r#""network":"mainnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"ab""#.into(),
+            r#""network":"mainnet","lightwalletUrl":"https://own.example""#.into(),
+            format!(r#""network":"testnet","lightwalletUrl":7,"lightwalletTlsPinSha256":"{pin}""#),
+            format!(r#""network":"mainnet","lightwalletTlsPinSha256":"{pin}""#),
+            format!(r#""network":"other","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"{pin}""#),
+            format!(r#""lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"{pin}""#),
+        ] {
+            let prefs = repair(&format!(r#"{{{group},"chatNick":"n"}}"#));
+            let default = Prefs::default();
+            assert_eq!(prefs.network, default.network, "{group}");
+            assert_eq!(prefs.lightwallet_url, default.lightwallet_url, "{group}");
+            assert_eq!(
+                prefs.lightwallet_tls_pin_sha256, default.lightwallet_tls_pin_sha256,
+                "{group}"
+            );
+            assert_eq!(prefs.chat_nick, "n", "{group}");
+        }
+    }
+
+    #[test]
+    fn a_server_without_a_pin_does_not_get_the_default_pin() {
+        for pin in ["", r#","lightwalletTlsPinSha256":null"#] {
+            let prefs = repair(&format!(
+                r#"{{"network":"mainnet","lightwalletUrl":"http://127.0.0.1:9067"{pin},"mineThreads":"many"}}"#
+            ));
+            assert_eq!(prefs.network, Network::Mainnet);
+            assert_eq!(prefs.lightwallet_url, "http://127.0.0.1:9067");
+            assert_eq!(prefs.lightwallet_tls_pin_sha256, None);
+            assert_eq!(prefs.stratum_url, Network::Mainnet.default_stratum());
+        }
+    }
+
+    #[test]
+    fn an_invalid_field_does_not_replace_the_server() {
+        let pin = "ab".repeat(32);
+        let prefs = repair(&format!(
+            r#"{{"network":"mainnet","lightwalletUrl":"https://own.example","lightwalletTlsPinSha256":"{pin}","torSocksPort":0,"stratumUrl":"10.0.0.5:1","birthdayHeight":-2,"useTor":false,"mineThreads":3}}"#
+        ));
+        assert_eq!(prefs.lightwallet_url, "https://own.example");
+        assert_eq!(prefs.lightwallet_tls_pin_sha256, Some(pin));
+        assert_eq!(prefs.tor_socks_port, Prefs::default().tor_socks_port);
+        assert_eq!(prefs.stratum_url, Network::Mainnet.default_stratum());
+        assert_eq!(prefs.birthday_height, Prefs::default().birthday_height);
+        assert_eq!(prefs.mine_threads, 3);
+    }
+
+    #[test]
+    fn an_unreadable_unif_omr_v4_choice_stays_off() {
+        for (contents, v4) in [
+            (r#"{"unifOmrV4":"yes"}"#, false),
+            (r#"{"unifOmrV4":null}"#, false),
+            (r#"{"unifOmrV4":true}"#, true),
+            (r#"{"unifOmrV4":false}"#, false),
+            (r#"{"chatNick":"n"}"#, false),
+            (r#"{"strictOmrOnly":true}"#, false),
+            ("{", false),
+            ("[]", false),
+        ] {
+            assert_eq!(repair(contents).unif_omr_v4, v4, "{contents}");
+        }
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_leaves_unif_omr_v4_off() {
+        // Not UTF-8, so reading it is an IO error.
+        for (prefs, damaged) in load_twice([0xff]) {
+            assert!(damaged && !prefs.unif_omr_v4);
             assert!(prefs.use_tor && !prefs.use_nym && prefs.disable_direct_connection);
         }
     }

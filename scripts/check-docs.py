@@ -29,7 +29,7 @@ def read(path, pattern):
 
 
 VERSION = read("package.json", r'"version": "(.+)"')
-PIN_RELEASES = re.findall(r"^\s+ref: ([0-9a-f]{40})$", (ROOT / ".github/workflows/release.yml").read_text(), re.M)
+PIN_RELEASES = re.findall(r"^  BLACKHAWK_REF: ([0-9a-f]{40})$", (ROOT / ".github/workflows/release.yml").read_text(), re.M)
 PIN_CIS = re.findall(r"^\s+ref: ([0-9a-f]{40})$", (ROOT / ".github/workflows/ci.yml").read_text(), re.M)
 ALL_PINS = set(PIN_RELEASES + PIN_CIS)
 if len(PIN_RELEASES) < 1 or len(PIN_CIS) < 1 or len(ALL_PINS) != 1:

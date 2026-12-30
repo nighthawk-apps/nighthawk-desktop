@@ -230,12 +230,42 @@ fn the_miner_follows_nym_to_another_port() {
     assert_eq!(proxy, format!("127.0.0.1:{configured}"));
 
     blackhawk::start_nym_proxy(configured.to_string()).unwrap();
-    let dialled = dialled_proxy(&proxy);
+    let dialled = dialled_proxy(&proxy).expect("Nym is running on the displaced port");
     let answers = std::net::TcpStream::connect(&dialled).is_ok();
     blackhawk::stop_nym_proxy();
     assert_ne!(dialled, proxy);
     assert!(answers, "nothing listens on {dialled}");
     // The settings still name the same proxy, so a start is not refused.
+    assert_eq!(miner_socks5_proxy(&prefs, false), Some(proxy));
+}
+
+/// After Nym moved off a taken port and then stopped, the miner must not be
+/// pointed at the configured port: another program still holds it and would
+/// receive the pool address and the wallet address.
+#[test]
+fn the_miner_refuses_the_configured_port_after_a_displaced_proxy_stops() {
+    let _t = TransportTestGuard::enter();
+    let other = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let configured = other.local_addr().unwrap().port();
+    let prefs = Prefs {
+        use_nym: true,
+        nym_socks_port: configured,
+        ..Default::default()
+    };
+    let proxy = miner_socks5_proxy(&prefs, false).unwrap();
+    assert_eq!(proxy, format!("127.0.0.1:{configured}"));
+
+    blackhawk::start_nym_proxy(configured.to_string()).unwrap();
+    let dialled = dialled_proxy(&proxy).expect("Nym is running on the displaced port");
+    assert_ne!(dialled, proxy);
+    blackhawk::stop_nym_proxy();
+
+    let err = dialled_proxy(&proxy).expect_err("a stopped displaced proxy must not be dialled");
+    assert!(
+        err.contains("displaced") && err.contains("stopped") && err.contains("refusing"),
+        "{err}"
+    );
+    assert_ne!(err, proxy);
     assert_eq!(miner_socks5_proxy(&prefs, false), Some(proxy));
 }
 
@@ -448,6 +478,20 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
     assert!(parse_contact_card_input(&forged).is_err());
     assert!(dm_contact_card_verify(forged).is_err());
     assert_eq!(dm_contact_card_verify("PkRawLegacy".into()), Ok(None));
+}
+
+#[test]
+fn contact_card_without_a_verified_signature_is_refused() {
+    let card = blackhawk::format_contact_card(vec![7u8; 32], 0, 0, None, Vec::new(), 1_710_000_123)
+        .expect("card");
+    let mut parsed = blackhawk::parse_contact_card(card.uri).expect("valid card");
+    let accepted = super::accept_parsed_card(Ok(parsed.clone())).expect("verified card");
+    assert_eq!(accepted.public_b58, card.dm_public_b58);
+
+    // The same card, only unverified.
+    parsed.signature_verified = false;
+    let err = super::accept_parsed_card(Ok(parsed)).expect_err("unverified card");
+    assert!(err.contains("could not be verified"), "{err}");
 }
 
 #[test]
@@ -1469,6 +1513,81 @@ fn recovery_needs_the_words_of_the_wallet_that_is_here() {
     assert_eq!(handle.primary_deposit_address().unwrap(), address);
     drop(handle);
     secure_store::wipe_secrets().unwrap();
+}
+
+/// The keychain refuses the key of the address book, as after an update of an
+/// unsigned Mac app. Recovery must leave an address book that works, also when
+/// only the entry is left and no file.
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "requires NIGHTHAWK_TEST_KEYCHAIN and NIGHTHAWK_TEST_KEYCHAIN_PASSWORD"]
+fn recovery_replaces_an_address_book_key_that_is_refused() {
+    use crate::address_book::{self, AddressBookEntry};
+    use crate::keychain::{self, KeychainError};
+
+    assert!(
+        std::env::var_os("NIGHTHAWK_TEST_KEYCHAIN").is_some(),
+        "NIGHTHAWK_TEST_KEYCHAIN is not set"
+    );
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_recover_book");
+    let _quiet =
+        security_framework::os::macos::keychain::SecKeychain::disable_user_interaction().unwrap();
+    let prefs = Prefs::default();
+    let root = crate::paths::wallet_data_root();
+    let (service, account) = (
+        "com.nighthawkapps.desktop.addressbook",
+        address_book::keyring_account_for_root(&root),
+    );
+    assert!(
+        keychain::works(service, &account),
+        "the throwaway keychain must accept a new entry"
+    );
+    let entry = |label: &str| AddressBookEntry {
+        id: label.into(),
+        label: label.into(),
+        address: format!("drk1{label}"),
+        notes: String::new(),
+    };
+    let book = root.join("address_book.db");
+    let aside = root.join("address_book.db.lost-key");
+
+    for has_book in [true, false] {
+        address_book::upsert_entry(entry("old")).unwrap();
+        let old = std::fs::read(&book).unwrap();
+        if !has_book {
+            std::fs::remove_file(&book).unwrap();
+        }
+        keychain::delete(service, &account);
+        let added = std::process::Command::new("/usr/bin/security")
+            .args(["add-generic-password", "-T", "", "-w", "old"])
+            .args(["-s", service, "-a", &account])
+            .status()
+            .unwrap();
+        assert!(added.success());
+        assert!(matches!(
+            keychain::get(service, &account),
+            Err(KeychainError::Unavailable)
+        ));
+        assert_eq!(address_book::list_entries().is_err(), has_book);
+
+        let words = generate_darkfi_mnemonic();
+        assert_eq!(recover_vault_checked(&words, &prefs), Ok(()));
+        assert_eq!(aside.exists(), has_book);
+        if has_book {
+            assert_eq!(std::fs::read(&aside).unwrap(), old);
+        }
+        assert!(address_book::list_entries().unwrap().is_empty());
+        address_book::upsert_entry(entry("new")).unwrap();
+        let entries = address_book::list_entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].label, "new");
+
+        secure_store::wipe_secrets().unwrap();
+        address_book::delete_key_for_root(&root);
+        std::fs::remove_file(&book).unwrap();
+        let _ = std::fs::remove_file(&aside);
+    }
 }
 
 /// Without a database nothing can tell whether the words belong to the vault.
