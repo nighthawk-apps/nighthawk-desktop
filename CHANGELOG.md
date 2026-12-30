@@ -2,7 +2,7 @@
 
 Notes for releases before 3.4.1 are on the [releases page](https://github.com/nighthawk-apps/nighthawk-desktop/releases).
 
-## Unreleased
+## 3.5.0 (2026-12-30)
 
 - **UnifOMR v4 (proto `4.0.0`):** Replaced the old `strictOmrOnly` preference with `unifOmrV4` in `prefs.json` (default off; unknown legacy fields are ignored). Updated Settings copy to document the busy-chain ~31.1 MiB daily session-key upload, the 20-match window cap and observable halt on overflow, the temporary 512-entry directory limit, and that DarkFi payments are not post-quantum.
 - **Sync recovery & directory status:** Removed the legacy `Degraded` spend-ready state; added an overflow recovery banner showing the paused block height (including block `0`) with a **Switch to trial decryption** button, plus a non-blocking notice when the clue-key directory is full. Added `wallet_rescan` and `set_unifomr_v4_enabled` commands.
