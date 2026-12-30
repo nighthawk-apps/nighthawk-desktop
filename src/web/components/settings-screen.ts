@@ -221,8 +221,8 @@ export class SettingsScreen extends LitElement {
   async connectedCallback() {
     super.connectedCallback();
     this.prefs = await api.getPrefs();
-    if (this.prefs && this.prefs.strictOmrOnly === undefined) {
-      this.prefs.strictOmrOnly = false;
+    if (this.prefs && this.prefs.unifOmrV4 === undefined) {
+      this.prefs.unifOmrV4 = false;
     }
     if (this.prefs && this.prefs.disableDirectConnection === undefined) {
       this.prefs.disableDirectConnection = false;
@@ -775,9 +775,9 @@ export class SettingsScreen extends LitElement {
         <label>
           <input
             type="checkbox"
-            .checked=${p.strictOmrOnly}
+            .checked=${Boolean(p.unifOmrV4)}
             @change=${(e: Event) => {
-              p.strictOmrOnly = (e.target as HTMLInputElement).checked;
+              p.unifOmrV4 = (e.target as HTMLInputElement).checked;
               this.requestUpdate();
             }}
           />

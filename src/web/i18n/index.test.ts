@@ -39,13 +39,13 @@ const COGNATE_KEYS = new Set([
 const wordCount = (v: string) => (v.match(/[A-Za-z]{2,}/g) ?? []).length;
 const normalize = (v: string) => v.replace(/[….!?:·]+$/g, "").trim().toLowerCase();
 
-// Check en.json itself for empty strings or stale UnifOMR v2 labels.
+// Check en.json itself for empty strings or stale UnifOMR v1/v2/v3 labels.
 for (const [k, v] of Object.entries(en as Record<string, string>)) {
   if (typeof v !== "string" || !v.trim()) {
     throw new Error(`en.json ${k}: empty string`);
   }
-  if (v.includes("UnifOMR v2")) {
-    throw new Error(`en.json ${k}: stale UnifOMR v2 reference`);
+  if (/UnifOMR v[123]\b/.test(v)) {
+    throw new Error(`en.json ${k}: stale UnifOMR version reference`);
   }
 }
 
@@ -66,14 +66,14 @@ for (const file of readdirSync(localesDir).filter((f) => f.endsWith(".json") && 
     if (placeholders(tv) !== placeholders(v)) {
       throw new Error(`${file} ${k}: placeholders ${placeholders(tv)} != ${placeholders(v)}`);
     }
-    for (const brand of ["Nighthawk", "DarkFi", "UnifOMR v3", "NHID"]) {
+    for (const brand of ["Nighthawk", "DarkFi", "UnifOMR v4", "NHID"]) {
       if (v.includes(brand) && !tv.includes(brand)) throw new Error(`${file} ${k}: no "${brand}" in (${tv})`);
     }
     if (tv.includes("nighthawk") && !v.includes("nighthawk")) {
       throw new Error(`${file} ${k}: brand in small letters (${tv})`);
     }
-    if (tv.includes("UnifOMR v2")) {
-      throw new Error(`${file} ${k}: stale UnifOMR v2 reference`);
+    if (/UnifOMR v[123]\b/.test(tv)) {
+      throw new Error(`${file} ${k}: stale UnifOMR version reference`);
     }
     const normMatch = normalize(tv) === normalize(v);
     if (normMatch && !TECHNICAL_ALLOW_KEYS.has(k) && !COGNATE_KEYS.has(k)) {

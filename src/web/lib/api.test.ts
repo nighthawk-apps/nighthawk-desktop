@@ -1,6 +1,7 @@
 import {
   formatInvokeError,
   hasNewBlock,
+  isNoticeTxHash,
   prefsFeeTier,
   spendReady,
   type LightSyncState,
@@ -51,6 +52,8 @@ function snap(overrides: Partial<LightSyncState> = {}): LightSyncState {
     syncMethod: "TrialDecrypt",
     fallbackReason: "None",
     fallbackUserMessage: "",
+    omrOverflowHeight: null,
+    clueKeyStatus: "Unknown",
     protoVersionMismatch: false,
     ...overrides,
   };
@@ -72,8 +75,18 @@ if (spendReady(snap({ status: "Syncing" }))) {
 if (!spendReady(snap({ status: "Synced", scannedHeight: 500, chainTip: 500 }))) {
   throw new Error("Synced at tip must be spendReady");
 }
-if (!spendReady(snap({ status: "Degraded", scannedHeight: 500, chainTip: 500 }))) {
-  throw new Error("Degraded at tip must be spendReady");
+if (spendReady(snap({ status: "Degraded", scannedHeight: 500, chainTip: 500 }))) {
+  throw new Error("Degraded must not be spendReady");
+}
+if (spendReady(snap({ status: "Error", scannedHeight: 500, chainTip: 500 }))) {
+  throw new Error("Error must not be spendReady");
+}
+
+if (!isNoticeTxHash("notice:" + "a".repeat(64))) {
+  throw new Error("notice: prefix must be recognized by isNoticeTxHash");
+}
+if (isNoticeTxHash("a".repeat(64))) {
+  throw new Error("ordinary tx hash must not match isNoticeTxHash");
 }
 
 // prefsFeeTier tests

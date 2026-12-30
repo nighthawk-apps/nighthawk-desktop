@@ -54,6 +54,8 @@ export function flowOmrWeight(unifomr: boolean, statusMessage: string): number {
   if (
     message.includes("digest") ||
     message.includes("pir") ||
+    message.includes("compact") ||
+    message.includes("session") ||
     message.includes("clue") ||
     message.includes("2/2") ||
     message.includes("det-key") ||

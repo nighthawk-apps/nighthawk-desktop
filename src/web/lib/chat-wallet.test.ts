@@ -1,3 +1,4 @@
+import { NATIVE_DRK_TOKEN_ID } from "./amount.ts";
 import {
   canEmitChatReceipt,
   CHAT_PAY_CONTEXT_KEY,
@@ -6,9 +7,14 @@ import {
   encodeReceipt,
   encodeReceiptForChat,
   findInvoice,
+  formatNoticeAmount,
   isClearnetHttp,
+  isClueKeyFrame,
   isOnlyPayment,
+  isPaymentNoticeFrame,
+  isReservedWalletFrame,
   parseReceipt,
+  shouldSendPaymentNotice,
   stageChatPayContext,
 } from "./chat-wallet.ts";
 
@@ -96,4 +102,51 @@ if (canEmitChatReceipt({ raw: "drk:x", channel: "Alice", dmMode: false, receiptI
 }
 if (!canEmitChatReceipt({ raw: "drk:x", channel: "Alice", dmMode: true, receiptId: "4" })) {
   throw new Error("receipt should emit in valid DM context");
+}
+
+if (!isPaymentNoticeFrame("  NHPAY1:abc") || isPaymentNoticeFrame("hi NHPAY1:abc")) {
+  throw new Error("isPaymentNoticeFrame mismatch");
+}
+if (!isClueKeyFrame("NHCLUE1:abc") || isClueKeyFrame("hi NHCLUE1:abc")) {
+  throw new Error("isClueKeyFrame mismatch");
+}
+if (!isReservedWalletFrame("NHPAY1:x") || !isReservedWalletFrame("  NHCLUE1:x") || isReservedWalletFrame("text")) {
+  throw new Error("isReservedWalletFrame mismatch");
+}
+if (!isOnlyPayment("NHPAY1:abc")) {
+  throw new Error("NHPAY1: frame must be treated as payment-only so raw text is hidden");
+}
+if (shouldSendPaymentNotice({ raw: "drk:x", channel: "Alice", dmMode: true, receiptId: "5" })) {
+  throw new Error("shouldSendPaymentNotice must be false without supportsWalletFrames");
+}
+if (
+  shouldSendPaymentNotice({
+    raw: "drk:x",
+    channel: "#nighthawk",
+    dmMode: true,
+    receiptId: "6",
+    supportsWalletFrames: true,
+  })
+) {
+  throw new Error("shouldSendPaymentNotice must be false in public channels");
+}
+if (
+  !shouldSendPaymentNotice({
+    raw: "drk:x",
+    channel: "Alice",
+    dmMode: true,
+    receiptId: "7",
+    supportsWalletFrames: true,
+  })
+) {
+  throw new Error("shouldSendPaymentNotice must be true for omr4 DM contact");
+}
+if (formatNoticeAmount("150000000", NATIVE_DRK_TOKEN_ID, null) !== "1.5 DRK") {
+  throw new Error("native DRK notice amount formatting mismatch");
+}
+if (formatNoticeAmount("250000000", "tok_custom_123456", "GOLD") !== "2.5 GOLD") {
+  throw new Error("labeled token notice amount formatting mismatch");
+}
+if (formatNoticeAmount("9007199254740993", "tok_custom_123456", null) !== "90071992.54740993 tok_cust…") {
+  throw new Error("large unlabeled token notice amount formatting mismatch");
 }

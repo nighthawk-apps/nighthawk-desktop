@@ -73,6 +73,8 @@ pub struct LightSyncDto {
     pub sync_method: String,
     pub fallback_reason: String,
     pub fallback_user_message: String,
+    pub omr_overflow_height: Option<u32>,
+    pub clue_key_status: String,
     pub proto_version_mismatch: bool,
 }
 
@@ -216,6 +218,20 @@ impl DarkircEventCallback for TauriChatCb {
             }
             return;
         }
+        // Defense in depth: clue-key frames are handled inside blackhawk and must never
+        // be stored in chat history or emitted to the UI.
+        if message.trim_start().starts_with("NHCLUE1:") {
+            return;
+        }
+        let nick = if is_outgoing && nick.trim().is_empty() {
+            self.app
+                .try_state::<AppState>()
+                .map(|s| s.prefs.lock().chat_nick.clone())
+                .filter(|n| !n.trim().is_empty())
+                .unwrap_or_else(|| "me".into())
+        } else {
+            nick
+        };
         let message = ChatMessageDto {
             event_id,
             channel,
@@ -346,7 +362,7 @@ pub(super) fn build_bootstrap(
         use_nym: prefs.use_nym,
         nym_socks_port: prefs.nym_socks_port,
         darkfid_rpc_url: prefs.darkfid_rpc_url.clone(),
-        strict_omr_only: prefs.strict_omr_only,
+        unifomr_v4_enabled: prefs.unif_omr_v4,
     })
 }
 

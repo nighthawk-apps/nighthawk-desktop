@@ -10,6 +10,6 @@ Index for Nighthawk Desktop. Versions and defaults are in the [README](../README
 | [security-threat-model.md](security-threat-model.md) | What is protected, how, and what is left |
 | [theme.md](theme.md) | Themes and colour variables |
 | [darkirc-testing.md](darkirc-testing.md) | DarkIRC tests post only in `#random` |
-| [UnifOMR limits](https://github.com/nighthawk-apps/darkfi-lightwalletd/blob/main/docs/unifomr_mvp_limits.md) | Opt-in private detection (kept with the server) |
+| [UnifOMR v4 spec](https://github.com/nighthawk-apps/darkfi-lightwalletd/blob/main/docs/unifomr-v4.md) | Opt-in private detection (kept with the server) |
 
 Contributing: [CONTRIBUTING.md](../CONTRIBUTING.md) · [SECURITY.md](../SECURITY.md)

@@ -21,7 +21,7 @@ flowchart LR
 | `components/onboarding-flow.ts` | Create, restore, and recover with the 22 words |
 | `components/*-screen.ts`, `*-flow.ts` | Wallet, Chat, DEX, DAO, Mine and Settings |
 | `lib/api.ts` | The only place that calls the backend |
-| `lib/*.ts` | Logic without a user interface, each with a `*.test.ts` beside it |
+| `lib/*.ts` | Logic without a user interface, most with a `*.test.ts` beside it |
 | `i18n/locales` | English and 36 translations |
 | `styles/theme.css` | Colours, fonts and themes |
 

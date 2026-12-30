@@ -5,14 +5,15 @@ use super::{
     call_reject_for_offer, chat_retry_direct_with, chat_session_direct, chat_session_is_direct,
     chat_start_with, chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
     dialled_proxy, dm_contact_card_verify, end_leftover_miners, ensure_chat_direct_allowed,
-    file_sha256_hex, install_miner_handle, is_resend_transport_down, is_same_app_parent,
-    known_xmrig_hashes, mine_start_with, mine_stop_inner, miner_socks5_proxy, open_handle,
-    parse_contact_card_input, parse_hashrate, recover_vault_checked, resend_due_with,
-    resolve_xmrig_candidate, sanitize_nickname, save_contact_and_thread, set_chat_session_direct,
-    set_wallet_network, start_miner_proxy, transport_kind_for_prefs, validate_host_port,
-    validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
-    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
-    xmrig_triple_filename,
+    file_sha256_hex, install_miner_handle, is_resend_transport_down, is_reserved_wallet_frame,
+    is_same_app_parent, known_xmrig_hashes, mine_start_with, mine_stop_inner, miner_socks5_proxy,
+    open_handle, parse_contact_card_input, parse_hashrate, recover_vault_checked,
+    require_omr4_contact, resend_due_with, resolve_xmrig_candidate, sanitize_nickname,
+    save_contact_and_thread, set_chat_session_direct, set_unifomr_v4_enabled_inner,
+    set_wallet_network, spend_ready, start_miner_proxy, transport_kind_for_prefs,
+    validate_host_port, validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save,
+    validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with,
+    xmrig_sidecar_filename, xmrig_triple_filename,
 };
 use crate::paths::Network;
 use crate::prefs::Prefs;
@@ -399,6 +400,8 @@ fn unsigned_contact_uris_are_rejected_and_raw_darkirc_keys_remain() {
     let raw = parse_contact_card_input("PkRawLegacy").unwrap();
     assert_eq!(raw.public_b58, "PkRawLegacy");
     assert_eq!((raw.nick, raw.pq_public_b64, raw.nhid), (None, None, None));
+    assert!(!raw.signature_verified);
+    assert!(raw.capabilities.is_empty());
 }
 
 #[test]
@@ -412,6 +415,11 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
         1_710_000_123,
     )
     .expect("card");
+    assert!(
+        card.uri.len() <= 2000,
+        "contact card URI must stay <= 2000 B, got {}",
+        card.uri.len()
+    );
 
     let parsed = parse_contact_card_input(&card.uri).expect("valid card");
     assert_eq!(parsed.nick.as_deref(), Some("Alice"));
@@ -421,6 +429,12 @@ fn signed_contact_card_is_verified_and_keeps_its_pq_key_and_nick() {
         Some(card.pq_public_b64.as_str())
     );
     assert_eq!(parsed.nhid.as_deref(), Some(card.nhid.as_str()));
+    assert!(parsed.signature_verified);
+    assert!(
+        parsed.capabilities.iter().any(|c| c == "omr4"),
+        "verified default card must carry omr4 capability: {:?}",
+        parsed.capabilities
+    );
     assert_eq!(parse_contact_card_input(&card.json), Ok(parsed));
 
     // A card whose `k=` was swapped for an attacker key must be refused, not saved.
@@ -1706,4 +1720,155 @@ fn a_changed_key_drops_what_waits_for_the_old_one() {
 
     crate::paths::set_wallet_data_root(None);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn spend_ready_requires_synced_and_rejects_degraded_and_error() {
+    assert!(spend_ready("Synced", 500, 500, false));
+    assert!(spend_ready("synced", 501, 500, false));
+    assert!(!spend_ready("Degraded", 500, 500, false));
+    assert!(!spend_ready("Error", 500, 500, false));
+    assert!(!spend_ready("Syncing", 500, 500, false));
+    assert!(!spend_ready("Synced", 499, 500, false));
+    assert!(!spend_ready("Synced", 0, 0, false));
+    assert!(!spend_ready("Synced", 500, 500, true));
+}
+
+#[test]
+fn build_bootstrap_passes_unifomr_v4_enabled() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_boot_v4");
+    let words = generate_darkfi_mnemonic();
+    let pass = secure_store::wallet_pass_for_mnemonic(&words);
+    let mut prefs = Prefs {
+        use_tor: false,
+        lightwallet_url: "http://127.0.0.1:9067".into(),
+        lightwallet_tls_pin_sha256: None,
+        ..Prefs::default()
+    };
+    let off = build_bootstrap(words.clone(), prefs.network, pass.clone(), &prefs).unwrap();
+    assert!(!off.unifomr_v4_enabled);
+    prefs.unif_omr_v4 = true;
+    let on = build_bootstrap(words, prefs.network, pass, &prefs).unwrap();
+    assert!(on.unifomr_v4_enabled);
+}
+
+#[test]
+fn reserved_wallet_frame_prefixes_are_rejected() {
+    assert!(is_reserved_wallet_frame("NHCLUE1:abc"));
+    assert!(is_reserved_wallet_frame("  \tNHPAY1:xyz"));
+    assert!(!is_reserved_wallet_frame("hello NHPAY1:xyz"));
+    assert!(!is_reserved_wallet_frame("NHCLUE2:abc"));
+    assert!(!is_reserved_wallet_frame("ordinary message"));
+}
+
+#[test]
+fn require_omr4_contact_enforces_verified_omr4_and_pq_key() {
+    use base64::Engine as _;
+    let _guard = crate::paths::test_wallet_root_guard();
+    let dir = std::env::temp_dir().join(format!("nh_req_omr4_{}", rand::random::<u64>()));
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::paths::set_wallet_data_root(Some(dir.clone()));
+    let pass = "req-omr4-pass";
+    let pq = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .encode([0x66u8; crate::dm_store::ML_KEM_768_PUBLIC_KEY_LEN]);
+    let omr4 = vec!["dm".to_string(), "omr4".to_string()];
+    let dm_only = vec!["dm".to_string()];
+
+    crate::dm_store::save_contact(
+        pass,
+        crate::dm_store::NewContact {
+            label: "Alice",
+            public_b58: &bs58::encode([1u8; 32]).into_string(),
+            pq_public_b64: Some(&pq),
+            nhid: Some("nhid1alice"),
+            dm_epoch: 1,
+            signature_verified: true,
+            capabilities: &omr4,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    crate::dm_store::save_contact(
+        pass,
+        crate::dm_store::NewContact {
+            label: "Bob",
+            public_b58: &bs58::encode([2u8; 32]).into_string(),
+            pq_public_b64: Some(&pq),
+            nhid: Some("nhid1bob"),
+            dm_epoch: 1,
+            signature_verified: true,
+            capabilities: &dm_only,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    crate::dm_store::save_contact(
+        pass,
+        crate::dm_store::NewContact {
+            label: "Carol",
+            public_b58: &bs58::encode([3u8; 32]).into_string(),
+            pq_public_b64: Some(&pq),
+            signature_verified: false,
+            capabilities: &omr4,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    crate::dm_store::save_contact(
+        pass,
+        crate::dm_store::NewContact {
+            label: "Dave",
+            public_b58: &bs58::encode([4u8; 32]).into_string(),
+            signature_verified: true,
+            capabilities: &omr4,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+
+    assert_eq!(require_omr4_contact(pass, "alice").unwrap(), "Alice");
+    assert!(require_omr4_contact(pass, "Bob").is_err());
+    assert!(require_omr4_contact(pass, "Carol").is_err());
+    assert!(require_omr4_contact(pass, "Dave").is_err());
+    assert!(require_omr4_contact(pass, "#nighthawk").is_err());
+    assert!(require_omr4_contact(pass, "Unknown").is_err());
+
+    crate::dm_store::clear();
+    crate::paths::set_wallet_data_root(None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn set_unifomr_v4_enabled_persists_prefs_and_updates_wallet_handle() {
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_toggle_v4");
+    let prefs = Prefs {
+        use_tor: false,
+        lightwallet_url: "http://127.0.0.1:9".into(),
+        lightwallet_tls_pin_sha256: None,
+        ..Prefs::default()
+    };
+    let words = generate_darkfi_mnemonic();
+    let pass = secure_store::wallet_pass_for_mnemonic(&words);
+    let cfg = build_bootstrap(words, prefs.network, pass, &prefs).unwrap();
+    let handle = open_handle(cfg).unwrap();
+    assert!(!handle.unifomr_v4_enabled());
+    assert!(handle.payment_notice("NHPAY1:invalid".into()).is_err());
+
+    let state = AppState::new(prefs);
+    *state.wallet.lock() = Some(Arc::clone(&handle));
+
+    tauri::async_runtime::block_on(async {
+        set_unifomr_v4_enabled_inner(&state, true).await.unwrap();
+        assert!(state.prefs.lock().unif_omr_v4);
+        assert!(crate::prefs::load_prefs().unif_omr_v4);
+        assert!(handle.unifomr_v4_enabled());
+
+        set_unifomr_v4_enabled_inner(&state, false).await.unwrap();
+        assert!(!state.prefs.lock().unif_omr_v4);
+        assert!(!crate::prefs::load_prefs().unif_omr_v4);
+        assert!(!handle.unifomr_v4_enabled());
+    });
+    let _ = handle.close();
 }

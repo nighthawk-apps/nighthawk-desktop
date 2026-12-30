@@ -2,6 +2,8 @@ import {
   formatLightSyncBanner,
   formatLightSyncMethod,
   isLightSyncLive,
+  isOmrHalted,
+  isOmrOverflow,
 } from "./sync-label.ts";
 import type { LightSyncState } from "./api.ts";
 
@@ -17,6 +19,8 @@ function makeSnap(overrides: Partial<LightSyncState> = {}): LightSyncState {
     syncMethod: "TrialDecrypt",
     fallbackReason: "None",
     fallbackUserMessage: "",
+    omrOverflowHeight: null,
+    clueKeyStatus: "Unknown",
     protoVersionMismatch: false,
     ...overrides,
   };
@@ -34,8 +38,8 @@ for (const nonLive of ["Connecting", "Degraded", "Error", "Idle", "Disconnected"
   }
 }
 
-if (formatLightSyncMethod(makeSnap({ syncMethod: "UnifOMR", status: "Synced" })) !== "UnifOMR") {
-  throw new Error("live UnifOMR label mismatch");
+if (formatLightSyncMethod(makeSnap({ syncMethod: "UnifOMR", status: "Synced" })) !== "UnifOMR v4") {
+  throw new Error("live UnifOMR v4 label mismatch");
 }
 
 if (
@@ -47,16 +51,16 @@ if (
 
 if (
   formatLightSyncMethod(makeSnap({ syncMethod: "UnifOMR", status: "Connecting" })) !==
-  "UnifOMR · connecting"
+  "UnifOMR v4 · connecting"
 ) {
   throw new Error("connecting label mismatch");
 }
 
 if (
-  formatLightSyncMethod(makeSnap({ syncMethod: "TrialDecrypt", status: "Degraded" })) !==
+  formatLightSyncMethod(makeSnap({ syncMethod: "TrialDecrypt", status: "Degraded" })) ===
   "Trial decrypt · fallback"
 ) {
-  throw new Error("degraded fallback label mismatch");
+  throw new Error("Degraded must not render legacy fallback label");
 }
 
 if (
@@ -64,6 +68,27 @@ if (
   "Trial decrypt · not connected"
 ) {
   throw new Error("not-connected label mismatch");
+}
+
+for (const reason of ["OmrWindowOverflow", "ServerOmrUnsupported", "OmrDetectionFailed"]) {
+  const halted = makeSnap({
+    syncMethod: "UnifOMR",
+    status: "Error",
+    fallbackReason: reason,
+    omrOverflowHeight: reason === "OmrWindowOverflow" ? 0 : null,
+  });
+  if (!isOmrHalted(halted)) {
+    throw new Error(`expected ${reason} to be halted`);
+  }
+  if (isOmrOverflow(halted) !== (reason === "OmrWindowOverflow")) {
+    throw new Error(`isOmrOverflow mismatch for ${reason}`);
+  }
+  if (formatLightSyncMethod(halted) !== "UnifOMR v4 paused — trial decryption required") {
+    throw new Error(`halted label mismatch for ${reason}: ${formatLightSyncMethod(halted)}`);
+  }
+}
+if (isOmrHalted(makeSnap({ status: "Error", fallbackReason: "None" }))) {
+  throw new Error("Error with None fallbackReason must not be isOmrHalted");
 }
 
 const banner = formatLightSyncBanner(
@@ -75,7 +100,7 @@ const banner = formatLightSyncBanner(
     statusMessage: "Scanning blocks",
   }),
 );
-if (banner !== "UnifOMR · 42/100 · Scanning blocks") {
+if (banner !== "UnifOMR v4 · 42/100 · Scanning blocks") {
   throw new Error(`unexpected banner: ${banner}`);
 }
 

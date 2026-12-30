@@ -144,7 +144,7 @@ pub async fn set_prefs(
             .lifecycle_gen
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     } else if let Some(handle) = state.wallet.lock().as_ref().cloned() {
-        handle.set_strict_omr_only(prefs.strict_omr_only);
+        handle.set_unifomr_v4_enabled(prefs.unif_omr_v4);
     }
 
     let mut was_darkirc_active = false;
@@ -386,6 +386,30 @@ pub fn clear_os_clipboard() {
             .stderr(Stdio::null())
             .status();
     }
+}
+
+pub(super) async fn set_unifomr_v4_enabled_inner(
+    state: &AppState,
+    enabled: bool,
+) -> Result<(), String> {
+    let _lifecycle = state.lifecycle_lock.lock().await;
+    {
+        let mut guard = state.prefs.lock();
+        guard.unif_omr_v4 = enabled;
+        save_prefs(&guard).map_err(map_err)?;
+    }
+    if let Some(handle) = state.wallet.lock().as_ref().cloned() {
+        handle.set_unifomr_v4_enabled(enabled);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_unifomr_v4_enabled(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<(), String> {
+    set_unifomr_v4_enabled_inner(state.inner(), enabled).await
 }
 
 pub fn initial_prefs() -> Prefs {

@@ -55,6 +55,12 @@ pub struct DmContactStored {
     pub nhid: Option<String>,
     #[serde(default)]
     pub dm_epoch: u64,
+    /// True only when this contact came from an Ed25519-verified signed contact card.
+    #[serde(default)]
+    pub signature_verified: bool,
+    /// Capabilities advertised on the verified signed contact card (e.g. `"omr4"`).
+    #[serde(default)]
+    pub capabilities: Vec<String>,
 }
 
 /// A contact to save: from a verified signed card, or a raw key with only [`Self::public_b58`].
@@ -68,9 +74,19 @@ pub struct NewContact<'a> {
     pub pq_public_b64: Option<&'a str>,
     pub nhid: Option<&'a str>,
     pub dm_epoch: u64,
+    pub signature_verified: bool,
+    pub capabilities: &'a [String],
 }
 
 impl DmContactStored {
+    /// True strictly when the contact came from a verified signed card advertising
+    /// `"omr4"` and holds a valid ML-KEM-768 Double Ratchet key.
+    pub fn supports_wallet_frames(&self) -> bool {
+        self.signature_verified
+            && self.pq_public_b64.is_some()
+            && self.capabilities.iter().any(|c| c == "omr4")
+    }
+
     /// The ML-KEM key as the bytes `register_dm_contact` expects.
     /// `Err` when a key is present but not a valid ML-KEM-768 encapsulation key.
     pub fn pq_public_key(&self) -> std::result::Result<Option<Vec<u8>>, String> {
@@ -608,6 +624,18 @@ pub fn save_contact(
         ));
     }
     let pq_normalized = normalize_pq_public_b64(new.pq_public_b64)?;
+    let verified_caps: Vec<String> = if new.signature_verified {
+        let mut out = Vec::new();
+        for cap in new.capabilities {
+            let token = cap.trim().to_ascii_lowercase();
+            if !token.is_empty() && !out.contains(&token) {
+                out.push(token);
+            }
+        }
+        out
+    } else {
+        Vec::new()
+    };
     let now = now_millis();
     // Saving a known contact again says nothing about which of our keys it
     // encrypts to, so it stays on the one it has until it is removed.
@@ -622,15 +650,23 @@ pub fn save_contact(
         }
         existing.label = clean_label;
         existing.last_seen_at = now;
-        // H8/M5: preserve an existing verified ML-KEM key on same-key rename or
-        // raw/unsigned re-save (pq_normalized == None). Only overwrite when a
-        // new verified PQ key is supplied; remove_contact + re-add clears it.
-        // When rotating to a different DM key (`is_new`), replace `pq_public_b64`
-        // outright so the old epoch's ML-KEM key is never carried over.
+        // H8/M5: preserve an existing verified ML-KEM key, verification flag, and
+        // capabilities on same-key rename or raw/unsigned re-save. Only overwrite
+        // when a verified card is supplied; remove_contact + re-add clears them.
+        // When rotating to a different DM key (`is_new`), replace them outright so
+        // the old epoch's key, verification, and capabilities never carry over.
         if is_new {
             existing.pq_public_b64 = pq_normalized;
-        } else if let Some(pq) = pq_normalized {
-            existing.pq_public_b64 = Some(pq);
+            existing.signature_verified = new.signature_verified;
+            existing.capabilities = verified_caps;
+        } else {
+            if let Some(pq) = pq_normalized {
+                existing.pq_public_b64 = Some(pq);
+            }
+            if new.signature_verified {
+                existing.signature_verified = true;
+                existing.capabilities = verified_caps;
+            }
         }
     } else {
         contacts.insert(
@@ -644,6 +680,8 @@ pub fn save_contact(
                 pq_public_b64: pq_normalized,
                 nhid: new.nhid.map(str::to_string),
                 dm_epoch: new.dm_epoch,
+                signature_verified: new.signature_verified,
+                capabilities: verified_caps,
             },
         );
         contacts.truncate(MAX_DM_CONTACTS);
@@ -1150,6 +1188,95 @@ mod tests {
                 .public_b58,
             key(10)
         );
+
+        clear();
+        crate::paths::set_wallet_data_root(None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn verified_card_persists_omr4_capability_and_unsigned_imports_do_not() {
+        use base64::Engine as _;
+        let _guard = crate::paths::test_wallet_root_guard();
+        let dir = std::env::temp_dir().join(format!("nh_dm_omr4_{}", rand::random::<u64>()));
+        fs::create_dir_all(&dir).unwrap();
+        crate::paths::set_wallet_data_root(Some(dir.clone()));
+        let pass = "omr4-pass";
+        let key = |n: u8| bs58::encode([n; 32]).into_string();
+        let pq1 = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode([0x55u8; ML_KEM_768_PUBLIC_KEY_LEN]);
+        let caps_with_omr4 = vec!["DM".to_string(), "OMR4".to_string(), "omr4".to_string()];
+
+        // Unsigned import claiming "omr4" must drop signature_verified and capabilities.
+        let (unsigned, _) = save_contact(
+            pass,
+            NewContact {
+                label: "Eve",
+                public_b58: &key(1),
+                pq_public_b64: Some(&pq1),
+                signature_verified: false,
+                capabilities: &caps_with_omr4,
+                ..NewContact::default()
+            },
+        )
+        .unwrap();
+        assert!(!unsigned[0].signature_verified);
+        assert!(unsigned[0].capabilities.is_empty());
+        assert!(!unsigned[0].supports_wallet_frames());
+
+        // Verified card with "omr4" and PQ key persists normalized unique capabilities.
+        let (verified, _) = save_contact(
+            pass,
+            NewContact {
+                label: "Alice",
+                public_b58: &key(2),
+                pq_public_b64: Some(&pq1),
+                nhid: Some("nhid1alice"),
+                dm_epoch: 1,
+                signature_verified: true,
+                capabilities: &caps_with_omr4,
+                ..NewContact::default()
+            },
+        )
+        .unwrap();
+        let alice = verified.iter().find(|c| c.label == "Alice").unwrap();
+        assert!(alice.signature_verified);
+        assert_eq!(alice.capabilities, vec!["dm", "omr4"]);
+        assert!(alice.supports_wallet_frames());
+
+        // Same-key rename via raw key preserves verified state and capabilities.
+        let (renamed, _) = save_contact(
+            pass,
+            NewContact {
+                label: "Alice Work",
+                public_b58: &key(2),
+                ..NewContact::default()
+            },
+        )
+        .unwrap();
+        let alice = renamed.iter().find(|c| c.label == "Alice Work").unwrap();
+        assert!(alice.signature_verified);
+        assert_eq!(alice.capabilities, vec!["dm", "omr4"]);
+        assert!(alice.supports_wallet_frames());
+
+        // Key rotation to an unsigned / non-omr4 update clears verified state and capabilities.
+        let (rotated, _) = save_contact(
+            pass,
+            NewContact {
+                label: "Alice Work",
+                public_b58: &key(3),
+                nhid: Some("nhid1alice"),
+                dm_epoch: 2,
+                signature_verified: false,
+                capabilities: &caps_with_omr4,
+                ..NewContact::default()
+            },
+        )
+        .unwrap();
+        let alice = rotated.iter().find(|c| c.label == "Alice Work").unwrap();
+        assert!(!alice.signature_verified);
+        assert!(alice.capabilities.is_empty());
+        assert!(!alice.supports_wallet_frames());
 
         clear();
         crate::paths::set_wallet_data_root(None);

@@ -1,3 +1,4 @@
+import { formatDrkAtomic, isNativeTokenId, parseAtomicDecimal } from "./amount.ts";
 import { isPaymentUri, parsePaymentUri, utf8ByteLength, type PaymentUri } from "./payment-uri.ts";
 
 export interface ChatInvoice extends PaymentUri {
@@ -21,6 +22,7 @@ export interface ChatPayContext {
   dmMode: boolean;
   peerPublic?: string;
   receiptId: string;
+  supportsWalletFrames?: boolean;
 }
 
 export interface ChatReceiptDetail {
@@ -30,7 +32,39 @@ export interface ChatReceiptDetail {
 }
 
 const RECEIPT_PREFIX = "nh-receipt:v1";
+const PAYMENT_NOTICE_PREFIX = "NHPAY1:";
+const CLUE_KEY_PREFIX = "NHCLUE1:";
 const MAX_CHAT_RECEIPT_BYTES = 512;
+
+export function isPaymentNoticeFrame(text: string): boolean {
+  return text.trimStart().startsWith(PAYMENT_NOTICE_PREFIX);
+}
+
+export function isClueKeyFrame(text: string): boolean {
+  return text.trimStart().startsWith(CLUE_KEY_PREFIX);
+}
+
+export function isReservedWalletFrame(text: string): boolean {
+  return isPaymentNoticeFrame(text) || isClueKeyFrame(text);
+}
+
+export function shouldSendPaymentNotice(ctx: ChatPayContext | null | undefined): boolean {
+  return canEmitChatReceipt(ctx) && Boolean(ctx?.supportsWalletFrames);
+}
+
+export function formatNoticeAmount(
+  valueAtomic: string,
+  tokenId: string,
+  tokenLabel: string | null,
+): string {
+  const atomic = parseAtomicDecimal(valueAtomic) ?? 0n;
+  const formatted = formatDrkAtomic(atomic);
+  if (isNativeTokenId(tokenId)) {
+    return `${formatted} DRK`;
+  }
+  const label = tokenLabel?.trim() || `${tokenId.slice(0, 8)}…`;
+  return `${formatted} ${label}`;
+}
 
 export function findInvoice(text: string): ChatInvoice | null {
   for (const token of text.split(/\s+/)) {
@@ -87,7 +121,11 @@ export function parseReceipt(text: string): ChatReceipt | null {
 
 /** The card says all of it, so the raw link or receipt line need not be shown as well. */
 export function isOnlyPayment(text: string): boolean {
-  return parseReceipt(text) !== null || (!/\s/.test(text.trim()) && findInvoice(text) !== null);
+  return (
+    isPaymentNoticeFrame(text) ||
+    parseReceipt(text) !== null ||
+    (!/\s/.test(text.trim()) && findInvoice(text) !== null)
+  );
 }
 
 export function isClearnetHttp(url: string): boolean {

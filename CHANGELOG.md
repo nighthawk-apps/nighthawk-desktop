@@ -2,6 +2,13 @@
 
 Notes for releases before 3.4.1 are on the [releases page](https://github.com/nighthawk-apps/nighthawk-desktop/releases).
 
+## Unreleased
+
+- **UnifOMR v4 (proto `4.0.0`):** Replaced the old `strictOmrOnly` preference with `unifOmrV4` in `prefs.json` (default off; unknown legacy fields are ignored). Updated Settings copy to document the busy-chain ~31.1 MiB daily session-key upload, the 20-match window cap and observable halt on overflow, the temporary 512-entry directory limit, and that DarkFi payments are not post-quantum.
+- **Sync recovery & directory status:** Removed the legacy `Degraded` spend-ready state; added an overflow recovery banner showing the paused block height (including block `0`) with a **Switch to trial decryption** button, plus a non-blocking notice when the clue-key directory is full. Added `wallet_rescan` and `set_unifomr_v4_enabled` commands.
+- **Chat wallet frames (`omr4`):** Persisted `signature_verified` and `capabilities` strictly from verified signed contact cards. Added explicit **Share Private Pay Key** (`NHCLUE1:`) sharing with a privacy confirmation prompt, automatic `NHPAY1:` payment notices when paying an `omr4` Double Ratchet contact, local zero-RPC payment notice cards with `Sent` / `Pending` / `MaybeMissed` / `Verified` / `Expired` states, collapsed unverified `claimed_tx_hash`, blocking of reserved frame prefixes in manual chat sends, and an **Unverified chat status** badge on read-only legacy `nh-receipt:v1` messages.
+- **Translations & docs:** Updated and translated all new and changed UnifOMR v4 and chat notice strings across all 37 locales, removed unused `sync.fallback`, and updated docs and `scripts/check-docs.py` for UnifOMR v4 and `docs/unifomr-v4.md`.
+
 ## 3.4.1 (2026-12-29)
 
 - **Linux, mining:** starting to mine in one Nighthawk app no longer stops the miner of another one that is running. This affected 3.3.6 and 3.4.0.

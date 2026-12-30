@@ -1,6 +1,6 @@
 # What the desktop app does
 
-Everything here is in the app unless it says otherwise. It runs on macOS, Windows 10 or newer, and Linux. The tabs are **Wallet · Chat · DEX · DAO · Mine · Settings**, and the app reopens on the last one used.
+Everything here is in the app unless it says otherwise. Current release: **3.4.1**. It runs on macOS, Windows 10 or newer, and Linux. The tabs are **Wallet · Chat · DEX · DAO · Mine · Settings**, and the app reopens on the last one used. Desktop has no Nighthawk ID calls.
 
 ## Wallet
 
@@ -15,13 +15,13 @@ Everything here is in the app unless it says otherwise. It runs on macOS, Window
 | History and memos | Status, amount, memo and recipient |
 | Hide balance | One click in the wallet header |
 
-Sync uses trial decryption by default. **UnifOMR v3** is opt-in under Settings → Advanced, and finds only payments from senders that also use it on that server. Read the [limits](https://github.com/nighthawk-apps/darkfi-lightwalletd/blob/main/docs/unifomr_mvp_limits.md) first.
+Sync uses padded trial decryption by default. **UnifOMR v4** is opt-in under Settings → Advanced and is built for busy chains: it uploads ~31.1 MiB of session keys daily (so quiet chains cost more total traffic than normal sync), returns up to 20 matches per window, pauses visibly on overflow with a button to switch to trial decryption (observable by the server), and uses a clue-key directory temporarily capped at 512 entries. It finds only payments from senders carrying clues for this server or shared in chat. DarkFi payments are **not** post-quantum. Read the [UnifOMR v4 spec](https://github.com/nighthawk-apps/darkfi-lightwalletd/blob/main/docs/unifomr-v4.md) first.
 
 ## Chat
 
 - Public DarkIRC channels, starting with `#nighthawk`. Channel text is public.
 - Encrypted direct messages, with the Double Ratchet between Nighthawk contacts. Contacts are added with a signed `nighthawk://card` link or a plain DarkIRC key.
-- Payment requests and receipts in a conversation.
+- Payment requests and notices in a conversation. For verified `omr4` Double Ratchet contacts, you can explicitly choose **Share Private Pay Key** (`NHCLUE1:`, linking your chat identity to that payment address) or send a payment notice (`NHPAY1:`) verified locally against your own sync stream; legacy `nh-receipt:v1` messages remain read-only and marked **Unverified chat status**.
 - Messages written offline are kept encrypted and sent later.
 - Commands: `/nick`, `/join`, `/part`, `/me`, `/msg`, `/clear`, `/whoami`, `/channels`, `/help`.
 

@@ -24,7 +24,6 @@ ignore = [
     { id = "RUSTSEC-2026-0349", reason = "rustls 0.21.12 via nym-smolmix -> cosmrs -> tendermint-rpc -> reqwest 0.11; rustls 0.23 is patched" },
     { id = "RUSTSEC-2026-0258", reason = "h2 0.3.27 via hyper 0.14 -> reqwest 0.11 -> tendermint-rpc 0.40.4 under nym-smolmix; h2 0.4 is patched" },
     { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5 via elliptic-curve 0.13 -> ecdsa 0.16 -> cosmrs 0.22.0 under nym-smolmix; crypto-bigint 0.7 is patched" },
-    { id = "RUSTSEC-2026-0724", reason = "zbus 5.19.1 via tauri-plugin-opener has the fix (field codes it does not know are ignored); the advisory lists only 6.9.0" },
 ]
 
 [sources]

@@ -6,17 +6,19 @@
 
 Cross-platform desktop client for the **DarkFi** network — private wallet, encrypted DarkIRC chat, DAO governance, and Stratum mining built with **Lit** and **Tauri 2** on top of [`blackhawk`](https://github.com/nighthawk-apps/blackhawk).
 
-**3.4.1** · `blackhawk` `0.4.13` @ `aa463f914c` (proto `3.0.0`) · DarkFi pin `5d4ee050f` · Arti `0.49` · Aligns with Android `3.4.01`, iOS `3.4.01`, Moonshine `3.4.1`, and `darkfi-lightwalletd` `0.3.27`.
+**3.4.1** · `blackhawk` `0.4.13` @ `c2163e5599` (proto `4.0.0`) · DarkFi pin `5d4ee050f` · Arti `0.49` · Aligns with Android `3.4.01`, iOS `3.4.01`, Moonshine `3.4.1`, and `darkfi-lightwalletd` `0.3.27`.
 
 **Current status (2026-12-29):** GitHub release [`v3.4.1`](https://github.com/nighthawk-apps/nighthawk-desktop/releases/tag/v3.4.1) is the current desktop build. DarkFi is still testnet. The DEX tab is a placeholder. Desktop has no Nighthawk ID calls.
+
+**Security review (2026-12-29):** a local review checked secret history, `cargo deny` advisories, CSP, and JIT entitlements. Mobile clients use [OWASP MASVS](https://mas.owasp.org/MASVS/); this desktop review used the same storage, crypto, network, and platform questions. This is not an OWASP certification.
 
 ## Highlights
 
 - **Full DarkFi surface:** **Wallet · Chat · DEX · DAO · Mine · Settings** — DRK and custom tokens, memos, DAO proposals/votes, in-chat payment requests and receipts, and dotted `FlowSyncWave` progress. The DEX tab is a placeholder.
 - **Tor on by default:** Routes remote lightwalletd and DarkIRC traffic through embedded **Arti (Tor)** (Nym is the mobile default; its free quota is for small mobile transactions) with **Nym mixnet** switching, fail-closed leaf TLS pinning (`https://testnet.lightwalletd.com`, SHA-256 `929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2`), and a persistent **Disable Direct Connections** lock.
-- **Trial decryption default:** Compact-block scanning (`omit_omr_clues`, `1024`-block aligned buckets) runs by default; opt-in **UnifOMR v3** (recipient-signed clue directory, fixed-shape message PIR) is available in Settings. [`blackhawk`](https://github.com/nighthawk-apps/blackhawk#faster-trial-decryption) includes Zakura's [`zakura-pasta-curves`](https://crates.io/crates/zakura-pasta-curves) curve library for batched trial decryption (with AArch64 assembly on Apple Silicon), with a self-checked fallback to upstream `pasta_curves`.
+- **Trial decryption default:** Compact-block scanning (`omit_omr_clues`, `1024`-block aligned buckets) runs by default; opt-in **UnifOMR v4** (`unifomr-v4`, designed for busy chains) is available in Settings. It uses a ~31.1 MiB daily session-key upload (quiet chains cost more total traffic than normal sync), returns up to 20 matches per window with an observable pause and trial-decryption recovery prompt on overflow, and uses a full-snapshot clue-key directory capped temporarily at 512 entries. DarkFi payments are **not** post-quantum. [`blackhawk`](https://github.com/nighthawk-apps/blackhawk#faster-trial-decryption) includes Zakura's [`zakura-pasta-curves`](https://crates.io/crates/zakura-pasta-curves) curve library for batched trial decryption (with AArch64 assembly on Apple Silicon), with a self-checked fallback to upstream `pasta_curves`.
 - **Encrypted local vault:** AES-256-GCM vault (`vault.dat`) and encrypted address book backed by the system keychain, separate testnet/mainnet data directories, and multi-wallet profiles.
-- **Encrypted P2P chat:** In-process DarkIRC over Tor `.onion` or Nym with `ChaChaBox` DMs and optional **Double Ratchet (`NHDR1:`)** forward secrecy.
+- **Encrypted P2P chat:** In-process DarkIRC over Tor `.onion` or Nym with `ChaChaBox` DMs and optional **Double Ratchet (`NHDR1:`)** forward secrecy. For verified `omr4` contacts, chat supports explicit clue-key sharing (`NHCLUE1:`, linking chat identity to the payment address) and locally verified payment notices (`NHPAY1:`) with zero targeted server requests.
 - **Phone-only for now:** **Nighthawk ID (`nhid1…`)** and **1:1 voice and video** ship in the Android and iOS wallets, not on desktop. Desktop verifies signed `nighthawk://card` contacts and hides call signaling from chat; when a phone contact calls, it shows a notice instead of ringing.
 
 ## Prerequisites
@@ -50,7 +52,7 @@ python3 scripts/check-docs.py
 
 - [All documents](docs/README.md) · [Features](docs/app-features.md) · [Architecture](docs/Architecture.md) · [Security model](docs/security-threat-model.md)
 - [Extended README](docs/readme-extended.md) — privacy design, build notes, bundled miner, data folders, Windows notes, and known issues
-- [UnifOMR limits](https://github.com/nighthawk-apps/darkfi-lightwalletd/blob/main/docs/unifomr_mvp_limits.md) · [DarkIRC testing](docs/darkirc-testing.md) · [Contributing](CONTRIBUTING.md)
+- [UnifOMR v4 spec](https://github.com/nighthawk-apps/darkfi-lightwalletd/blob/main/docs/unifomr-v4.md) · [DarkIRC testing](docs/darkirc-testing.md) · [Contributing](CONTRIBUTING.md)
 
 ## Related projects
 

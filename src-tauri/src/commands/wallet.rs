@@ -418,8 +418,19 @@ pub async fn wallet_light_sync(state: State<'_, AppState>) -> Result<LightSyncDt
             sync_method: format!("{:?}", s.sync_method),
             fallback_reason: format!("{:?}", s.fallback_reason),
             fallback_user_message: s.fallback_user_message,
+            omr_overflow_height: s.omr_overflow_height,
+            clue_key_status: format!("{:?}", s.clue_key_status),
             proto_version_mismatch: s.proto_version_mismatch,
         })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn wallet_rescan(state: State<'_, AppState>) -> Result<(), String> {
+    with_wallet_blocking(&state, |w| {
+        w.rescan();
+        Ok(())
     })
     .await
 }
@@ -446,13 +457,11 @@ pub async fn wallet_list_txs(state: State<'_, AppState>) -> Result<Vec<TxDto>, S
 
 /// Spends need a Money tree that includes genesis and a cursor at the tip.
 /// Notes can show up earlier; sending before that builds a proof against a short tree.
-/// `Degraded` is the caught-up state when UnifOMR is down; the cursor check
-/// still refuses a wallet that has not reached the tip.
 pub(super) fn spend_ready(status: &str, scanned: i64, tip: i64, proto_mismatch: bool) -> bool {
     if proto_mismatch || tip <= 0 || scanned < tip {
         return false;
     }
-    status.eq_ignore_ascii_case("Synced") || status.eq_ignore_ascii_case("Degraded")
+    status.eq_ignore_ascii_case("Synced")
 }
 
 pub(super) fn reject_until_spend_ready(w: &DarkfiWalletHandle) -> Result<(), String> {

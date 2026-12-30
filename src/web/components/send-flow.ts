@@ -26,6 +26,7 @@ import {
   CHAT_RECEIPT_EVENT,
   consumeChatPayContext,
   encodeReceiptForChat,
+  shouldSendPaymentNotice,
   type ChatPayContext,
   type ChatReceipt,
   type ChatReceiptDetail,
@@ -437,14 +438,36 @@ export class SendFlow extends LitElement {
         });
         this.phase = "sent";
         playNighthawkSound("sent");
-        this.emitChatReceipt("broadcasted", dest, this.result);
-        this.clearPayment();
+        const ctx = this.chatPayContext;
+        const expectedAddr = ctx
+          ? applyRecipientPaste(ctx.raw)?.address?.trim()
+          : undefined;
+        const isNativeDrk = !this.tokenId || this.tokenId === NATIVE_DRK_TOKEN_ID;
+        const matchesRequest =
+          Boolean(ctx) &&
+          isNativeDrk &&
+          (!expectedAddr || expectedAddr === dest.trim());
+        if (matchesRequest && shouldSendPaymentNotice(ctx)) {
+          const contact = ctx!.channel.trim();
+          const txHash = this.result;
+          this.clearPayment();
+          try {
+            await api.sendPaymentNotice(contact, txHash);
+          } catch (noticeErr: unknown) {
+            this.scanHint = t("chat.receipt_saved_locally", {
+              error: formatInvokeError(noticeErr),
+            });
+          }
+        } else {
+          this.emitChatReceipt("broadcasted", dest, this.result);
+          this.clearPayment();
+        }
       } catch (e: unknown) {
         this.phase = "failed";
         this.error = formatInvokeError(e);
         if (mayStillLand(this.error)) {
           this.clearPayment();
-        } else {
+        } else if (!shouldSendPaymentNotice(this.chatPayContext)) {
           this.emitChatReceipt("failed", dest);
         }
         await showNotice(t("chat.payment_failed"), this.error);

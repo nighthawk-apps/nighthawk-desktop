@@ -41,6 +41,11 @@ Sensitive files are written atomically with mode `0600` on Unix (`src-tauri/src/
 ## 3. Network Privacy & Clearnet Fail-Closed Guarantees
 
 - **Private Transport Default:** Embedded **Arti (Tor)** is enabled by default (`use_tor = true`); **Nym mixnet** is selectable in Settings. If `prefs.json` is corrupt or unreadable (`prefs.rs:load_prefs_checked`), the app backs it up and fails closed to Tor with `disable_direct_connection = true`.
+- **UnifOMR v4 Sync & Tradeoffs (`prefs.unif_omr_v4`, `wallet-screen.ts`):**
+  - Padded trial decryption is the default and recovery path; UnifOMR v4 (`unifomr-v4`, proto `4.0.0`) is opt-in and never falls back to trial decryption automatically (errors and overflows halt with `status == "Error"`).
+  - UnifOMR v4 returns up to **20 matches per window** (`PIR_MATCH_CAP = 20`). When more arrive or placement fails, the wallet credits only complete blocks below `omr_overflow_height`, halts visibly, and prompts the user to switch to padded trial decryption. The pause and any subsequent recovery download are **observable** by the server.
+  - Session keys add **~31.1 MiB/day** of upload over Nym or Tor, so quiet chains cost more total traffic than normal sync. The full-snapshot clue-key directory is temporarily capped at **512 entries**; chat-shared clue keys keep working when the directory is full.
+  - **Not post-quantum payments:** DarkFi's Money contract uses Pasta elliptic curves (ECDLP) for payment keys, note encryption, Schnorr signatures, and Halo2 proofs. UnifOMR v4 (RLWE) and Double Ratchet/TLS (ML-KEM-768 hybrid) provide lattice-based privacy for detection and transport, **not** post-quantum payment security.
 - **`Disable Direct Connections` Lock (`prefs.disable_direct_connection`):**
   - Synchronized to `blackhawk::transport_manager::set_direct_disabled` at startup (`lib.rs`) and on `set_prefs`, serialized with wallet, chat, and mining transitions via `AppState.lifecycle_lock`.
   - Blocks clearnet `Direct` mode across lightwallet sync, `chat_start`, `chat_retry_direct` (re-checked before and after stopping DarkIRC, clearing `CHAT_SESSION_DIRECT`), remote Stratum mining, and `open_external_url` (refusing to launch an external clearnet browser).
@@ -75,7 +80,11 @@ Sensitive files are written atomically with mode `0600` on Unix (`src-tauri/src/
   - Unsigned `nighthawk://contact?` links are rejected. Raw 32-byte Base58 keys remain supported only for plain stock DarkIRC contacts.
   - Same-key renames preserve verified ML-KEM-768 keys; a corrupted stored ML-KEM key refuses registration rather than silently downgrading to non-PQ saltbox.
   - Incoming mobile call signaling frames (`NHCALL<version>:`) are stripped from chat display; a fresh offer is declined once, in the caller's version.
-- **Known Parity Gap (`nhid` / `epoch` storage):** Desktop verifies signed `nighthawk://card?` contact cards and persists their verified DM public key and ML-KEM-768 public key, but does **not** yet persist per-contact `nhid` and `epoch` metadata (shipped on Android and iOS). Per-contact `nhid`/`epoch` storage is deferred on desktop alongside full Nighthawk ID and voice/video support.
+- **Verified Card Metadata & Wallet Frames (`NHCLUE1:`, `NHPAY1:`):**
+  - Desktop persists `nhid`, `dm_epoch`, `signature_verified`, and `capabilities` (including `"omr4"`) only from Ed25519-verified signed contact cards. Unsigned imports never receive `"omr4"`, `"pq"`, `nhid`, or `pq_public_b64`, and key rotation replaces those fields outright.
+  - `NHCLUE1:` clue-key sharing links a chat identity (`NHID` / DM key) to a DarkFi payment address, so desktop calls `share_clue_key` only when the user sends a payment request inside an `omr4` Double Ratchet DM or clicks **Share Private Pay Key** after confirming the privacy note. Raw `NHCLUE1:` strings are dropped in `TauriChatCb` and never stored in `dm_history.sealed` or emitted to the WebView.
+  - User-entered messages (and `/msg` bodies) starting with `NHCLUE1:` or `NHPAY1:` are refused in both `chat_send` and `chat-screen.ts`.
+  - `NHPAY1:` payment notices are verified strictly locally via `payment_notice` against normal sync state (zero targeted RPCs); `claimed_tx_hash` is kept collapsed and explicitly labeled unverified. History rows learned solely from a notice use `tx_hash = "notice:<coin>"` and are never shown as DarkFi transaction IDs or passed to memo/recipient lookups. Legacy `nh-receipt:v1` messages remain read-only and carry the **Unverified chat status** badge.
 
 ## 7. Non-Goals & Out-of-Scope Threats
 
