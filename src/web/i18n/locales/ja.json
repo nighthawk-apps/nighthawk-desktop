@@ -491,22 +491,5 @@
   "wallet.section.more": "その他",
   "wallet.discreet_hide": "残高を隠す",
   "wallet.discreet_show": "残高を表示",
-  "settings.theme_pro": "Pro — 藍の画面、シアンのアクセント",
-  "chat.reserved_wallet_frame": "予約されたウォレットフレーム接頭辞は手動では送信できません",
-  "chat.cmd_nick_usage": "使い方: /nick <名前>（1–24文字の英数字またはアンダースコア）",
-  "chat.cmd_nick_set": "ニックネームを変更しました: {nick}",
-  "chat.cmd_join_usage": "使い方: /join <#チャンネル>",
-  "chat.cmd_joined": "チャンネルに参加しました: {channel}",
-  "chat.cmd_left": "チャンネルを退出しました: {channel}",
-  "chat.cmd_me_usage": "使い方: /me <動作>",
-  "chat.cmd_msg_usage": "使い方: /msg <相手> <メッセージ>",
-  "chat.cmd_whoami": "{channel} でのあなたは {nick} です",
-  "chat.cmd_whoami_unnamed": "（無名）",
-  "chat.cmd_channels": "チャンネル: {channels}\n現在: {channel}",
-  "chat.cmd_help": "利用できる DarkIRC コマンド:\n  /nick <名前> — ニックネームを変更（1–24文字の英数字またはアンダースコア）\n  /whoami — 現在のニックネームを表示\n  /join <#チャンネル> — チャンネルに参加または切り替え\n  /part | /leave — 現在のチャンネルを退出\n  /channels | /list — 参加中のチャンネルを一覧\n  /clear — 現在のチャンネル表示のメッセージを消去\n  /me <動作> — アクションメッセージを送信（* nick 動作）\n  /msg <相手> <本文> — ニックまたは #チャンネルへ送信\n  /help — このヘルプを表示",
-  "chat.cmd_unknown": "不明なコマンド '{cmd}'。DarkIRC コマンドは /help を入力してください。",
-  "chat.unsigned_contact_uri": "署名のない nighthawk://contact? リンクは受け付けません。署名済みの nighthawk://card? か、生の DarkIRC base58 公開鍵を貼り付けてください。",
-  "wallet.qr_alt": "ウォレットアドレスの QR コード",
-  "wallet.mint_amount_placeholder": "例: 100",
-  "flow.now": "現在"
+  "settings.theme_pro": "Pro — 藍の画面、シアンのアクセント"
 }

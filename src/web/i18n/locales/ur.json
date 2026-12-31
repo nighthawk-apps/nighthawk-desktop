@@ -491,22 +491,5 @@
   "wallet.section.more": "مزید",
   "wallet.discreet_hide": "بیلنس چھپائیں",
   "wallet.discreet_show": "بیلنس دکھائیں",
-  "settings.theme_pro": "Pro — نیلی سطحیں، سیان زور",
-  "chat.reserved_wallet_frame": "محفوظ والٹ فریم سابقہ دستی طور پر نہیں بھیجا جا سکتا",
-  "chat.cmd_nick_usage": "استعمال: /nick <نام> (1–24 حروف، ہندسے یا انڈر سکور)",
-  "chat.cmd_nick_set": "آپ کا عرف اب ہے: {nick}",
-  "chat.cmd_join_usage": "استعمال: /join <#چینل>",
-  "chat.cmd_joined": "چینل میں شامل ہوئے: {channel}",
-  "chat.cmd_left": "چینل چھوڑ دیا: {channel}",
-  "chat.cmd_me_usage": "استعمال: /me <عمل>",
-  "chat.cmd_msg_usage": "استعمال: /msg <ہدف> <پیغام>",
-  "chat.cmd_whoami": "{channel} پر آپ {nick} ہیں",
-  "chat.cmd_whoami_unnamed": "(بے نام)",
-  "chat.cmd_channels": "چینلز: {channels}\nفعال: {channel}",
-  "chat.cmd_help": "دستیاب DarkIRC احکام:\n  /nick <نام> — عرف تبدیل کریں (1–24 حروف، ہندسے یا انڈر سکور)\n  /whoami — موجودہ عرف دکھائیں\n  /join <#چینل> — چینل میں شامل ہوں یا تبدیل کریں\n  /part | /leave — موجودہ چینل چھوڑیں\n  /channels | /list — شامل چینلز کی فہرست\n  /clear — موجودہ چینل منظر کے پیغامات صاف کریں\n  /me <عمل> — عمل کا پیغام بھیجیں (* nick عمل)\n  /msg <ہدف> <متن> — عرف یا #چینل کو پیغام بھیجیں\n  /help — یہ مدد دکھائیں",
-  "chat.cmd_unknown": "نامعلوم حکم '{cmd}'۔ DarkIRC احکام کے لیے /help لکھیں۔",
-  "chat.unsigned_contact_uri": "غیر دستخط شدہ nighthawk://contact? روابط قبول نہیں کیے جاتے۔ دستخط شدہ nighthawk://card? یا خام DarkIRC base58 عوامی کلید چسپاں کریں۔",
-  "wallet.qr_alt": "والٹ پتے کا QR کوڈ",
-  "wallet.mint_amount_placeholder": "مثلاً 100",
-  "flow.now": "اب"
+  "settings.theme_pro": "Pro — نیلی سطحیں، سیان زور"
 }

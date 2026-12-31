@@ -491,22 +491,5 @@
   "wallet.section.more": "المزيد",
   "wallet.discreet_hide": "إخفاء الرصيد",
   "wallet.discreet_show": "إظهار الرصيد",
-  "settings.theme_pro": "Pro — أسطح نيلي، تمييز سماوي",
-  "chat.reserved_wallet_frame": "لا يمكن إرسال بادئة إطار المحفظة المحجوزة يدويًا",
-  "chat.cmd_nick_usage": "الاستخدام: /nick <الاسم> (1–24 حرفًا أبجديًا رقميًا أو شرطة سفلية)",
-  "chat.cmd_nick_set": "أصبح لقبك الآن: {nick}",
-  "chat.cmd_join_usage": "الاستخدام: /join <#القناة>",
-  "chat.cmd_joined": "انضممت إلى القناة: {channel}",
-  "chat.cmd_left": "غادرت القناة: {channel}",
-  "chat.cmd_me_usage": "الاستخدام: /me <فعل>",
-  "chat.cmd_msg_usage": "الاستخدام: /msg <الهدف> <الرسالة>",
-  "chat.cmd_whoami": "أنت {nick} في {channel}",
-  "chat.cmd_whoami_unnamed": "(بدون اسم)",
-  "chat.cmd_channels": "القنوات: {channels}\nالنشطة: {channel}",
-  "chat.cmd_help": "أوامر DarkIRC المتاحة:\n  /nick <الاسم> — تغيير اللقب (1–24 حرفًا أبجديًا رقميًا أو شرطة سفلية)\n  /whoami — عرض لقبك الحالي\n  /join <#القناة> — الانضمام إلى قناة أو التبديل إليها\n  /part | /leave — مغادرة القناة الحالية\n  /channels | /list — سرد القنوات المنضم إليها\n  /clear — مسح رسائل عرض القناة الحالية\n  /me <فعل> — إرسال رسالة فعل (* nick فعل)\n  /msg <الهدف> <النص> — إرسال رسالة إلى لقب أو #قناة\n  /help — عرض رسالة المساعدة هذه",
-  "chat.cmd_unknown": "أمر غير معروف '{cmd}'. اكتب /help لأوامر DarkIRC.",
-  "chat.unsigned_contact_uri": "روابط nighthawk://contact? غير الموقّعة غير مقبولة. الصق nighthawk://card? موقّعًا أو مفتاح DarkIRC العام الخام بصيغة base58.",
-  "wallet.qr_alt": "رمز QR لعنوان المحفظة",
-  "wallet.mint_amount_placeholder": "مثال: 100",
-  "flow.now": "الآن"
+  "settings.theme_pro": "Pro — أسطح نيلي، تمييز سماوي"
 }

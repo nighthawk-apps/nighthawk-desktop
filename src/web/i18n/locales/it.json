@@ -491,22 +491,5 @@
   "wallet.section.more": "Altro",
   "wallet.discreet_hide": "Nascondi saldo",
   "wallet.discreet_show": "Mostra saldo",
-  "settings.theme_pro": "Pro — superfici indaco, accento ciano",
-  "chat.reserved_wallet_frame": "Il prefisso riservato del frame del portafoglio non può essere inviato a mano",
-  "chat.cmd_nick_usage": "Uso: /nick <nome> (1–24 caratteri alfanumerici o trattino basso)",
-  "chat.cmd_nick_set": "Il tuo soprannome ora è: {nick}",
-  "chat.cmd_join_usage": "Uso: /join <#canale>",
-  "chat.cmd_joined": "Sei entrato nel canale: {channel}",
-  "chat.cmd_left": "Hai lasciato il canale: {channel}",
-  "chat.cmd_me_usage": "Uso: /me <azione>",
-  "chat.cmd_msg_usage": "Uso: /msg <destinazione> <messaggio>",
-  "chat.cmd_whoami": "Sei {nick} su {channel}",
-  "chat.cmd_whoami_unnamed": "(senza nome)",
-  "chat.cmd_channels": "Canali: {channels}\nAttivo: {channel}",
-  "chat.cmd_help": "Comandi DarkIRC disponibili:\n  /nick <nome> — Cambia soprannome (1–24 caratteri alfanumerici o trattino basso)\n  /whoami — Mostra il soprannome attuale\n  /join <#canale> — Entra o cambia canale\n  /part | /leave — Lascia il canale attuale\n  /channels | /list — Elenca i canali a cui sei iscritto\n  /clear — Cancella i messaggi nella vista del canale attuale\n  /me <azione> — Invia un messaggio di azione (* nick azione)\n  /msg <destinazione> <testo> — Invia un messaggio a un soprannome o #canale\n  /help — Mostra questo aiuto",
-  "chat.cmd_unknown": "Comando sconosciuto '{cmd}'. Digita /help per i comandi DarkIRC.",
-  "chat.unsigned_contact_uri": "I collegamenti nighthawk://contact? non firmati non sono accettati. Incolla una nighthawk://card? firmata o una chiave pubblica DarkIRC base58 grezza.",
-  "wallet.qr_alt": "Codice QR dell’indirizzo del portafoglio",
-  "wallet.mint_amount_placeholder": "es. 100",
-  "flow.now": "ora"
+  "settings.theme_pro": "Pro — superfici indaco, accento ciano"
 }

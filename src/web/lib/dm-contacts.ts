@@ -5,8 +5,6 @@
  * (`dm_contacts.sealed` / `dm_keypair.sealed`) and in-memory FFI (`DM_CONTACTS`).
  */
 
-import { t } from "../i18n/index.ts";
-
 export interface DmContact {
   id: string;
   label: string;
@@ -37,8 +35,8 @@ export interface ParsedContactInput {
   ratchetCapable: boolean;
 }
 
-/** i18n key for rejecting unsigned `nighthawk://contact?` imports. */
-export const UNSIGNED_CONTACT_URI_ERROR_KEY = "chat.unsigned_contact_uri";
+const UNSIGNED_CONTACT_URI_ERROR =
+  "Unsigned nighthawk://contact? links are not accepted. Paste a signed nighthawk://card? or a raw DarkIRC base58 public key.";
 
 /** Parse a raw base58 DarkIRC key. Signed cards pass through for Rust to verify. */
 export function parseNighthawkContactInput(rawInput: string): ParsedContactInput {
@@ -49,7 +47,7 @@ export function parseNighthawkContactInput(rawInput: string): ParsedContactInput
     return { publicB58: trimmed, ratchetCapable: false };
   }
   if (/^nighthawk:\/\//i.test(trimmed)) {
-    throw new Error(t(UNSIGNED_CONTACT_URI_ERROR_KEY));
+    throw new Error(UNSIGNED_CONTACT_URI_ERROR);
   }
   return { publicB58: trimmed, ratchetCapable: false };
 }

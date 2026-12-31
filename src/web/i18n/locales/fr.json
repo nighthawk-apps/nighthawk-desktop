@@ -491,22 +491,5 @@
   "wallet.section.more": "Plus",
   "wallet.discreet_hide": "Masquer le solde",
   "wallet.discreet_show": "Afficher le solde",
-  "settings.theme_pro": "Pro — surfaces indigo, accent cyan",
-  "chat.reserved_wallet_frame": "Le préfixe de trame de portefeuille réservé ne peut pas être envoyé à la main",
-  "chat.cmd_nick_usage": "Usage : /nick <nom> (1–24 caractères alphanumériques ou tiret bas)",
-  "chat.cmd_nick_set": "Votre surnom est maintenant : {nick}",
-  "chat.cmd_join_usage": "Usage : /join <#salon>",
-  "chat.cmd_joined": "Salon rejoint : {channel}",
-  "chat.cmd_left": "Salon quitté : {channel}",
-  "chat.cmd_me_usage": "Usage : /me <action>",
-  "chat.cmd_msg_usage": "Usage : /msg <cible> <message>",
-  "chat.cmd_whoami": "Vous êtes {nick} sur {channel}",
-  "chat.cmd_whoami_unnamed": "(sans nom)",
-  "chat.cmd_channels": "Salons : {channels}\nActif : {channel}",
-  "chat.cmd_help": "Commandes DarkIRC disponibles :\n  /nick <nom> — Changer de surnom (1–24 caractères alphanumériques ou tiret bas)\n  /whoami — Afficher le surnom actuel\n  /join <#salon> — Rejoindre ou changer de salon\n  /part | /leave — Quitter le salon actuel\n  /channels | /list — Lister les salons rejoints\n  /clear — Effacer les messages de la vue du salon actuel\n  /me <action> — Envoyer un message d’action (* nick action)\n  /msg <cible> <texte> — Envoyer un message à un surnom ou #salon\n  /help — Afficher cette aide",
-  "chat.cmd_unknown": "Commande inconnue « {cmd} ». Tapez /help pour les commandes DarkIRC.",
-  "chat.unsigned_contact_uri": "Les liens nighthawk://contact? non signés ne sont pas acceptés. Collez une nighthawk://card? signée ou une clé publique DarkIRC base58 brute.",
-  "wallet.qr_alt": "Code QR de l’adresse du portefeuille",
-  "wallet.mint_amount_placeholder": "p. ex. 100",
-  "flow.now": "maintenant"
+  "settings.theme_pro": "Pro — surfaces indigo, accent cyan"
 }

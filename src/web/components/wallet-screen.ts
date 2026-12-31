@@ -687,7 +687,7 @@ export class WalletScreen extends LitElement {
       </div>
       <div class="card">
         <div class="addr">${this.address}</div>
-        ${this.qr ? html`<img src=${this.qr} alt=${t("wallet.qr_alt")} />` : null}
+        ${this.qr ? html`<img src=${this.qr} alt="QR" />` : null}
         <div>
           <button @click=${this.copy}>${t("wallet.copy_address")}</button>
           <button ?disabled=${this.refreshing} @click=${this.refresh}>
@@ -796,7 +796,7 @@ export class WalletScreen extends LitElement {
                           <div class="inline-form">
                             <label>${t("wallet.amount_to_mint")}</label>
                             <input
-                              placeholder=${t("wallet.mint_amount_placeholder")}
+                              placeholder="e.g. 100"
                               .value=${this.mintAmount}
                               @input=${(e: Event) =>
                                 (this.mintAmount = (e.target as HTMLInputElement).value)}

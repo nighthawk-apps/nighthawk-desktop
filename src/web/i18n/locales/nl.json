@@ -491,22 +491,5 @@
   "wallet.section.more": "Meer",
   "wallet.discreet_hide": "Saldo verbergen",
   "wallet.discreet_show": "Saldo tonen",
-  "settings.theme_pro": "Pro — indigovlakken, cyaan accent",
-  "chat.reserved_wallet_frame": "Gereserveerd portemonnee-framevoorvoegsel kan niet handmatig worden verzonden",
-  "chat.cmd_nick_usage": "Gebruik: /nick <naam> (1–24 alfanumerieke tekens of underscore)",
-  "chat.cmd_nick_set": "Je bijnaam is nu: {nick}",
-  "chat.cmd_join_usage": "Gebruik: /join <#kanaal>",
-  "chat.cmd_joined": "Kanaal binnengegaan: {channel}",
-  "chat.cmd_left": "Kanaal verlaten: {channel}",
-  "chat.cmd_me_usage": "Gebruik: /me <actie>",
-  "chat.cmd_msg_usage": "Gebruik: /msg <doel> <bericht>",
-  "chat.cmd_whoami": "Je bent {nick} op {channel}",
-  "chat.cmd_whoami_unnamed": "(naamloos)",
-  "chat.cmd_channels": "Kanalen: {channels}\nActief: {channel}",
-  "chat.cmd_help": "Beschikbare DarkIRC-opdrachten:\n  /nick <naam> — Bijnaam wijzigen (1–24 alfanumerieke tekens of underscore)\n  /whoami — Huidige bijnaam tonen\n  /join <#kanaal> — Kanaal binnengaan of wisselen\n  /part | /leave — Huidig kanaal verlaten\n  /channels | /list — Toegetreden kanalen tonen\n  /clear — Berichten in de huidige kanaalweergave wissen\n  /me <actie> — Actiebericht verzenden (* nick actie)\n  /msg <doel> <tekst> — Bericht sturen naar bijnaam of #kanaal\n  /help — Deze hulp tonen",
-  "chat.cmd_unknown": "Onbekende opdracht '{cmd}'. Typ /help voor DarkIRC-opdrachten.",
-  "chat.unsigned_contact_uri": "Niet-ondertekende nighthawk://contact?-links worden niet aanvaard. Plak een ondertekende nighthawk://card? of een ruwe DarkIRC base58-openbare sleutel.",
-  "wallet.qr_alt": "QR-code van het portemonnee-adres",
-  "wallet.mint_amount_placeholder": "bijv. 100",
-  "flow.now": "nu"
+  "settings.theme_pro": "Pro — indigovlakken, cyaan accent"
 }

@@ -491,22 +491,5 @@
   "wallet.section.more": "더보기",
   "wallet.discreet_hide": "잔액 숨기기",
   "wallet.discreet_show": "잔액 표시",
-  "settings.theme_pro": "Pro — 남색 표면, 시안 강조",
-  "chat.reserved_wallet_frame": "예약된 지갑 프레임 접두사는 수동으로 보낼 수 없습니다",
-  "chat.cmd_nick_usage": "사용법: /nick <이름>(1–24자 영숫자 또는 밑줄)",
-  "chat.cmd_nick_set": "닉네임이 변경되었습니다: {nick}",
-  "chat.cmd_join_usage": "사용법: /join <#채널>",
-  "chat.cmd_joined": "채널에 참여했습니다: {channel}",
-  "chat.cmd_left": "채널에서 나갔습니다: {channel}",
-  "chat.cmd_me_usage": "사용법: /me <동작>",
-  "chat.cmd_msg_usage": "사용법: /msg <대상> <메시지>",
-  "chat.cmd_whoami": "{channel}에서 당신은 {nick}입니다",
-  "chat.cmd_whoami_unnamed": "(이름 없음)",
-  "chat.cmd_channels": "채널: {channels}\n현재: {channel}",
-  "chat.cmd_help": "사용 가능한 DarkIRC 명령:\n  /nick <이름> — 닉네임 변경(1–24자 영숫자 또는 밑줄)\n  /whoami — 현재 닉네임 표시\n  /join <#채널> — 채널 참여 또는 전환\n  /part | /leave — 현재 채널 나가기\n  /channels | /list — 참여 중인 채널 목록\n  /clear — 현재 채널 보기의 메시지 지우기\n  /me <동작> — 동작 메시지 보내기(* nick 동작)\n  /msg <대상> <텍스트> — 닉 또는 #채널로 메시지 보내기\n  /help — 이 도움말 표시",
-  "chat.cmd_unknown": "알 수 없는 명령 '{cmd}'. DarkIRC 명령은 /help를 입력하세요.",
-  "chat.unsigned_contact_uri": "서명되지 않은 nighthawk://contact? 링크는 허용되지 않습니다. 서명된 nighthawk://card? 또는 원시 DarkIRC base58 공개 키를 붙여 넣으세요.",
-  "wallet.qr_alt": "지갑 주소 QR 코드",
-  "wallet.mint_amount_placeholder": "예: 100",
-  "flow.now": "지금"
+  "settings.theme_pro": "Pro — 남색 표면, 시안 강조"
 }

@@ -491,22 +491,5 @@
   "wallet.section.more": "ಇನ್ನಷ್ಟು",
   "wallet.discreet_hide": "ಬಾಕಿ ಮರೆಮಾಡಿ",
   "wallet.discreet_show": "ಬಾಕಿ ತೋರಿಸಿ",
-  "settings.theme_pro": "Pro — ನೀಲಿ ಮೇಲ್ಮೈಗಳು, ಸಯಾನ್ ಒತ್ತು",
-  "chat.reserved_wallet_frame": "ಕಾಯ್ದಿರಿಸಿದ ವಾಲೆಟ್ ಫ್ರೇಮ್ ಪೂರ್ವಪ್ರತ್ಯಯವನ್ನು ಕೈಯಾರೆ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ",
-  "chat.cmd_nick_usage": "ಬಳಕೆ: /nick <ಹೆಸರು> (1–24 ಅಕ್ಷರ, ಅಂಕಿ ಅಥವಾ ಅಂಡರ್‌ಸ್ಕೋರ್)",
-  "chat.cmd_nick_set": "ನಿಮ್ಮ ಅಡ್ಡಹೆಸರು ಈಗ: {nick}",
-  "chat.cmd_join_usage": "ಬಳಕೆ: /join <#ಚಾನೆಲ್>",
-  "chat.cmd_joined": "ಚಾನೆಲ್‌ಗೆ ಸೇರಿದ್ದೀರಿ: {channel}",
-  "chat.cmd_left": "ಚಾನೆಲ್ ಬಿಟ್ಟಿದ್ದೀರಿ: {channel}",
-  "chat.cmd_me_usage": "ಬಳಕೆ: /me <ಕ್ರಿಯೆ>",
-  "chat.cmd_msg_usage": "ಬಳಕೆ: /msg <ಗುರಿ> <ಸಂದೇಶ>",
-  "chat.cmd_whoami": "{channel} ನಲ್ಲಿ ನೀವು {nick}",
-  "chat.cmd_whoami_unnamed": "(ಹೆಸರಿಲ್ಲ)",
-  "chat.cmd_channels": "ಚಾನೆಲ್‌ಗಳು: {channels}\nಸಕ್ರಿಯ: {channel}",
-  "chat.cmd_help": "ಲಭ್ಯವಿರುವ DarkIRC ಆಜ್ಞೆಗಳು:\n  /nick <ಹೆಸರು> — ಅಡ್ಡಹೆಸರು ಬದಲಾಯಿಸಿ (1–24 ಅಕ್ಷರ, ಅಂಕಿ ಅಥವಾ ಅಂಡರ್‌ಸ್ಕೋರ್)\n  /whoami — ಪ್ರಸ್ತುತ ಅಡ್ಡಹೆಸರು ತೋರಿಸಿ\n  /join <#ಚಾನೆಲ್> — ಚಾನೆಲ್‌ಗೆ ಸೇರಿ ಅಥವಾ ಬದಲಾಯಿಸಿ\n  /part | /leave — ಪ್ರಸ್ತುತ ಚಾನೆಲ್ ಬಿಡಿ\n  /channels | /list — ಸೇರಿದ ಚಾನೆಲ್‌ಗಳ ಪಟ್ಟಿ\n  /clear — ಪ್ರಸ್ತುತ ಚಾನೆಲ್ ನೋಟದ ಸಂದೇಶಗಳನ್ನು ಅಳಿಸಿ\n  /me <ಕ್ರಿಯೆ> — ಕ್ರಿಯಾ ಸಂದೇಶ ಕಳುಹಿಸಿ (* nick ಕ್ರಿಯೆ)\n  /msg <ಗುರಿ> <ಪಠ್ಯ> — ಅಡ್ಡಹೆಸರು ಅಥವಾ #ಚಾನೆಲ್‌ಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ\n  /help — ಈ ಸಹಾಯ ತೋರಿಸಿ",
-  "chat.cmd_unknown": "ಅಜ್ಞಾತ ಆಜ್ಞೆ '{cmd}'. DarkIRC ಆಜ್ಞೆಗಳಿಗೆ /help ಟೈಪ್ ಮಾಡಿ.",
-  "chat.unsigned_contact_uri": "ಸಹಿ ಇಲ್ಲದ nighthawk://contact? ಕೊಂಡಿಗಳನ್ನು ಸ್ವೀಕರಿಸಲಾಗುವುದಿಲ್ಲ. ಸಹಿ ಮಾಡಿದ nighthawk://card? ಅಥವಾ ಕಚ್ಚಾ DarkIRC base58 ಸಾರ್ವಜನಿಕ ಕೀಲಿಯನ್ನು ಅಂಟಿಸಿ.",
-  "wallet.qr_alt": "ವಾಲೆಟ್ ವಿಳಾಸದ QR ಕೋಡ್",
-  "wallet.mint_amount_placeholder": "ಉದಾ. 100",
-  "flow.now": "ಈಗ"
+  "settings.theme_pro": "Pro — ನೀಲಿ ಮೇಲ್ಮೈಗಳು, ಸಯಾನ್ ಒತ್ತು"
 }

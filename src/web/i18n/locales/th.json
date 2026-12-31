@@ -491,22 +491,5 @@
   "wallet.section.more": "เพิ่มเติม",
   "wallet.discreet_hide": "ซ่อนยอดคงเหลือ",
   "wallet.discreet_show": "แสดงยอดคงเหลือ",
-  "settings.theme_pro": "Pro — พื้นผิวคราม เน้นสีฟ้าอมเขียว",
-  "chat.reserved_wallet_frame": "ไม่สามารถส่งคำนำหน้าเฟรมกระเป๋าที่สงวนไว้ด้วยตนเองได้",
-  "chat.cmd_nick_usage": "วิธีใช้: /nick <ชื่อ> (1–24 ตัวอักษร ตัวเลข หรือขีดล่าง)",
-  "chat.cmd_nick_set": "ชื่อเล่นของคุณตอนนี้คือ: {nick}",
-  "chat.cmd_join_usage": "วิธีใช้: /join <#ช่อง>",
-  "chat.cmd_joined": "เข้าร่วมช่องแล้ว: {channel}",
-  "chat.cmd_left": "ออกจากช่องแล้ว: {channel}",
-  "chat.cmd_me_usage": "วิธีใช้: /me <การกระทำ>",
-  "chat.cmd_msg_usage": "วิธีใช้: /msg <เป้าหมาย> <ข้อความ>",
-  "chat.cmd_whoami": "คุณคือ {nick} ใน {channel}",
-  "chat.cmd_whoami_unnamed": "(ไม่มีชื่อ)",
-  "chat.cmd_channels": "ช่อง: {channels}\nที่ใช้งาน: {channel}",
-  "chat.cmd_help": "คำสั่ง DarkIRC ที่ใช้ได้:\n  /nick <ชื่อ> — เปลี่ยนชื่อเล่น (1–24 ตัวอักษร ตัวเลข หรือขีดล่าง)\n  /whoami — แสดงชื่อเล่นปัจจุบัน\n  /join <#ช่อง> — เข้าร่วมหรือสลับช่อง\n  /part | /leave — ออกจากช่องปัจจุบัน\n  /channels | /list — แสดงรายการช่องที่เข้าร่วม\n  /clear — ล้างข้อความในมุมมองช่องปัจจุบัน\n  /me <การกระทำ> — ส่งข้อความการกระทำ (* nick การกระทำ)\n  /msg <เป้าหมาย> <ข้อความ> — ส่งข้อความถึงชื่อเล่นหรือ #ช่อง\n  /help — แสดงความช่วยเหลือนี้",
-  "chat.cmd_unknown": "คำสั่งที่ไม่รู้จัก '{cmd}' พิมพ์ /help เพื่อดูคำสั่ง DarkIRC",
-  "chat.unsigned_contact_uri": "ไม่รับลิงก์ nighthawk://contact? ที่ไม่ได้ลงนาม วาง nighthawk://card? ที่ลงนามแล้ว หรือกุญแจสาธารณะ DarkIRC base58 แบบดิบ",
-  "wallet.qr_alt": "คิวอาร์โค้ดที่อยู่กระเป๋า",
-  "wallet.mint_amount_placeholder": "เช่น 100",
-  "flow.now": "ตอนนี้"
+  "settings.theme_pro": "Pro — พื้นผิวคราม เน้นสีฟ้าอมเขียว"
 }

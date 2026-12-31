@@ -491,22 +491,5 @@
   "wallet.section.more": "Meira",
   "wallet.discreet_hide": "Fela inneign",
   "wallet.discreet_show": "Sýna inneign",
-  "settings.theme_pro": "Pro — indigó fletir, blágræn áhersla",
-  "chat.reserved_wallet_frame": "Ekki er hægt að senda frátekið vesks rammaforskeyti handvirkt",
-  "chat.cmd_nick_usage": "Notkun: /nick <nafn> (1–24 bók- eða tölustafir eða undirstrik)",
-  "chat.cmd_nick_set": "Gælunafn þitt er nú: {nick}",
-  "chat.cmd_join_usage": "Notkun: /join <#rás>",
-  "chat.cmd_joined": "Tókst þátt í rás: {channel}",
-  "chat.cmd_left": "Yfirgaf rás: {channel}",
-  "chat.cmd_me_usage": "Notkun: /me <aðgerð>",
-  "chat.cmd_msg_usage": "Notkun: /msg <mark> <skilaboð>",
-  "chat.cmd_whoami": "Þú ert {nick} á {channel}",
-  "chat.cmd_whoami_unnamed": "(nafnlaus)",
-  "chat.cmd_channels": "Rásir: {channels}\nVirk: {channel}",
-  "chat.cmd_help": "Tiltækar DarkIRC skipanir:\n  /nick <nafn> — Breyta gælunafni (1–24 bók- eða tölustafir eða undirstrik)\n  /whoami — Sýna núverandi gælunafn\n  /join <#rás> — Taka þátt eða skipta um rás\n  /part | /leave — Yfirgefa núverandi rás\n  /channels | /list — Lista rásir sem þú ert á\n  /clear — Hreinsa skilaboð í núverandi rásarsýn\n  /me <aðgerð> — Senda aðgerðaskilaboð (* nick aðgerð)\n  /msg <mark> <texti> — Senda skilaboð til gælunafns eða #rásar\n  /help — Sýna þessa hjálp",
-  "chat.cmd_unknown": "Óþekkt skipun '{cmd}'. Sláðu inn /help fyrir DarkIRC skipanir.",
-  "chat.unsigned_contact_uri": "Óundirrituð nighthawk://contact? tenglar eru ekki samþykktir. Límdu undirritað nighthawk://card? eða hráan DarkIRC base58 dreifilykil.",
-  "wallet.qr_alt": "QR-kóði vesksfangs",
-  "wallet.mint_amount_placeholder": "t.d. 100",
-  "flow.now": "núna"
+  "settings.theme_pro": "Pro — indigó fletir, blágræn áhersla"
 }

@@ -491,22 +491,5 @@
   "wallet.section.more": "Ще",
   "wallet.discreet_hide": "Сховати баланс",
   "wallet.discreet_show": "Показати баланс",
-  "settings.theme_pro": "Pro — індиго поверхні, ціан акцент",
-  "chat.reserved_wallet_frame": "Зарезервований префікс кадру гаманця не можна надіслати вручну",
-  "chat.cmd_nick_usage": "Використання: /nick <ім’я> (1–24 літери, цифри або підкреслення)",
-  "chat.cmd_nick_set": "Ваш нік тепер: {nick}",
-  "chat.cmd_join_usage": "Використання: /join <#канал>",
-  "chat.cmd_joined": "Ви приєдналися до каналу: {channel}",
-  "chat.cmd_left": "Ви покинули канал: {channel}",
-  "chat.cmd_me_usage": "Використання: /me <дія>",
-  "chat.cmd_msg_usage": "Використання: /msg <ціль> <повідомлення>",
-  "chat.cmd_whoami": "Ви {nick} у {channel}",
-  "chat.cmd_whoami_unnamed": "(без імені)",
-  "chat.cmd_channels": "Канали: {channels}\nАктивний: {channel}",
-  "chat.cmd_help": "Доступні команди DarkIRC:\n  /nick <ім’я> — Змінити нік (1–24 літери, цифри або підкреслення)\n  /whoami — Показати поточний нік\n  /join <#канал> — Приєднатися або змінити канал\n  /part | /leave — Покинути поточний канал\n  /channels | /list — Список каналів, до яких ви приєдналися\n  /clear — Очистити повідомлення в поточному вигляді каналу\n  /me <дія> — Надіслати повідомлення-дію (* nick дія)\n  /msg <ціль> <текст> — Надіслати повідомлення ніку або #каналу\n  /help — Показати цю довідку",
-  "chat.cmd_unknown": "Невідома команда '{cmd}'. Введіть /help для команд DarkIRC.",
-  "chat.unsigned_contact_uri": "Непідписані посилання nighthawk://contact? не приймаються. Вставте підписану nighthawk://card? або сирий відкритий ключ DarkIRC base58.",
-  "wallet.qr_alt": "QR-код адреси гаманця",
-  "wallet.mint_amount_placeholder": "напр. 100",
-  "flow.now": "зараз"
+  "settings.theme_pro": "Pro — індиго поверхні, ціан акцент"
 }

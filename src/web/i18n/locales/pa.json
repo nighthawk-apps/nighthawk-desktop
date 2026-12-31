@@ -491,22 +491,5 @@
   "wallet.section.more": "ਹੋਰ",
   "wallet.discreet_hide": "ਬਕਾਇਆ ਲੁਕਾਓ",
   "wallet.discreet_show": "ਬਕਾਇਆ ਵਿਖਾਓ",
-  "settings.theme_pro": "Pro — ਨੀਲੀਆਂ ਸਤਹਾਂ, ਸਿਆਨ ਜ਼ੋਰ",
-  "chat.reserved_wallet_frame": "ਰਾਖਵਾਂ ਵਾਲਿਟ ਫਰੇਮ ਅਗੇਤਰ ਹੱਥੀਂ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਦਾ",
-  "chat.cmd_nick_usage": "ਵਰਤੋਂ: /nick <ਨਾਮ> (1–24 ਅੱਖਰ, ਅੰਕ ਜਾਂ ਅੰਡਰਸਕੋਰ)",
-  "chat.cmd_nick_set": "ਤੁਹਾਡਾ ਉਪਨਾਮ ਹੁਣ ਹੈ: {nick}",
-  "chat.cmd_join_usage": "ਵਰਤੋਂ: /join <#ਚੈਨਲ>",
-  "chat.cmd_joined": "ਚੈਨਲ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਏ: {channel}",
-  "chat.cmd_left": "ਚੈਨਲ ਛੱਡਿਆ: {channel}",
-  "chat.cmd_me_usage": "ਵਰਤੋਂ: /me <ਕਾਰਵਾਈ>",
-  "chat.cmd_msg_usage": "ਵਰਤੋਂ: /msg <ਨਿਸ਼ਾਨਾ> <ਸੁਨੇਹਾ>",
-  "chat.cmd_whoami": "{channel} ਉੱਤੇ ਤੁਸੀਂ {nick} ਹੋ",
-  "chat.cmd_whoami_unnamed": "(ਬਿਨਾਂ ਨਾਮ)",
-  "chat.cmd_channels": "ਚੈਨਲ: {channels}\nਸਰਗਰਮ: {channel}",
-  "chat.cmd_help": "ਉਪਲਬਧ DarkIRC ਕਮਾਂਡਾਂ:\n  /nick <ਨਾਮ> — ਉਪਨਾਮ ਬਦਲੋ (1–24 ਅੱਖਰ, ਅੰਕ ਜਾਂ ਅੰਡਰਸਕੋਰ)\n  /whoami — ਮੌਜੂਦਾ ਉਪਨਾਮ ਵਿਖਾਓ\n  /join <#ਚੈਨਲ> — ਚੈਨਲ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ ਜਾਂ ਬਦਲੋ\n  /part | /leave — ਮੌਜੂਦਾ ਚੈਨਲ ਛੱਡੋ\n  /channels | /list — ਸ਼ਾਮਲ ਚੈਨਲਾਂ ਦੀ ਸੂਚੀ\n  /clear — ਮੌਜੂਦਾ ਚੈਨਲ ਝਲਕ ਦੇ ਸੁਨੇਹੇ ਸਾਫ਼ ਕਰੋ\n  /me <ਕਾਰਵਾਈ> — ਕਾਰਵਾਈ ਸੁਨੇਹਾ ਭੇਜੋ (* nick ਕਾਰਵਾਈ)\n  /msg <ਨਿਸ਼ਾਨਾ> <ਲਿਖਤ> — ਉਪਨਾਮ ਜਾਂ #ਚੈਨਲ ਨੂੰ ਸੁਨੇਹਾ ਭੇਜੋ\n  /help — ਇਹ ਮਦਦ ਵਿਖਾਓ",
-  "chat.cmd_unknown": "ਅਣਜਾਣ ਕਮਾਂਡ '{cmd}'। DarkIRC ਕਮਾਂਡਾਂ ਲਈ /help ਲਿਖੋ।",
-  "chat.unsigned_contact_uri": "ਬਿਨਾਂ ਦਸਤਖਤ ਵਾਲੇ nighthawk://contact? ਲਿੰਕ ਸਵੀਕਾਰ ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ। ਦਸਤਖਤਸ਼ੁਦਾ nighthawk://card? ਜਾਂ ਕੱਚੀ DarkIRC base58 ਜਨਤਕ ਕੁੰਜੀ ਚੇਪੋ।",
-  "wallet.qr_alt": "ਵਾਲਿਟ ਪਤੇ ਦਾ QR ਕੋਡ",
-  "wallet.mint_amount_placeholder": "ਜਿਵੇਂ 100",
-  "flow.now": "ਹੁਣ"
+  "settings.theme_pro": "Pro — ਨੀਲੀਆਂ ਸਤਹਾਂ, ਸਿਆਨ ਜ਼ੋਰ"
 }

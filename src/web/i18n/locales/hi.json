@@ -491,22 +491,5 @@
   "wallet.section.more": "अधिक",
   "wallet.discreet_hide": "शेष छिपाएँ",
   "wallet.discreet_show": "शेष दिखाएँ",
-  "settings.theme_pro": "Pro — नील सतहें, सियान उच्चारण",
-  "chat.reserved_wallet_frame": "आरक्षित वॉलेट फ़्रेम उपसर्ग मैन्युअल रूप से नहीं भेजा जा सकता",
-  "chat.cmd_nick_usage": "उपयोग: /nick <नाम> (1–24 अक्षर, अंक या अंडरस्कोर)",
-  "chat.cmd_nick_set": "आपका उपनाम अब है: {nick}",
-  "chat.cmd_join_usage": "उपयोग: /join <#चैनल>",
-  "chat.cmd_joined": "चैनल में शामिल हुए: {channel}",
-  "chat.cmd_left": "चैनल छोड़ा: {channel}",
-  "chat.cmd_me_usage": "उपयोग: /me <क्रिया>",
-  "chat.cmd_msg_usage": "उपयोग: /msg <लक्ष्य> <संदेश>",
-  "chat.cmd_whoami": "{channel} पर आप {nick} हैं",
-  "chat.cmd_whoami_unnamed": "(बिना नाम)",
-  "chat.cmd_channels": "चैनल: {channels}\nसक्रिय: {channel}",
-  "chat.cmd_help": "उपलब्ध DarkIRC कमांड:\n  /nick <नाम> — उपनाम बदलें (1–24 अक्षर, अंक या अंडरस्कोर)\n  /whoami — वर्तमान उपनाम दिखाएँ\n  /join <#चैनल> — चैनल में शामिल हों या बदलें\n  /part | /leave — वर्तमान चैनल छोड़ें\n  /channels | /list — शामिल चैनलों की सूची\n  /clear — वर्तमान चैनल दृश्य के संदेश साफ़ करें\n  /me <क्रिया> — क्रिया संदेश भेजें (* nick क्रिया)\n  /msg <लक्ष्य> <पाठ> — उपनाम या #चैनल को संदेश भेजें\n  /help — यह सहायता दिखाएँ",
-  "chat.cmd_unknown": "अज्ञात कमांड '{cmd}'। DarkIRC कमांड के लिए /help लिखें।",
-  "chat.unsigned_contact_uri": "अहस्ताक्षरित nighthawk://contact? लिंक स्वीकार नहीं किए जाते। हस्ताक्षरित nighthawk://card? या कच्ची DarkIRC base58 सार्वजनिक कुंजी चिपकाएँ।",
-  "wallet.qr_alt": "वॉलेट पते का QR कोड",
-  "wallet.mint_amount_placeholder": "उदा. 100",
-  "flow.now": "अभी"
+  "settings.theme_pro": "Pro — नील सतहें, सियान उच्चारण"
 }

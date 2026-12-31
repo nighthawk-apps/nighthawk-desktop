@@ -491,22 +491,5 @@
   "wallet.section.more": "עוד",
   "wallet.discreet_hide": "הסתר יתרה",
   "wallet.discreet_show": "הצג יתרה",
-  "settings.theme_pro": "Pro — משטחי אינדיגו, הדגשת ציאן",
-  "chat.reserved_wallet_frame": "לא ניתן לשלוח ידנית קידומת מסגרת ארנק שמורה",
-  "chat.cmd_nick_usage": "שימוש: /nick <שם> (1–24 תווים אלפאנומריים או קו תחתון)",
-  "chat.cmd_nick_set": "הכינוי שלך כעת: {nick}",
-  "chat.cmd_join_usage": "שימוש: /join <#ערוץ>",
-  "chat.cmd_joined": "הצטרפת לערוץ: {channel}",
-  "chat.cmd_left": "עזבת את הערוץ: {channel}",
-  "chat.cmd_me_usage": "שימוש: /me <פעולה>",
-  "chat.cmd_msg_usage": "שימוש: /msg <יעד> <הודעה>",
-  "chat.cmd_whoami": "את/ה {nick} ב-{channel}",
-  "chat.cmd_whoami_unnamed": "(ללא שם)",
-  "chat.cmd_channels": "ערוצים: {channels}\nפעיל: {channel}",
-  "chat.cmd_help": "פקודות DarkIRC זמינות:\n  /nick <שם> — שינוי כינוי (1–24 תווים אלפאנומריים או קו תחתון)\n  /whoami — הצגת הכינוי הנוכחי\n  /join <#ערוץ> — הצטרפות או מעבר לערוץ\n  /part | /leave — עזיבת הערוץ הנוכחי\n  /channels | /list — רשימת הערוצים שהצטרפת אליהם\n  /clear — ניקוי הודעות בתצוגת הערוץ הנוכחי\n  /me <פעולה> — שליחת הודעת פעולה (* nick פעולה)\n  /msg <יעד> <טקסט> — שליחת הודעה לכינוי או ל-#ערוץ\n  /help — הצגת עזרה זו",
-  "chat.cmd_unknown": "פקודה לא ידועה '{cmd}'. הקלידו /help לפקודות DarkIRC.",
-  "chat.unsigned_contact_uri": "קישורי nighthawk://contact? לא חתומים אינם מתקבלים. הדביקו nighthawk://card? חתום או מפתח ציבורי DarkIRC base58 גולמי.",
-  "wallet.qr_alt": "קוד QR של כתובת הארנק",
-  "wallet.mint_amount_placeholder": "לדוגמה 100",
-  "flow.now": "עכשיו"
+  "settings.theme_pro": "Pro — משטחי אינדיגו, הדגשת ציאן"
 }

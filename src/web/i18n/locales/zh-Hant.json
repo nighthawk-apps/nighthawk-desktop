@@ -491,22 +491,5 @@
   "wallet.section.more": "更多",
   "wallet.discreet_hide": "隱藏餘額",
   "wallet.discreet_show": "顯示餘額",
-  "settings.theme_pro": "Pro — 靛藍色表面，青色強調",
-  "chat.reserved_wallet_frame": "不能手動傳送保留的錢包訊框前綴",
-  "chat.cmd_nick_usage": "用法：/nick <名稱>（1–24 個字母、數字或底線）",
-  "chat.cmd_nick_set": "你的暱稱現在是：{nick}",
-  "chat.cmd_join_usage": "用法：/join <#頻道>",
-  "chat.cmd_joined": "已加入頻道：{channel}",
-  "chat.cmd_left": "已離開頻道：{channel}",
-  "chat.cmd_me_usage": "用法：/me <動作>",
-  "chat.cmd_msg_usage": "用法：/msg <對象> <訊息>",
-  "chat.cmd_whoami": "你在 {channel} 的暱稱是 {nick}",
-  "chat.cmd_whoami_unnamed": "（未命名）",
-  "chat.cmd_channels": "頻道：{channels}\n目前：{channel}",
-  "chat.cmd_help": "可用的 DarkIRC 指令：\n  /nick <名稱> — 變更暱稱（1–24 個字母、數字或底線）\n  /whoami — 顯示目前暱稱\n  /join <#頻道> — 加入或切換頻道\n  /part | /leave — 離開目前頻道\n  /channels | /list — 列出已加入的頻道\n  /clear — 清除目前頻道檢視中的訊息\n  /me <動作> — 傳送動作訊息（* nick 動作）\n  /msg <對象> <文字> — 向暱稱或 #頻道傳送訊息\n  /help — 顯示此說明",
-  "chat.cmd_unknown": "未知指令「{cmd}」。輸入 /help 查看 DarkIRC 指令。",
-  "chat.unsigned_contact_uri": "不接受未簽署的 nighthawk://contact? 連結。請貼上已簽署的 nighthawk://card? 或原始 DarkIRC base58 公開金鑰。",
-  "wallet.qr_alt": "錢包地址 QR 碼",
-  "wallet.mint_amount_placeholder": "例如 100",
-  "flow.now": "現在"
+  "settings.theme_pro": "Pro — 靛藍色表面，青色強調"
 }
