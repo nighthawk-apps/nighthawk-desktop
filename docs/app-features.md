@@ -1,6 +1,6 @@
 # What the desktop app does
 
-Everything here is in the app unless it says otherwise. Current release: **3.5.0**. It runs on macOS, Windows 10 or newer, and Linux. The tabs are **Wallet · Chat · DEX · DAO · Mine · Settings**, and the app reopens on the last one used. Desktop has no Nighthawk ID calls.
+Everything here is in the app unless it says otherwise. Current release: **3.5.1**. It runs on macOS, Windows 10 or newer, and Linux. The tabs are **Wallet · Chat · DEX · DAO · Mine · Settings**, and the app reopens on the last one used. Desktop has no Nighthawk ID calls.
 
 ## Wallet
 

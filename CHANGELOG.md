@@ -2,6 +2,11 @@
 
 Notes for releases before 3.4.1 are on the [releases page](https://github.com/nighthawk-apps/nighthawk-desktop/releases).
 
+## 3.5.1 (2026-12-31)
+
+- **Release workflow:** Publish desktop GitHub releases directly after verifying all platform assets and `SHA256SUMS.txt`, with prerelease, `make_latest`, and already-published version guards.
+- **Blackhawk pin:** Pin `blackhawk` `v0.4.15` (`7526604833`) for the Nighthawk `3.5.1` train.
+
 ## 3.5.0 (2026-12-30)
 
 - **UnifOMR v4 (proto `4.0.0`):** Replaced the old `strictOmrOnly` preference with `unifOmrV4` in `prefs.json` (default off; unknown legacy fields are ignored). Updated Settings copy to document the busy-chain ~31.1 MiB daily session-key upload, the 20-match window cap and observable halt on overflow, the temporary 512-entry directory limit, and that DarkFi payments are not post-quantum.

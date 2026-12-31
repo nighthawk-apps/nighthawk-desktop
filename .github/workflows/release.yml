@@ -20,7 +20,7 @@ env:
   # Pinned Blackhawk commit this desktop release builds against. The jobs read it
   # from the checked-out file, never from the env context: a dispatched tag may pin
   # another commit than the branch whose workflow runs.
-  BLACKHAWK_REF: 77aa6fe9fd5131e538a58924ece456139b6426bb
+  BLACKHAWK_REF: 7526604833ba00121e96383a47e912535b28e3c4
 
 jobs:
   build-linux:
