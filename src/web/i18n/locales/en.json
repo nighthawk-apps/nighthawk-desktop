@@ -491,5 +491,22 @@
   "wallet.section.more": "More",
   "wallet.discreet_hide": "Hide balance",
   "wallet.discreet_show": "Show balance",
-  "settings.theme_pro": "Pro — indigo surfaces, cyan accent"
+  "settings.theme_pro": "Pro — indigo surfaces, cyan accent",
+  "chat.reserved_wallet_frame": "Reserved wallet frame prefix cannot be sent manually",
+  "chat.cmd_nick_usage": "Usage: /nick <name> (1–24 alphanumeric/underscore characters)",
+  "chat.cmd_nick_set": "Your nickname is now: {nick}",
+  "chat.cmd_join_usage": "Usage: /join <#channel>",
+  "chat.cmd_joined": "Joined channel: {channel}",
+  "chat.cmd_left": "Left channel: {channel}",
+  "chat.cmd_me_usage": "Usage: /me <action>",
+  "chat.cmd_msg_usage": "Usage: /msg <target> <message>",
+  "chat.cmd_whoami": "You are {nick} on {channel}",
+  "chat.cmd_whoami_unnamed": "(unnamed)",
+  "chat.cmd_channels": "Channels: {channels}\nActive: {channel}",
+  "chat.cmd_help": "Available DarkIRC commands:\n  /nick <name> — Change nickname (1–24 alphanumeric/underscore)\n  /whoami — Show your current nickname\n  /join <#channel> — Join or switch to channel\n  /part | /leave — Leave current channel\n  /channels | /list — List joined channels\n  /clear — Clear messages in current channel view\n  /me <action> — Send action message (* nick action)\n  /msg <target> <text> — Send message to nick or #channel\n  /help — Show this help message",
+  "chat.cmd_unknown": "Unknown command '{cmd}'. Type /help for DarkIRC commands.",
+  "chat.unsigned_contact_uri": "Unsigned nighthawk://contact? links are not accepted. Paste a signed nighthawk://card? or a raw DarkIRC base58 public key.",
+  "wallet.qr_alt": "Wallet address QR code",
+  "wallet.mint_amount_placeholder": "e.g. 100",
+  "flow.now": "now"
 }

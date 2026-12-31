@@ -491,5 +491,22 @@
   "wallet.section.more": "Další",
   "wallet.discreet_hide": "Skrýt zůstatek",
   "wallet.discreet_show": "Zobrazit zůstatek",
-  "settings.theme_pro": "Pro — indigové plochy, azurový akcent"
+  "settings.theme_pro": "Pro — indigové plochy, azurový akcent",
+  "chat.reserved_wallet_frame": "Vyhrazenou předponu rámce peněženky nelze odeslat ručně",
+  "chat.cmd_nick_usage": "Použití: /nick <jméno> (1–24 písmen, číslic nebo podtržítka)",
+  "chat.cmd_nick_set": "Vaše přezdívka je nyní: {nick}",
+  "chat.cmd_join_usage": "Použití: /join <#kanál>",
+  "chat.cmd_joined": "Připojeno ke kanálu: {channel}",
+  "chat.cmd_left": "Opustili jste kanál: {channel}",
+  "chat.cmd_me_usage": "Použití: /me <akce>",
+  "chat.cmd_msg_usage": "Použití: /msg <cíl> <zpráva>",
+  "chat.cmd_whoami": "Jste {nick} na {channel}",
+  "chat.cmd_whoami_unnamed": "(bez jména)",
+  "chat.cmd_channels": "Kanály: {channels}\nAktivní: {channel}",
+  "chat.cmd_help": "Dostupné příkazy DarkIRC:\n  /nick <jméno> — Změnit přezdívku (1–24 písmen, číslic nebo podtržítka)\n  /whoami — Zobrazit aktuální přezdívku\n  /join <#kanál> — Připojit se nebo přepnout kanál\n  /part | /leave — Opustit aktuální kanál\n  /channels | /list — Vypsat připojené kanály\n  /clear — Vymazat zprávy v aktuálním zobrazení kanálu\n  /me <akce> — Odeslat akční zprávu (* nick akce)\n  /msg <cíl> <text> — Odeslat zprávu přezdívce nebo #kanálu\n  /help — Zobrazit tuto nápovědu",
+  "chat.cmd_unknown": "Neznámý příkaz '{cmd}'. Zadejte /help pro příkazy DarkIRC.",
+  "chat.unsigned_contact_uri": "Nepodepsané odkazy nighthawk://contact? se nepřijímají. Vložte podepsanou nighthawk://card? nebo surový veřejný klíč DarkIRC base58.",
+  "wallet.qr_alt": "QR kód adresy peněženky",
+  "wallet.mint_amount_placeholder": "např. 100",
+  "flow.now": "teď"
 }

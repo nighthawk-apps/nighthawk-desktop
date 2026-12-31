@@ -491,5 +491,22 @@
   "wallet.section.more": "Mehr",
   "wallet.discreet_hide": "Guthaben ausblenden",
   "wallet.discreet_show": "Guthaben anzeigen",
-  "settings.theme_pro": "Pro — indigofarbene Flächen, Cyan-Akzent"
+  "settings.theme_pro": "Pro — indigofarbene Flächen, Cyan-Akzent",
+  "chat.reserved_wallet_frame": "Reserviertes Wallet-Rahmenpräfix kann nicht manuell gesendet werden",
+  "chat.cmd_nick_usage": "Verwendung: /nick <Name> (1–24 alphanumerische Zeichen oder Unterstrich)",
+  "chat.cmd_nick_set": "Dein Spitzname ist jetzt: {nick}",
+  "chat.cmd_join_usage": "Verwendung: /join <#Kanal>",
+  "chat.cmd_joined": "Kanal beigetreten: {channel}",
+  "chat.cmd_left": "Kanal verlassen: {channel}",
+  "chat.cmd_me_usage": "Verwendung: /me <Aktion>",
+  "chat.cmd_msg_usage": "Verwendung: /msg <Ziel> <Nachricht>",
+  "chat.cmd_whoami": "Du bist {nick} auf {channel}",
+  "chat.cmd_whoami_unnamed": "(ohne Namen)",
+  "chat.cmd_channels": "Kanäle: {channels}\nAktiv: {channel}",
+  "chat.cmd_help": "Verfügbare DarkIRC-Befehle:\n  /nick <Name> — Spitznamen ändern (1–24 alphanumerische Zeichen oder Unterstrich)\n  /whoami — Aktuellen Spitznamen anzeigen\n  /join <#Kanal> — Kanal beitreten oder wechseln\n  /part | /leave — Aktuellen Kanal verlassen\n  /channels | /list — Beigetretene Kanäle auflisten\n  /clear — Nachrichten in der aktuellen Kanalansicht löschen\n  /me <Aktion> — Aktionsnachricht senden (* nick Aktion)\n  /msg <Ziel> <Text> — Nachricht an Spitznamen oder #Kanal senden\n  /help — Diese Hilfe anzeigen",
+  "chat.cmd_unknown": "Unbekannter Befehl '{cmd}'. Tippe /help für DarkIRC-Befehle.",
+  "chat.unsigned_contact_uri": "Unsignierte nighthawk://contact?-Links werden nicht angenommen. Füge eine signierte nighthawk://card? oder einen rohen DarkIRC-base58-öffentlichen Schlüssel ein.",
+  "wallet.qr_alt": "QR-Code der Wallet-Adresse",
+  "wallet.mint_amount_placeholder": "z. B. 100",
+  "flow.now": "jetzt"
 }

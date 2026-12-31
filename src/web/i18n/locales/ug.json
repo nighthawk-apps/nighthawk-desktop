@@ -491,5 +491,22 @@
   "wallet.section.more": "تېخىمۇ كۆپ",
   "wallet.discreet_hide": "قالدۇقنى يوشۇر",
   "wallet.discreet_show": "قالدۇقنى كۆرسەت",
-  "settings.theme_pro": "Pro — يېشىل كۆك يۈز، سىيان ئۇرغۇ"
+  "settings.theme_pro": "Pro — يېشىل كۆك يۈز، سىيان ئۇرغۇ",
+  "chat.reserved_wallet_frame": "زاپاستىكى ھەميان رامكىسى ئالدى قوشۇمچىسىنى قولدا ئەۋەتكىلى بولمايدۇ",
+  "chat.cmd_nick_usage": "ئىشلىتىش: /nick <ئات> (1–24 ھەرپ، سان ياكى ئاستى سىزىق)",
+  "chat.cmd_nick_set": "تەخەللۇسىڭىز ھازىر: {nick}",
+  "chat.cmd_join_usage": "ئىشلىتىش: /join <#قانال>",
+  "chat.cmd_joined": "قانالغا قوشۇلدىڭىز: {channel}",
+  "chat.cmd_left": "قانالدىن ئايرىلدىڭىز: {channel}",
+  "chat.cmd_me_usage": "ئىشلىتىش: /me <ھەرىكەت>",
+  "chat.cmd_msg_usage": "ئىشلىتىش: /msg <نىشان> <ئۇچۇر>",
+  "chat.cmd_whoami": "{channel} دا سىز {nick}",
+  "chat.cmd_whoami_unnamed": "(ئاتسىز)",
+  "chat.cmd_channels": "قاناللار: {channels}\nئاكتىپ: {channel}",
+  "chat.cmd_help": "ئىشلەتكىلى بولىدىغان DarkIRC بۇيرۇقلىرى:\n  /nick <ئات> — تەخەللۇسنى ئۆزگەرتىش (1–24 ھەرپ، سان ياكى ئاستى سىزىق)\n  /whoami — ھازىرقى تەخەللۇسنى كۆرسىتىش\n  /join <#قانال> — قانالغا قوشۇلۇش ياكى ئالماشتۇرۇش\n  /part | /leave — ھازىرقى قانالدىن ئايرىلىش\n  /channels | /list — قوشۇلغان قاناللارنى تىزىش\n  /clear — ھازىرقى قانال كۆرۈنۈشىدىكى ئۇچۇرلارنى تازىلاش\n  /me <ھەرىكەت> — ھەرىكەت ئۇچۇرى ئەۋەتىش (* nick ھەرىكەت)\n  /msg <نىشان> <تېكىست> — تەخەللۇس ياكى #قانالغا ئۇچۇر ئەۋەتىش\n  /help — بۇ ياردەمنى كۆرسىتىش",
+  "chat.cmd_unknown": "نامەلۇم بۇيرۇق '{cmd}'. DarkIRC بۇيرۇقلىرى ئۈچۈن /help نى كىرگۈزۈڭ.",
+  "chat.unsigned_contact_uri": "ئىمزاسىز nighthawk://contact? ئۇلانمىلىرى قوبۇل قىلىنمايدۇ. ئىمزالانغان nighthawk://card? ياكى خام DarkIRC base58 ئاممىۋى ئاچقۇچنى چاپلاڭ.",
+  "wallet.qr_alt": "ھەميان ئادرېسىنىڭ QR كودى",
+  "wallet.mint_amount_placeholder": "مەسىلەن 100",
+  "flow.now": "ھازىر"
 }

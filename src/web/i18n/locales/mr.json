@@ -491,5 +491,22 @@
   "wallet.section.more": "अधिक",
   "wallet.discreet_hide": "शिल्लक लपवा",
   "wallet.discreet_show": "शिल्लक दाखवा",
-  "settings.theme_pro": "Pro — निळ्या पृष्ठभाग, सियान जोर"
+  "settings.theme_pro": "Pro — निळ्या पृष्ठभाग, सियान जोर",
+  "chat.reserved_wallet_frame": "राखीव वॉलेट फ्रेम उपसर्ग स्वहस्ते पाठवता येत नाही",
+  "chat.cmd_nick_usage": "वापर: /nick <नाव> (1–24 अक्षरे, अंक किंवा अधोरेख)",
+  "chat.cmd_nick_set": "तुमचे टोपणनाव आता आहे: {nick}",
+  "chat.cmd_join_usage": "वापर: /join <#चॅनेल>",
+  "chat.cmd_joined": "चॅनेलमध्ये सामील झालात: {channel}",
+  "chat.cmd_left": "चॅनेल सोडले: {channel}",
+  "chat.cmd_me_usage": "वापर: /me <कृती>",
+  "chat.cmd_msg_usage": "वापर: /msg <लक्ष्य> <संदेश>",
+  "chat.cmd_whoami": "{channel} वर तुम्ही {nick} आहात",
+  "chat.cmd_whoami_unnamed": "(नाव नाही)",
+  "chat.cmd_channels": "चॅनेल: {channels}\nसक्रिय: {channel}",
+  "chat.cmd_help": "उपलब्ध DarkIRC आज्ञा:\n  /nick <नाव> — टोपणनाव बदला (1–24 अक्षरे, अंक किंवा अधोरेख)\n  /whoami — सध्याचे टोपणनाव दाखवा\n  /join <#चॅनेल> — चॅनेलमध्ये सामील व्हा किंवा बदला\n  /part | /leave — सध्याचे चॅनेल सोडा\n  /channels | /list — सामील झालेल्या चॅनेलची यादी\n  /clear — सध्याच्या चॅनेल दृश्यातील संदेश साफ करा\n  /me <कृती> — कृती संदेश पाठवा (* nick कृती)\n  /msg <लक्ष्य> <मजकूर> — टोपणनाव किंवा #चॅनेलला संदेश पाठवा\n  /help — ही मदत दाखवा",
+  "chat.cmd_unknown": "अज्ञात आज्ञा '{cmd}'. DarkIRC आज्ञांसाठी /help टाइप करा.",
+  "chat.unsigned_contact_uri": "स्वाक्षरी नसलेले nighthawk://contact? दुवे स्वीकारले जात नाहीत. स्वाक्षरी केलेले nighthawk://card? किंवा कच्ची DarkIRC base58 सार्वजनिक की पेस्ट करा.",
+  "wallet.qr_alt": "वॉलेट पत्त्याचा QR कोड",
+  "wallet.mint_amount_placeholder": "उदा. 100",
+  "flow.now": "आता"
 }

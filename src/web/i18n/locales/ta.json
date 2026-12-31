@@ -491,5 +491,22 @@
   "wallet.section.more": "மேலும்",
   "wallet.discreet_hide": "இருப்பு மறை",
   "wallet.discreet_show": "இருப்பு காட்டு",
-  "settings.theme_pro": "Pro — இண்டிகோ மேற்பரப்பு, சியான் வலியுறுத்தல்"
+  "settings.theme_pro": "Pro — இண்டிகோ மேற்பரப்பு, சியான் வலியுறுத்தல்",
+  "chat.reserved_wallet_frame": "ஒதுக்கப்பட்ட பணப்பை சட்டக முன்னொட்டை கைமுறையாக அனுப்ப முடியாது",
+  "chat.cmd_nick_usage": "பயன்பாடு: /nick <பெயர்> (1–24 எழுத்து, எண் அல்லது அடிக்கோடு)",
+  "chat.cmd_nick_set": "உங்கள் புனைபெயர் இப்போது: {nick}",
+  "chat.cmd_join_usage": "பயன்பாடு: /join <#அலைவரிசை>",
+  "chat.cmd_joined": "அலைவரிசையில் சேர்ந்தீர்கள்: {channel}",
+  "chat.cmd_left": "அலைவரிசையை விட்டு வெளியேறினீர்கள்: {channel}",
+  "chat.cmd_me_usage": "பயன்பாடு: /me <செயல்>",
+  "chat.cmd_msg_usage": "பயன்பாடு: /msg <இலக்கு> <செய்தி>",
+  "chat.cmd_whoami": "{channel} இல் நீங்கள் {nick}",
+  "chat.cmd_whoami_unnamed": "(பெயரில்லாதவர்)",
+  "chat.cmd_channels": "அலைவரிசைகள்: {channels}\nசெயலில்: {channel}",
+  "chat.cmd_help": "கிடைக்கும் DarkIRC கட்டளைகள்:\n  /nick <பெயர்> — புனைபெயரை மாற்று (1–24 எழுத்து, எண் அல்லது அடிக்கோடு)\n  /whoami — தற்போதைய புனைபெயரைக் காட்டு\n  /join <#அலைவரிசை> — அலைவரிசையில் சேர் அல்லது மாற்று\n  /part | /leave — தற்போதைய அலைவரிசையை விட்டு வெளியேறு\n  /channels | /list — சேர்ந்த அலைவரிசைகளைப் பட்டியலிடு\n  /clear — தற்போதைய அலைவரிசைக் காட்சியின் செய்திகளை அழி\n  /me <செயல்> — செயல் செய்தி அனுப்பு (* nick செயல்)\n  /msg <இலக்கு> <உரை> — புனைபெயர் அல்லது #அலைவரிசைக்கு செய்தி அனுப்பு\n  /help — இந்த உதவியைக் காட்டு",
+  "chat.cmd_unknown": "தெரியாத கட்டளை '{cmd}'. DarkIRC கட்டளைகளுக்கு /help என தட்டச்சு செய்க.",
+  "chat.unsigned_contact_uri": "கையொப்பமிடாத nighthawk://contact? இணைப்புகள் ஏற்கப்படாது. கையொப்பமிட்ட nighthawk://card? அல்லது மூல DarkIRC base58 பொது விசையை ஒட்டவும்.",
+  "wallet.qr_alt": "பணப்பை முகவரியின் QR குறியீடு",
+  "wallet.mint_amount_placeholder": "எ.கா. 100",
+  "flow.now": "இப்போது"
 }
