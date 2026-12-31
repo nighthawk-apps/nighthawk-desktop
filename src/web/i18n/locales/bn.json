@@ -491,5 +491,22 @@
   "wallet.section.more": "আরও",
   "wallet.discreet_hide": "ব্যালেন্স লুকান",
   "wallet.discreet_show": "ব্যালেন্স দেখান",
-  "settings.theme_pro": "Pro — নীল পৃষ্ঠ, সায়ান অ্যাকসেন্ট"
+  "settings.theme_pro": "Pro — নীল পৃষ্ঠ, সায়ান অ্যাকসেন্ট",
+  "chat.reserved_wallet_frame": "সংরক্ষিত ওয়ালেট ফ্রেম উপসর্গ ম্যানুয়ালি পাঠানো যায় না",
+  "chat.cmd_nick_usage": "ব্যবহার: /nick <নাম> (১–২৪টি অক্ষর, সংখ্যা বা আন্ডারস্কোর)",
+  "chat.cmd_nick_set": "আপনার ডাকনাম এখন: {nick}",
+  "chat.cmd_join_usage": "ব্যবহার: /join <#চ্যানেল>",
+  "chat.cmd_joined": "চ্যানেলে যোগ দিয়েছেন: {channel}",
+  "chat.cmd_left": "চ্যানেল ছেড়েছেন: {channel}",
+  "chat.cmd_me_usage": "ব্যবহার: /me <কাজ>",
+  "chat.cmd_msg_usage": "ব্যবহার: /msg <লক্ষ্য> <বার্তা>",
+  "chat.cmd_whoami": "{channel}-এ আপনি {nick}",
+  "chat.cmd_whoami_unnamed": "(নামহীন)",
+  "chat.cmd_channels": "চ্যানেল: {channels}\nসক্রিয়: {channel}",
+  "chat.cmd_help": "উপলব্ধ DarkIRC কমান্ড:\n  /nick <নাম> — ডাকনাম বদলান (১–২৪টি অক্ষর, সংখ্যা বা আন্ডারস্কোর)\n  /whoami — বর্তমান ডাকনাম দেখান\n  /join <#চ্যানেল> — চ্যানেলে যোগ দিন বা বদলান\n  /part | /leave — বর্তমান চ্যানেল ছাড়ুন\n  /channels | /list — যোগ দেওয়া চ্যানেলের তালিকা\n  /clear — বর্তমান চ্যানেল দৃশ্যের বার্তা মুছুন\n  /me <কাজ> — অ্যাকশন বার্তা পাঠান (* nick কাজ)\n  /msg <লক্ষ্য> <লেখা> — ডাকনাম বা #চ্যানেলে বার্তা পাঠান\n  /help — এই সহায়তা দেখান",
+  "chat.cmd_unknown": "অজানা কমান্ড '{cmd}'। DarkIRC কমান্ডের জন্য /help লিখুন।",
+  "chat.unsigned_contact_uri": "স্বাক্ষরহীন nighthawk://contact? লিঙ্ক গ্রহণ করা হয় না। স্বাক্ষরিত nighthawk://card? অথবা কাঁচা DarkIRC base58 পাবলিক কী পেস্ট করুন।",
+  "wallet.qr_alt": "ওয়ালেট ঠিকানার QR কোড",
+  "wallet.mint_amount_placeholder": "যেমন ১০০",
+  "flow.now": "এখন"
 }

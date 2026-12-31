@@ -1,11 +1,15 @@
+import { setLocale, t } from "../i18n/index.ts";
 import {
   bumpDmUnread,
   clearDmUnread,
   contactSupportsWalletFrames,
   isSignedContactCard,
   parseNighthawkContactInput,
+  UNSIGNED_CONTACT_URI_ERROR_KEY,
   upsertDmContact,
 } from "./dm-contacts.ts";
+
+setLocale("en");
 
 // Exact-case Base58 distinction
 let contacts = upsertDmContact([], { label: "Alice", publicB58: "AbcDef" });
@@ -28,7 +32,10 @@ let unsignedRejected = false;
 try {
   parseNighthawkContactInput("nighthawk://contact?nick=Alice&dm=PkAliceIos111&dr=1");
 } catch (e) {
-  unsignedRejected = e instanceof Error && e.message.includes("nighthawk://card?");
+  unsignedRejected =
+    e instanceof Error &&
+    e.message === t(UNSIGNED_CONTACT_URI_ERROR_KEY) &&
+    e.message.includes("nighthawk://card?");
 }
 if (!unsignedRejected) {
   throw new Error("unsigned nighthawk://contact? must be rejected");
@@ -100,3 +107,5 @@ if (
 ) {
   throw new Error("verified contact with PQ key and omr4 must support wallet frames");
 }
+
+console.log("dm-contacts.test.ts ok");

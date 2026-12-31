@@ -491,5 +491,22 @@
   "wallet.section.more": "更多",
   "wallet.discreet_hide": "隐藏余额",
   "wallet.discreet_show": "显示余额",
-  "settings.theme_pro": "Pro — 靛蓝色表面，青色强调"
+  "settings.theme_pro": "Pro — 靛蓝色表面，青色强调",
+  "chat.reserved_wallet_frame": "不能手动发送保留的钱包帧前缀",
+  "chat.cmd_nick_usage": "用法：/nick <名称>（1–24 个字母、数字或下划线）",
+  "chat.cmd_nick_set": "你的昵称现在是：{nick}",
+  "chat.cmd_join_usage": "用法：/join <#频道>",
+  "chat.cmd_joined": "已加入频道：{channel}",
+  "chat.cmd_left": "已离开频道：{channel}",
+  "chat.cmd_me_usage": "用法：/me <动作>",
+  "chat.cmd_msg_usage": "用法：/msg <对象> <消息>",
+  "chat.cmd_whoami": "你在 {channel} 的昵称是 {nick}",
+  "chat.cmd_whoami_unnamed": "（未命名）",
+  "chat.cmd_channels": "频道：{channels}\n当前：{channel}",
+  "chat.cmd_help": "可用的 DarkIRC 命令：\n  /nick <名称> — 更改昵称（1–24 个字母、数字或下划线）\n  /whoami — 显示当前昵称\n  /join <#频道> — 加入或切换频道\n  /part | /leave — 离开当前频道\n  /channels | /list — 列出已加入的频道\n  /clear — 清除当前频道视图中的消息\n  /me <动作> — 发送动作消息（* nick 动作）\n  /msg <对象> <文本> — 向昵称或 #频道发送消息\n  /help — 显示此帮助",
+  "chat.cmd_unknown": "未知命令“{cmd}”。输入 /help 查看 DarkIRC 命令。",
+  "chat.unsigned_contact_uri": "不接受未签名的 nighthawk://contact? 链接。请粘贴已签名的 nighthawk://card? 或原始 DarkIRC base58 公钥。",
+  "wallet.qr_alt": "钱包地址二维码",
+  "wallet.mint_amount_placeholder": "例如 100",
+  "flow.now": "现在"
 }

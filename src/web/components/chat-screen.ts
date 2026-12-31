@@ -13,6 +13,10 @@ import "./flow-sync-wave";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { ChatOutbox } from "../lib/chat-outbox";
 import { prepareInlineChatRequest } from "../lib/chat-request";
+import {
+  CHAT_REQUEST_DIALOG_TITLE_ID,
+  chatRequestDialogDismissesOnKey,
+} from "../lib/chat-request-dialog";
 import { t } from "../i18n";
 import { playNighthawkSound } from "../lib/sounds";
 import {
@@ -107,6 +111,12 @@ export class ChatScreen extends LitElement {
   private unlistenReorg?: UnlistenFn;
   private onLocale = () => {
     this.localeTick++;
+  };
+  /** Close the payment-request dialog on Escape, even if focus is outside it. */
+  private onRequestModalKey = (e: KeyboardEvent) => {
+    if (!this.showRequestModal || !chatRequestDialogDismissesOnKey(e.key)) return;
+    e.preventDefault();
+    this.showRequestModal = false;
   };
   private onSyncUpdated = (e: Event) => {
     const snap = (e as CustomEvent<LightSyncState>).detail;
@@ -825,6 +835,7 @@ export class ChatScreen extends LitElement {
   async connectedCallback() {
     super.connectedCallback();
     window.addEventListener("nh-locale-changed", this.onLocale);
+    window.addEventListener("keydown", this.onRequestModalKey);
     this.status = await api.chatStatus();
     if (
       this.status !== "stopped" &&
@@ -1112,17 +1123,22 @@ export class ChatScreen extends LitElement {
     });
   }
 
-  updated() {
+  updated(changed: Map<string, unknown>) {
     // Only auto-scroll when the message list grows (not on every keystroke).
     if (this.messages.length !== this.prevMessageCount) {
       this.prevMessageCount = this.messages.length;
       this.scrollToBottom();
+    }
+    // A newly opened request dialog takes focus so Escape and typing stay inside it.
+    if (changed.has("showRequestModal") && this.showRequestModal && !changed.get("showRequestModal")) {
+      this.shadowRoot?.querySelector<HTMLElement>(".req-modal input, .req-modal")?.focus();
     }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener("nh-locale-changed", this.onLocale);
+    window.removeEventListener("keydown", this.onRequestModalKey);
     window.removeEventListener(CHAT_RECEIPT_EVENT, this.onChatReceipt);
     window.removeEventListener("nighthawk-sync-updated", this.onSyncUpdated);
     this.unlisten?.();
@@ -1623,7 +1639,7 @@ export class ChatScreen extends LitElement {
 
     if (isReservedWalletFrame(text)) {
       this.draft = text;
-      this.error = "Reserved wallet frame prefix cannot be sent manually";
+      this.error = t("chat.reserved_wallet_frame");
       return false;
     }
 
@@ -1635,16 +1651,14 @@ export class ChatScreen extends LitElement {
       switch (cmd) {
         case "/nick": {
           if (!arg) {
-            this.pushSystem(
-              "Usage: /nick <name> (1–24 alphanumeric/underscore characters)",
-            );
+            this.pushSystem(t("chat.cmd_nick_usage"));
             return false;
           }
           try {
             await api.setChatNick(arg);
             this.nick = await api.getChatNick();
             await this.refreshContactCard();
-            this.pushSystem(`Your nickname is now: ${this.nick}`);
+            this.pushSystem(t("chat.cmd_nick_set", { nick: this.nick }));
           } catch (e: unknown) {
             const msg = formatInvokeError(e);
             this.error = msg;
@@ -1654,7 +1668,7 @@ export class ChatScreen extends LitElement {
         }
         case "/join": {
           if (!arg) {
-            this.pushSystem("Usage: /join <#channel>");
+            this.pushSystem(t("chat.cmd_join_usage"));
             return false;
           }
           const normalized = arg.startsWith("#") ? arg : `#${arg}`;
@@ -1664,7 +1678,7 @@ export class ChatScreen extends LitElement {
             this.channelsList = [...this.channelsList, targetChan];
           }
           this.switchChannel(targetChan);
-          this.pushSystem(`Joined channel: ${targetChan}`, targetChan);
+          this.pushSystem(t("chat.cmd_joined", { channel: targetChan }), targetChan);
           return false;
         }
         case "/part":
@@ -1680,7 +1694,7 @@ export class ChatScreen extends LitElement {
             this.leftChannels.delete(chanKey(DEFAULT_SELECTED_CHANNEL));
           }
           this.loadChannel(this.channelsList[0]);
-          this.pushSystem(`Left channel: ${leaving}`);
+          this.pushSystem(t("chat.cmd_left", { channel: leaving }));
           return false;
         }
         case "/clear": {
@@ -1690,7 +1704,7 @@ export class ChatScreen extends LitElement {
         }
         case "/me": {
           if (!arg) {
-            this.pushSystem("Usage: /me <action>");
+            this.pushSystem(t("chat.cmd_me_usage"));
             return false;
           }
           try {
@@ -1708,12 +1722,12 @@ export class ChatScreen extends LitElement {
           const labels = this.dmContacts.map((c) => c.label.trim());
           const { target: name, text: msgContent } = splitMessageTarget(arg, labels);
           if (!msgContent) {
-            this.pushSystem("Usage: /msg <target> <message>");
+            this.pushSystem(t("chat.cmd_msg_usage"));
             return false;
           }
           if (isReservedWalletFrame(msgContent)) {
             this.draft = text;
-            this.error = "Reserved wallet frame prefix cannot be sent manually";
+            this.error = t("chat.reserved_wallet_frame");
             return false;
           }
           const target =
@@ -1735,7 +1749,12 @@ export class ChatScreen extends LitElement {
         case "/whoami": {
           try {
             this.nick = await api.getChatNick();
-            this.pushSystem(`You are ${this.nick || "(unnamed)"} on ${this.channel}`);
+            this.pushSystem(
+              t("chat.cmd_whoami", {
+                nick: this.nick || t("chat.cmd_whoami_unnamed"),
+                channel: this.channel,
+              }),
+            );
           } catch (e: unknown) {
             this.error = formatInvokeError(e);
           }
@@ -1744,27 +1763,19 @@ export class ChatScreen extends LitElement {
         case "/channels":
         case "/list": {
           this.pushSystem(
-            `Channels: ${this.channelsList.join(", ")}\nActive: ${this.channel}`,
+            t("chat.cmd_channels", {
+              channels: this.channelsList.join(", "),
+              channel: this.channel,
+            }),
           );
           return false;
         }
         case "/help": {
-          this.pushSystem(`Available DarkIRC commands:
-  /nick <name> — Change nickname (1–24 alphanumeric/underscore)
-  /whoami — Show your current nickname
-  /join <#channel> — Join or switch to channel
-  /part | /leave — Leave current channel
-  /channels | /list — List joined channels
-  /clear — Clear messages in current channel view
-  /me <action> — Send action message (* nick action)
-  /msg <target> <text> — Send message to nick or #channel
-  /help — Show this help message`);
+          this.pushSystem(t("chat.cmd_help"));
           return false;
         }
         default: {
-          this.pushSystem(
-            `Unknown command '${cmd}'. Type /help for DarkIRC commands.`,
-          );
+          this.pushSystem(t("chat.cmd_unknown", { cmd }));
           return false;
         }
       }
@@ -2232,8 +2243,19 @@ export class ChatScreen extends LitElement {
                 if (e.target === e.currentTarget) this.showRequestModal = false;
               }}
             >
-              <div class="req-modal">
-                <h3>${t("chat.modal_request_title")}</h3>
+              <div
+                class="req-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby=${CHAT_REQUEST_DIALOG_TITLE_ID}
+                tabindex="-1"
+                @keydown=${(e: KeyboardEvent) => {
+                  if (!chatRequestDialogDismissesOnKey(e.key)) return;
+                  e.stopPropagation();
+                  this.showRequestModal = false;
+                }}
+              >
+                <h3 id=${CHAT_REQUEST_DIALOG_TITLE_ID}>${t("chat.modal_request_title")}</h3>
                 <label>${t("chat.modal_amount_label")}</label>
                 <input
                   placeholder=${t("chat.modal_amount_placeholder")}
