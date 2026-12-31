@@ -491,5 +491,22 @@
   "wallet.section.more": "Mere",
   "wallet.discreet_hide": "Skjul saldo",
   "wallet.discreet_show": "Vis saldo",
-  "settings.theme_pro": "Pro — indigoblå flader, cyan-accent"
+  "settings.theme_pro": "Pro — indigoblå flader, cyan-accent",
+  "chat.reserved_wallet_frame": "Reserveret tegnebogsrammepræfiks kan ikke sendes manuelt",
+  "chat.cmd_nick_usage": "Brug: /nick <navn> (1–24 alfanumeriske tegn eller understregning)",
+  "chat.cmd_nick_set": "Dit kaldenavn er nu: {nick}",
+  "chat.cmd_join_usage": "Brug: /join <#kanal>",
+  "chat.cmd_joined": "Tilsluttede kanal: {channel}",
+  "chat.cmd_left": "Forlod kanal: {channel}",
+  "chat.cmd_me_usage": "Brug: /me <handling>",
+  "chat.cmd_msg_usage": "Brug: /msg <mål> <besked>",
+  "chat.cmd_whoami": "Du er {nick} på {channel}",
+  "chat.cmd_whoami_unnamed": "(uden navn)",
+  "chat.cmd_channels": "Kanaler: {channels}\nAktiv: {channel}",
+  "chat.cmd_help": "Tilgængelige DarkIRC-kommandoer:\n  /nick <navn> — Skift kaldenavn (1–24 alfanumeriske tegn eller understregning)\n  /whoami — Vis dit nuværende kaldenavn\n  /join <#kanal> — Tilslut eller skift kanal\n  /part | /leave — Forlad den aktuelle kanal\n  /channels | /list — Vis tilsluttede kanaler\n  /clear — Ryd beskeder i den aktuelle kanalvisning\n  /me <handling> — Send handlingsbesked (* nick handling)\n  /msg <mål> <tekst> — Send besked til kaldenavn eller #kanal\n  /help — Vis denne hjælp",
+  "chat.cmd_unknown": "Ukendt kommando '{cmd}'. Skriv /help for DarkIRC-kommandoer.",
+  "chat.unsigned_contact_uri": "Usignerede nighthawk://contact?-links accepteres ikke. Indsæt et underskrevet nighthawk://card? eller en rå DarkIRC base58-offentlig nøgle.",
+  "wallet.qr_alt": "QR-kode for tegnebogsadresse",
+  "wallet.mint_amount_placeholder": "f.eks. 100",
+  "flow.now": "nu"
 }

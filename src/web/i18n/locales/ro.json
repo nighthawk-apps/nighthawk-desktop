@@ -491,5 +491,22 @@
   "wallet.section.more": "Mai mult",
   "wallet.discreet_hide": "Ascunde soldul",
   "wallet.discreet_show": "Arată soldul",
-  "settings.theme_pro": "Pro — suprafețe indigo, accent cyan"
+  "settings.theme_pro": "Pro — suprafețe indigo, accent cyan",
+  "chat.reserved_wallet_frame": "Prefixul rezervat al cadrului de portofel nu poate fi trimis manual",
+  "chat.cmd_nick_usage": "Utilizare: /nick <nume> (1–24 caractere alfanumerice sau underscore)",
+  "chat.cmd_nick_set": "Porecla ta este acum: {nick}",
+  "chat.cmd_join_usage": "Utilizare: /join <#canal>",
+  "chat.cmd_joined": "Te-ai alăturat canalului: {channel}",
+  "chat.cmd_left": "Ai părăsit canalul: {channel}",
+  "chat.cmd_me_usage": "Utilizare: /me <acțiune>",
+  "chat.cmd_msg_usage": "Utilizare: /msg <țintă> <mesaj>",
+  "chat.cmd_whoami": "Ești {nick} pe {channel}",
+  "chat.cmd_whoami_unnamed": "(fără nume)",
+  "chat.cmd_channels": "Canale: {channels}\nActiv: {channel}",
+  "chat.cmd_help": "Comenzi DarkIRC disponibile:\n  /nick <nume> — Schimbă porecla (1–24 caractere alfanumerice sau underscore)\n  /whoami — Afișează porecla curentă\n  /join <#canal> — Intră sau schimbă canalul\n  /part | /leave — Părăsește canalul curent\n  /channels | /list — Listează canalele la care ești alăturat\n  /clear — Șterge mesajele din vizualizarea canalului curent\n  /me <acțiune> — Trimite mesaj de acțiune (* nick acțiune)\n  /msg <țintă> <text> — Trimite mesaj către o poreclă sau #canal\n  /help — Afișează acest ajutor",
+  "chat.cmd_unknown": "Comandă necunoscută '{cmd}'. Tastează /help pentru comenzile DarkIRC.",
+  "chat.unsigned_contact_uri": "Legăturile nighthawk://contact? nesemnate nu sunt acceptate. Lipește un nighthawk://card? semnat sau o cheie publică DarkIRC base58 brută.",
+  "wallet.qr_alt": "Cod QR al adresei portofelului",
+  "wallet.mint_amount_placeholder": "ex. 100",
+  "flow.now": "acum"
 }

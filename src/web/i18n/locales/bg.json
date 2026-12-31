@@ -491,5 +491,22 @@
   "wallet.section.more": "Още",
   "wallet.discreet_hide": "Скрий баланса",
   "wallet.discreet_show": "Покажи баланса",
-  "settings.theme_pro": "Pro — индиго повърхности, циан акцент"
+  "settings.theme_pro": "Pro — индиго повърхности, циан акцент",
+  "chat.reserved_wallet_frame": "Запазеният префикс на рамка на портфейла не може да се изпраща ръчно",
+  "chat.cmd_nick_usage": "Употреба: /nick <име> (1–24 букви, цифри или долна черта)",
+  "chat.cmd_nick_set": "Псевдонимът ви вече е: {nick}",
+  "chat.cmd_join_usage": "Употреба: /join <#канал>",
+  "chat.cmd_joined": "Присъединихте се към канал: {channel}",
+  "chat.cmd_left": "Напуснахте канал: {channel}",
+  "chat.cmd_me_usage": "Употреба: /me <действие>",
+  "chat.cmd_msg_usage": "Употреба: /msg <цел> <съобщение>",
+  "chat.cmd_whoami": "Вие сте {nick} в {channel}",
+  "chat.cmd_whoami_unnamed": "(без име)",
+  "chat.cmd_channels": "Канали: {channels}\nАктивен: {channel}",
+  "chat.cmd_help": "Налични команди на DarkIRC:\n  /nick <име> — Смяна на псевдоним (1–24 букви, цифри или долна черта)\n  /whoami — Показване на текущия псевдоним\n  /join <#канал> — Присъединяване или смяна на канал\n  /part | /leave — Напускане на текущия канал\n  /channels | /list — Списък на присъединените канали\n  /clear — Изчистване на съобщенията в текущия изглед\n  /me <действие> — Изпращане на съобщение за действие (* nick действие)\n  /msg <цел> <текст> — Съобщение към псевдоним или #канал\n  /help — Показване на тази помощ",
+  "chat.cmd_unknown": "Непозната команда '{cmd}'. Въведете /help за командите на DarkIRC.",
+  "chat.unsigned_contact_uri": "Неподписани връзки nighthawk://contact? не се приемат. Поставете подписана nighthawk://card? или суров публичен ключ DarkIRC base58.",
+  "wallet.qr_alt": "QR код на адреса на портфейла",
+  "wallet.mint_amount_placeholder": "напр. 100",
+  "flow.now": "сега"
 }

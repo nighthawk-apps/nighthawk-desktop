@@ -491,5 +491,22 @@
   "wallet.section.more": "మరిన్ని",
   "wallet.discreet_hide": "నిల్వ దాచు",
   "wallet.discreet_show": "నిల్వ చూపు",
-  "settings.theme_pro": "Pro — నీలి ఉపరితలాలు, సయాన్ నొక్కు"
+  "settings.theme_pro": "Pro — నీలి ఉపరితలాలు, సయాన్ నొక్కు",
+  "chat.reserved_wallet_frame": "రిజర్వ్ చేసిన వాలెట్ ఫ్రేమ్ ఉపసర్గను మాన్యువల్‌గా పంపలేము",
+  "chat.cmd_nick_usage": "వాడుక: /nick <పేరు> (1–24 అక్షరాలు, అంకెలు లేదా అండర్‌స్కోర్)",
+  "chat.cmd_nick_set": "మీ మారుపేరు ఇప్పుడు: {nick}",
+  "chat.cmd_join_usage": "వాడుక: /join <#ఛానెల్>",
+  "chat.cmd_joined": "ఛానెల్‌లో చేరారు: {channel}",
+  "chat.cmd_left": "ఛానెల్ నుంచి నిష్క్రమించారు: {channel}",
+  "chat.cmd_me_usage": "వాడుక: /me <చర్య>",
+  "chat.cmd_msg_usage": "వాడుక: /msg <లక్ష్యం> <సందేశం>",
+  "chat.cmd_whoami": "{channel}లో మీరు {nick}",
+  "chat.cmd_whoami_unnamed": "(పేరు లేదు)",
+  "chat.cmd_channels": "ఛానెల్‌లు: {channels}\nసక్రియం: {channel}",
+  "chat.cmd_help": "అందుబాటులో ఉన్న DarkIRC ఆదేశాలు:\n  /nick <పేరు> — మారుపేరు మార్చండి (1–24 అక్షరాలు, అంకెలు లేదా అండర్‌స్కోర్)\n  /whoami — ప్రస్తుత మారుపేరు చూపించు\n  /join <#ఛానెల్> — ఛానెల్‌లో చేరండి లేదా మారండి\n  /part | /leave — ప్రస్తుత ఛానెల్ నుంచి నిష్క్రమించండి\n  /channels | /list — చేరిన ఛానెల్‌ల జాబితా\n  /clear — ప్రస్తుత ఛానెల్ వీక్షణలోని సందేశాలను తుడిచివేయండి\n  /me <చర్య> — చర్య సందేశం పంపండి (* nick చర్య)\n  /msg <లక్ష్యం> <పాఠ్యం> — మారుపేరు లేదా #ఛానెల్‌కు సందేశం పంపండి\n  /help — ఈ సహాయాన్ని చూపించు",
+  "chat.cmd_unknown": "తెలియని ఆదేశం '{cmd}'. DarkIRC ఆదేశాల కోసం /help టైప్ చేయండి.",
+  "chat.unsigned_contact_uri": "సంతకం లేని nighthawk://contact? లింక్‌లు అంగీకరించబడవు. సంతకం చేసిన nighthawk://card? లేదా ముడి DarkIRC base58 పబ్లిక్ కీని అతికించండి.",
+  "wallet.qr_alt": "వాలెట్ చిరునామా QR కోడ్",
+  "wallet.mint_amount_placeholder": "ఉదా. 100",
+  "flow.now": "ఇప్పుడు"
 }

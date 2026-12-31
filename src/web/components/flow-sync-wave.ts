@@ -389,7 +389,7 @@ export class FlowSyncWave extends LitElement {
     ctx.textAlign = "left";
     ctx.fillText(`-${FLOW_WINDOW_SECONDS}s`, 0, h - FOOTER_H / 2);
     ctx.textAlign = "right";
-    ctx.fillText("now", w, h - FOOTER_H / 2);
+    ctx.fillText(t("flow.now"), w, h - FOOTER_H / 2);
     ctx.globalAlpha = 1;
   }
 

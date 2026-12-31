@@ -491,5 +491,22 @@
   "wallet.section.more": "अधिकम्",
   "wallet.discreet_hide": "शेषं गोपय",
   "wallet.discreet_show": "शेषं दर्शय",
-  "settings.theme_pro": "Pro — नीलपृष्ठाः, सियानोच्चारणम्"
+  "settings.theme_pro": "Pro — नीलपृष्ठाः, सियानोच्चारणम्",
+  "chat.reserved_wallet_frame": "आरक्षितं वित्तकोश-चौकट-उपसर्गं हस्तेन प्रेषयितुं न शक्यते",
+  "chat.cmd_nick_usage": "उपयोगः /nick <नाम> (१–२४ अक्षराणि अङ्काः वा अधोरेखा)",
+  "chat.cmd_nick_set": "भवतः उपनाम अधुना: {nick}",
+  "chat.cmd_join_usage": "उपयोगः /join <#कुल्या>",
+  "chat.cmd_joined": "कुल्यायां प्रविष्टः: {channel}",
+  "chat.cmd_left": "कुल्या त्यक्ता: {channel}",
+  "chat.cmd_me_usage": "उपयोगः /me <क्रिया>",
+  "chat.cmd_msg_usage": "उपयोगः /msg <लक्ष्यम्> <सन्देशः>",
+  "chat.cmd_whoami": "{channel} मध्ये भवान् {nick} अस्ति",
+  "chat.cmd_whoami_unnamed": "(अनाम)",
+  "chat.cmd_channels": "कुल्याः: {channels}\nसक्रिया: {channel}",
+  "chat.cmd_help": "उपलब्धाः DarkIRC आदेशाः:\n  /nick <नाम> — उपनाम परिवर्तयतु (१–२४ अक्षराणि अङ्काः वा अधोरेखा)\n  /whoami — वर्तमानम् उपनाम दर्शयतु\n  /join <#कुल्या> — कुल्यायां प्रविशतु अथवा परिवर्तयतु\n  /part | /leave — वर्तमानां कुल्यां त्यजतु\n  /channels | /list — प्रविष्टकुल्यानां सूची\n  /clear — वर्तमानकुल्यादृश्यस्य सन्देशान् मार्जयतु\n  /me <क्रिया> — क्रियासन्देशं प्रेषयतु (* nick क्रिया)\n  /msg <लक्ष्यम्> <पाठः> — उपनाम्ने #कुल्यायै वा सन्देशं प्रेषयतु\n  /help — इमां सहायतां दर्शयतु",
+  "chat.cmd_unknown": "अज्ञातः आदेशः '{cmd}'। DarkIRC आदेशार्थं /help लिखतु।",
+  "chat.unsigned_contact_uri": "अहस्ताक्षरिताः nighthawk://contact? सम्पर्कतन्तवः न स्वीक्रियन्ते। हस्ताक्षरितं nighthawk://card? अथवा मूलं DarkIRC base58 सार्वजनिककुञ्जिकां स्थापयतु।",
+  "wallet.qr_alt": "वित्तकोशसङ्केतस्य QR सङ्केतः",
+  "wallet.mint_amount_placeholder": "यथा १००",
+  "flow.now": "अधुना"
 }

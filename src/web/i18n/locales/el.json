@@ -491,5 +491,22 @@
   "wallet.section.more": "Περισσότερα",
   "wallet.discreet_hide": "Απόκρυψη υπολοίπου",
   "wallet.discreet_show": "Εμφάνιση υπολοίπου",
-  "settings.theme_pro": "Pro — λουλακί επιφάνειες, κυανή έμφαση"
+  "settings.theme_pro": "Pro — λουλακί επιφάνειες, κυανή έμφαση",
+  "chat.reserved_wallet_frame": "Το δεσμευμένο πρόθεμα πλαισίου πορτοφολιού δεν μπορεί να σταλεί χειροκίνητα",
+  "chat.cmd_nick_usage": "Χρήση: /nick <όνομα> (1–24 αλφαριθμητικοί χαρακτήρες ή κάτω παύλα)",
+  "chat.cmd_nick_set": "Το ψευδώνυμό σας είναι πλέον: {nick}",
+  "chat.cmd_join_usage": "Χρήση: /join <#κανάλι>",
+  "chat.cmd_joined": "Συνδεθήκατε στο κανάλι: {channel}",
+  "chat.cmd_left": "Αποχωρήσατε από το κανάλι: {channel}",
+  "chat.cmd_me_usage": "Χρήση: /me <ενέργεια>",
+  "chat.cmd_msg_usage": "Χρήση: /msg <στόχος> <μήνυμα>",
+  "chat.cmd_whoami": "Είστε ο/η {nick} στο {channel}",
+  "chat.cmd_whoami_unnamed": "(χωρίς όνομα)",
+  "chat.cmd_channels": "Κανάλια: {channels}\nΕνεργό: {channel}",
+  "chat.cmd_help": "Διαθέσιμες εντολές DarkIRC:\n  /nick <όνομα> — Αλλαγή ψευδωνύμου (1–24 αλφαριθμητικοί χαρακτήρες ή κάτω παύλα)\n  /whoami — Εμφάνιση τρέχοντος ψευδωνύμου\n  /join <#κανάλι> — Σύνδεση ή αλλαγή καναλιού\n  /part | /leave — Αποχώρηση από το τρέχον κανάλι\n  /channels | /list — Λίστα συνδεδεμένων καναλιών\n  /clear — Καθαρισμός μηνυμάτων στην τρέχουσα προβολή\n  /me <ενέργεια> — Αποστολή μηνύματος ενέργειας (* nick ενέργεια)\n  /msg <στόχος> <κείμενο> — Μήνυμα σε ψευδώνυμο ή #κανάλι\n  /help — Εμφάνιση αυτής της βοήθειας",
+  "chat.cmd_unknown": "Άγνωστη εντολή '{cmd}'. Πληκτρολογήστε /help για εντολές DarkIRC.",
+  "chat.unsigned_contact_uri": "Οι μη υπογεγραμμένοι σύνδεσμοι nighthawk://contact? δεν γίνονται δεκτοί. Επικολλήστε υπογεγραμμένο nighthawk://card? ή ακατέργαστο δημόσιο κλειδί DarkIRC base58.",
+  "wallet.qr_alt": "Κωδικός QR διεύθυνσης πορτοφολιού",
+  "wallet.mint_amount_placeholder": "π.χ. 100",
+  "flow.now": "τώρα"
 }
