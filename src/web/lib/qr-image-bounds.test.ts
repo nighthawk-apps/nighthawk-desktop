@@ -544,3 +544,35 @@ if (onQrFile.indexOf("jsQR") < getImageData) {
 }
 
 console.log("qr-image-bounds tests passed");
+
+// Full-resolution tiles: bounded size, overlapping, and covering the whole bitmap,
+// so a small QR that the downscaled scan misses is still read at full resolution.
+{
+  const { qrScanTiles, QR_SCAN_TILE_DIMENSION, QR_SCAN_TILE_OVERLAP } = await import("./qr-image-bounds.ts");
+  for (const [w, h] of [[4032, 3024], [5712, 4284], [8640, 6480], [12000, 5000], [3000, 1000]]) {
+    const tiles = qrScanTiles(w, h);
+    if (tiles.length === 0) fail(`no tiles for ${w}x${h}`);
+    for (const t of tiles) {
+      if (t.width > QR_SCAN_TILE_DIMENSION || t.height > QR_SCAN_TILE_DIMENSION) fail(`tile too large for ${w}x${h}`);
+      if (t.x < 0 || t.y < 0 || t.x + t.width > w || t.y + t.height > h) fail(`tile outside ${w}x${h}`);
+    }
+    // Every square region smaller than the overlap is wholly inside some tile.
+    const side = QR_SCAN_TILE_OVERLAP - 1;
+    for (let y = 0; y + side <= h; y += 97) {
+      for (let x = 0; x + side <= w; x += 89) {
+        const covered = tiles.some((t) => x >= t.x && y >= t.y && x + side <= t.x + t.width && y + side <= t.y + t.height);
+        if (!covered) fail(`region at ${x},${y} in ${w}x${h} is not whole in any tile`);
+      }
+    }
+    const rightEdge = tiles.some((t) => t.x + t.width === w);
+    const bottomEdge = tiles.some((t) => t.y + t.height === h);
+    if (!rightEdge || !bottomEdge) fail(`tiles do not reach the edges of ${w}x${h}`);
+  }
+  const small = qrScanTiles(640, 480);
+  if (small.length !== 1 || small[0].width !== 640 || small[0].height !== 480) fail("small image is one tile");
+  const sendFlow = readFileSync(new URL("../components/send-flow.ts", import.meta.url), "utf8");
+  if (!sendFlow.includes("qrScanTiles(bitmap.width, bitmap.height)")) {
+    fail("send-flow must scan full-resolution tiles when the downscaled scan finds no QR");
+  }
+}
+console.log("qr tile tests passed");

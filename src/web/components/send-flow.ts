@@ -41,6 +41,7 @@ import {
   qrImageDimensionsTooLarge,
   qrImageFileTooLarge,
   qrScanCanvasSize,
+  qrScanTiles,
   rejectQrImageBeforeDecode,
   type QrImageRejectReason,
 } from "../lib/qr-image-bounds";
@@ -311,7 +312,33 @@ export class SendFlow extends LitElement {
         if (!ctx) throw new Error(t("send.canvas_unavailable"));
         ctx.drawImage(bitmap, 0, 0, scanSize.width, scanSize.height);
         const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(img.data, img.width, img.height);
+        let code = jsQR(img.data, img.width, img.height);
+        // Downscaling can shrink a small QR in a large photo below what jsQR
+        // reads. Scan overlapping full-resolution tiles, each no larger than
+        // the bounded canvas, when the downscaled scan finds nothing.
+        if (
+          !code?.data &&
+          (scanSize.width !== bitmap.width || scanSize.height !== bitmap.height)
+        ) {
+          for (const tile of qrScanTiles(bitmap.width, bitmap.height)) {
+            canvas.width = tile.width;
+            canvas.height = tile.height;
+            ctx.drawImage(
+              bitmap,
+              tile.x,
+              tile.y,
+              tile.width,
+              tile.height,
+              0,
+              0,
+              tile.width,
+              tile.height,
+            );
+            const part = ctx.getImageData(0, 0, tile.width, tile.height);
+            code = jsQR(part.data, part.width, part.height);
+            if (code?.data) break;
+          }
+        }
         this.applyQrPayload(code?.data);
       } finally {
         bitmap.close();

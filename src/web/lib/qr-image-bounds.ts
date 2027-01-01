@@ -721,3 +721,44 @@ export function rejectQrImageBeforeDecode(
   if (qrImageDimensionsTooLarge(size.width, size.height)) return "too_many_pixels";
   return null;
 }
+
+/** A rectangle of the decoded bitmap, in bitmap pixels. */
+export type QrScanTile = { x: number; y: number; width: number; height: number };
+
+/** Largest tile side scanned at full resolution. */
+export const QR_SCAN_TILE_DIMENSION = 2048;
+
+/** Overlap between neighbouring full-resolution tiles, so a QR on a tile edge is whole in one tile. */
+export const QR_SCAN_TILE_OVERLAP = 1024;
+
+/**
+ * Full-resolution tiles covering a decoded bitmap. Each tile is at most
+ * `QR_SCAN_TILE_DIMENSION` on a side, and neighbours overlap by
+ * `QR_SCAN_TILE_OVERLAP`, so a QR code smaller than the overlap is whole in at
+ * least one tile. Used when the downscaled scan finds no code.
+ */
+export function qrScanTiles(width: number, height: number): QrScanTile[] {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+    return [];
+  }
+  const starts = (length: number): number[] => {
+    if (length <= QR_SCAN_TILE_DIMENSION) return [0];
+    const step = QR_SCAN_TILE_DIMENSION - QR_SCAN_TILE_OVERLAP;
+    const out: number[] = [];
+    for (let at = 0; at + QR_SCAN_TILE_DIMENSION < length; at += step) out.push(at);
+    out.push(length - QR_SCAN_TILE_DIMENSION);
+    return out;
+  };
+  const tiles: QrScanTile[] = [];
+  for (const y of starts(height)) {
+    for (const x of starts(width)) {
+      tiles.push({
+        x,
+        y,
+        width: Math.min(QR_SCAN_TILE_DIMENSION, width),
+        height: Math.min(QR_SCAN_TILE_DIMENSION, height),
+      });
+    }
+  }
+  return tiles;
+}
