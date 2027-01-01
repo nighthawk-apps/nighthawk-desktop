@@ -59,6 +59,7 @@
   "settings.theme_paper": "纸张 — 暖色纸上的彩色铅笔",
   "wallet.remove": "移除钱包",
   "chat.settings": "聊天设置",
+  "chat.calls_mobile_only": "一对一语音和视频通话可在 Nighthawk Android 和 iOS 上使用。",
   "app.starting": "正在启动 Nighthawk…",
   "common.retry": "重试",
   "common.refresh": "刷新",
