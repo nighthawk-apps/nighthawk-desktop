@@ -159,7 +159,7 @@ try {
   if (pageErrors.length) console.error("Page errors:", pageErrors.slice(0, 5));
   if (consoleErrors.length) console.error("Console errors:", consoleErrors.slice(0, 5));
 
-  if (crashed || pageErrors.length > 0 || consoleErrors.length > 0 || focusTrapDetected) {
+  if (crashed || clicks === 0 || pageErrors.length > 0 || consoleErrors.length > 0 || focusTrapDetected) {
     process.exit(1);
   }
   console.log("[ui-property-test] PASS");
