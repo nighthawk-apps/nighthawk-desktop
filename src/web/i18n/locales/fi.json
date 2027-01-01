@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 pysähtyi lohkossa {height}",
   "wallet.omr_overflow_body": "Yhdessä synkronointi-ikkunassa (lohkosta {height} alkaen) saapui yli 20 maksua. UnifOMR v4 pysähtyi, jotta varoja ei jää huomaamatta. Vaihtamalla täytettyyn kokeilevaan salauksenpurkuun lukeminen jatkuu siitä; palvelin voi havaita tauon ja palautuslatauksen.",
   "wallet.omr_overflow_action": "Vaihda kokeilevaan salauksenpurkuun",
+  "wallet.omr_rescan_confirm": "Tätä maksua ei ole vielä löydetty. Vaihdetaanko täytettyyn kokeilevaan salauksenpurkuun ja skannataanko lompakko uudelleen? Jos UnifOMR v4 on käytössä, tämä poistaa sen käytöstä.",
   "wallet.omr_directory_full": "Vihjeavainhakemisto on täynnä (512 tietuetta, väliaikainen raja). Synkronointi jatkuu normaalisti; jaa yksityinen maksuavaimesi chatissa Nighthawk-yhteystietojen kanssa.",
   "wallet.omr_clue_key_failed": "Vihjeavaimen rekisteröinti epäonnistui — yritetään uudelleen automaattisesti",
   "wallet.proto_mismatch": "Tämä palvelin käyttää eri light wallet -protokollaversiota. Päivitä Nighthawk, jotta synkronointi jatkuu.",

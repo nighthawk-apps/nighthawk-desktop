@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 se zastavilo na bloku {height}",
   "wallet.omr_overflow_body": "V jednom synchronizačním okně (od bloku {height}) dorazilo více než 20 plateb. UnifOMR v4 se zastavilo, aby žádné prostředky nezapadly. Přepnutím na doplněné zkušební dešifrování budete pokračovat odtud; server může pauzu i stažení obnovy zaznamenat.",
   "wallet.omr_overflow_action": "Přepnout na zkušební dešifrování",
+  "wallet.omr_rescan_confirm": "Tato platba zatím nebyla nalezena. Přepnout na doplněné zkušební dešifrování a znovu prohledat peněženku? Pokud je UnifOMR v4 zapnutý, tímto se vypne.",
   "wallet.omr_directory_full": "Adresář klíčů stop je plný (512 záznamů, dočasný limit). Synchronizace dál funguje; sdílejte svůj soukromý platební klíč v chatu s kontakty Nighthawk.",
   "wallet.omr_clue_key_failed": "Registrace klíče stop selhala — zkouším znovu automaticky",
   "wallet.proto_mismatch": "Tento server používá jinou verzi protokolu light-wallet. Aktualizujte Nighthawk, aby synchronizace mohla pokračovat.",

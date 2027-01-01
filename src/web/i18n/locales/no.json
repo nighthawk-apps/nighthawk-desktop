@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 satt på pause ved blokk {height}",
   "wallet.omr_overflow_body": "Mer enn 20 betalinger ankom i ett synkroniseringsvindu (fra blokk {height}). UnifOMR v4 stoppet slik at ingen midler går tapt. Å bytte til utfylt prøvedekryptering leser videre derfra; serveren kan observere pausen og gjenopprettingsnedlastingen.",
   "wallet.omr_overflow_action": "Bytt til prøvedekryptering",
+  "wallet.omr_rescan_confirm": "Denne betalingen er ikke funnet ennå. Bytte til polstret prøvedekryptering og skanne lommeboken på nytt? Hvis UnifOMR v4 er slått på, blir det slått av.",
   "wallet.omr_directory_full": "Katalogen for sporingsnøkler er full (512 oppføringer, midlertidig grense). Synkronisering fortsetter; del din private betalingsnøkkel i chat med Nighthawk-kontakter.",
   "wallet.omr_clue_key_failed": "Registrering av sporingsnøkkel mislyktes — prøver automatisk på nytt",
   "wallet.proto_mismatch": "Denne serveren bruker en annen versjon av light-wallet-protokollen. Oppdater Nighthawk for å fortsette å synkronisere.",

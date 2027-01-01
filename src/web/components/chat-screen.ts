@@ -967,7 +967,7 @@ export class ChatScreen extends LitElement {
       const result = await recoverMaybeMissedWithConfirm({
         confirmSwitch: () =>
           askConfirm({
-            message: t("wallet.omr_paused"),
+            message: t("wallet.omr_rescan_confirm"),
             action: t("wallet.omr_overflow_action"),
           }),
         disableUnifomrV4: () => api.setUnifomrV4Enabled(false),

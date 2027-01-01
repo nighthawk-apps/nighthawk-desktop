@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 dijeda di blok {height}",
   "wallet.omr_overflow_body": "Lebih dari 20 pembayaran masuk dalam satu jendela sinkronisasi (mulai blok {height}). UnifOMR v4 berhenti agar tidak ada dana yang terlewat. Beralih ke dekripsi percobaan ber-padding melanjutkan pembacaan dari sana; server dapat mengamati jeda dan unduhan pemulihan ini.",
   "wallet.omr_overflow_action": "Beralih ke dekripsi percobaan",
+  "wallet.omr_rescan_confirm": "Pembayaran ini belum ditemukan. Beralih ke dekripsi percobaan berpadding dan memindai ulang dompet? Jika UnifOMR v4 aktif, ini akan menonaktifkannya.",
   "wallet.omr_directory_full": "Direktori kunci petunjuk penuh (512 entri, batas sementara). Sinkronisasi tetap berjalan; bagikan kunci bayar pribadi Anda di obrolan dengan kontak Nighthawk.",
   "wallet.omr_clue_key_failed": "Pendaftaran kunci petunjuk gagal — mencoba ulang otomatis",
   "wallet.proto_mismatch": "Server ini menggunakan versi protokol light-wallet yang berbeda. Perbarui Nighthawk agar sinkronisasi tetap berjalan.",

@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 stöðvað við blokk {height}",
   "wallet.omr_overflow_body": "Fleiri en 20 greiðslur bárust í einum samstillingarglugga (frá blokk {height}). UnifOMR v4 stöðvaði svo engir fjármunir tapist. Að skipta í uppfyllta tilraunaafkóðun les áfram þaðan; netþjónninn getur séð hléið og endurheimtarniðurhalið.",
   "wallet.omr_overflow_action": "Skipta í tilraunaafkóðun",
+  "wallet.omr_rescan_confirm": "Þessi greiðsla hefur ekki fundist enn. Skipta í fyllta tilraunaafkóðun og endurskanna veskið? Ef UnifOMR v4 er virkt slekkur þetta á því.",
   "wallet.omr_directory_full": "Skrá vísbendingalykla er full (512 færslur, tímabundið hámark). Samstilling heldur áfram; deildu einkagreiðslulyklinum þínum í spjalli með Nighthawk-tengiliðum.",
   "wallet.omr_clue_key_failed": "Skráning vísbendingalykils mistókst — reyni aftur sjálfkrafa",
   "wallet.proto_mismatch": "Þessi þjónn notar aðra útgáfu light-wallet-samskiptareglunnar. Uppfærðu Nighthawk til að halda samstillingu áfram.",

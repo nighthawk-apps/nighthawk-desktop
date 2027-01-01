@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 已在區塊 {height} 暫停",
   "wallet.omr_overflow_body": "單個同步視窗（從區塊 {height} 開始）內收到了超過 20 筆付款。為避免遺漏資金，UnifOMR v4 已停止。切換到填充試探解密可從該處繼續讀取；伺服器可能會觀察到此次暫停與恢復下載。",
   "wallet.omr_overflow_action": "切換到試探解密",
+  "wallet.omr_rescan_confirm": "尚未找到這筆付款。要切換到帶填充的試探解密並重新掃描錢包嗎？如果 UnifOMR v4 已開啟，這會將其關閉。",
   "wallet.omr_directory_full": "線索金鑰目錄已滿（512 筆，臨時限制）。同步會繼續運作；請在聊天中與 Nighthawk 聯絡人直接分享您的私密收款金鑰。",
   "wallet.omr_clue_key_failed": "線索金鑰註冊失敗 — 正在自動重試",
   "wallet.proto_mismatch": "此伺服器使用不同的輕錢包協定版本。請更新 Nighthawk 以繼續同步。",

@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 gepauzeerd bij blok {height}",
   "wallet.omr_overflow_body": "Er kwamen meer dan 20 betalingen binnen in één synchronisatievenster (vanaf blok {height}). UnifOMR v4 is gestopt zodat er geen betalingen worden gemist. Overschakelen naar opgevulde proefontsleuteling leest vanaf daar verder; de server kan de pauze en hersteldownload zien.",
   "wallet.omr_overflow_action": "Overschakelen naar proefontsleuteling",
+  "wallet.omr_rescan_confirm": "Deze betaling is nog niet gevonden. Overschakelen naar opgevulde proefontsleuteling en de wallet opnieuw scannen? Als UnifOMR v4 aan staat, wordt het hiermee uitgeschakeld.",
   "wallet.omr_directory_full": "Aanwijzingssleutel-directory is vol (512 vermeldingen, tijdelijke limiet). Synchronisatie blijft werken; deel je privé betaalsleutel in chat met Nighthawk-contacten.",
   "wallet.omr_clue_key_failed": "Registratie van aanwijzingssleutel mislukt — automatisch opnieuw proberen",
   "wallet.proto_mismatch": "Deze server spreekt een andere versie van het light-wallet-protocol. Werk Nighthawk bij om te blijven synchroniseren.",

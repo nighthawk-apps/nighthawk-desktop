@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 in pausa al blocco {height}",
   "wallet.omr_overflow_body": "Sono arrivati più di 20 pagamenti in una singola finestra di sincronizzazione (dal blocco {height}). UnifOMR v4 si è fermato per non perdere fondi. Passare alla decifrazione di prova con riempimento legge i dati successivi da quel punto; il server può osservare la pausa e il download di ripristino.",
   "wallet.omr_overflow_action": "Passa alla decifrazione di prova",
+  "wallet.omr_rescan_confirm": "Questo pagamento non è ancora stato trovato. Passare alla decifrazione di prova con padding e ripetere la scansione del portafoglio? Se UnifOMR v4 è attivo, questa operazione lo disattiverà.",
   "wallet.omr_directory_full": "La directory delle chiavi indizio è piena (512 voci, limite temporaneo). La sincronizzazione continua; condividi la tua chiave privata di pagamento in chat con i contatti Nighthawk.",
   "wallet.omr_clue_key_failed": "Registrazione chiave indizio non riuscita — nuovo tentativo automatico",
   "wallet.proto_mismatch": "Questo server usa un'altra versione del protocollo light-wallet. Aggiorna Nighthawk per continuare la sincronizzazione.",

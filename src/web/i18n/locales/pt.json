@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 pausado no bloco {height}",
   "wallet.omr_overflow_body": "Mais de 20 pagamentos chegaram em uma janela de sincronização (a partir do bloco {height}). O UnifOMR v4 parou para que nenhum valor seja perdido. Mudar para descriptografia de teste preenchida continua a leitura a partir dali; o servidor pode observar a pausa e o download de recuperação.",
   "wallet.omr_overflow_action": "Mudar para descriptografia de teste",
+  "wallet.omr_rescan_confirm": "Este pagamento ainda não foi encontrado. Mudar para a descriptografia de teste com preenchimento e reescanear a carteira? Se o UnifOMR v4 estiver ativado, isso irá desativá-lo.",
   "wallet.omr_directory_full": "O diretório de chaves de pista está cheio (512 entradas, limite temporário). A sincronização continua funcionando; compartilhe sua chave privada de pagamento no chat com contatos do Nighthawk.",
   "wallet.omr_clue_key_failed": "Falha ao registrar a chave de pista — tentando novamente automaticamente",
   "wallet.proto_mismatch": "Este servidor usa uma versão diferente do protocolo light-wallet. Atualize o Nighthawk para continuar sincronizando.",

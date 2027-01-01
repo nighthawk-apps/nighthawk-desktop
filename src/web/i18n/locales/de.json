@@ -92,6 +92,7 @@
   "wallet.omr_overflow_title": "UnifOMR v4 pausiert bei Block {height}",
   "wallet.omr_overflow_body": "In einem Synchronisierungsfenster (ab Block {height}) sind mehr als 20 Zahlungen eingegangen. UnifOMR v4 wurde angehalten, damit kein Guthaben übersehen wird. Mit aufgefüllter Testentschlüsselung wird ab dort weitergelesen; der Server kann die Pause und den Nachlade-Download erkennen.",
   "wallet.omr_overflow_action": "Zur Testentschlüsselung wechseln",
+  "wallet.omr_rescan_confirm": "Diese Zahlung wurde noch nicht gefunden. Zur gepaddeten Testentschlüsselung wechseln und die Wallet erneut scannen? Falls UnifOMR v4 aktiviert ist, wird es dabei ausgeschaltet.",
   "wallet.omr_directory_full": "Das Hinweisschlüssel-Verzeichnis ist voll (512 Einträge, vorübergehendes Limit). Die Synchronisierung läuft weiter; teile deinen privaten Zahlungsschlüssel im Chat mit Nighthawk-Kontakten.",
   "wallet.omr_clue_key_failed": "Registrierung des Hinweisschlüssels fehlgeschlagen — automatischer Neuversuch",
   "wallet.proto_mismatch": "Dieser Server spricht eine andere Light-Wallet-Protokollversion. Nighthawk aktualisieren, um weiter zu synchronisieren.",
