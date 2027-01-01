@@ -2,7 +2,12 @@ import { LitElement, html, css } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { api, formatInvokeError, type Network } from "../lib/api";
 import { t } from "../i18n";
-import { firstWrongWord, pickWordNumbers } from "../lib/seed-check";
+import {
+  firstWrongWord,
+  isDarkfiMnemonicWordCount,
+  pickWordNumbers,
+  splitMnemonicWords,
+} from "../lib/seed-check";
 import { playNighthawkSound } from "../lib/sounds";
 import "./other-wallets";
 
@@ -205,11 +210,8 @@ export class OnboardingFlow extends LitElement {
   private async finish() {
     this.error = "";
     if (this.mode === "restore") {
-      this.mnemonic = this.restoreText
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-      if (this.mnemonic.length < 12) {
+      this.mnemonic = splitMnemonicWords(this.restoreText);
+      if (!isDarkfiMnemonicWordCount(this.mnemonic)) {
         this.error = t("onboarding.enter_full_seed");
         return;
       }
