@@ -16,7 +16,9 @@ import { ChatOutbox } from "../lib/chat-outbox";
 import { prepareInlineChatRequest } from "../lib/chat-request";
 import {
   CHAT_REQUEST_DIALOG_TITLE_ID,
+  CHAT_REQUEST_DIALOG_FOCUSABLE,
   chatRequestDialogDismissesOnKey,
+  chatRequestDialogTabTarget,
 } from "../lib/chat-request-dialog";
 import { t } from "../i18n";
 import { playNighthawkSound } from "../lib/sounds";
@@ -113,11 +115,49 @@ export class ChatScreen extends LitElement {
   private onLocale = () => {
     this.localeTick++;
   };
+  /** The control that opened the request dialog, so focus can go back to it. */
+  private requestModalOpener: HTMLElement | null = null;
   /** Close the payment-request dialog on Escape, even if focus is outside it. */
   private onRequestModalKey = (e: KeyboardEvent) => {
-    if (!this.showRequestModal || !chatRequestDialogDismissesOnKey(e.key)) return;
+    if (!this.showRequestModal) return;
+    if (e.key === "Tab") {
+      // Focus left the dialog (for example after a click on the overlay): bring it back.
+      const path = e.composedPath();
+      const modal = this.shadowRoot?.querySelector(".req-modal");
+      if (modal && !path.includes(modal)) {
+        e.preventDefault();
+        this.trapRequestModalTab(e.shiftKey, null);
+      }
+      return;
+    }
+    if (!chatRequestDialogDismissesOnKey(e.key)) return;
     e.preventDefault();
     this.showRequestModal = false;
+  };
+  /** Keep Tab and Shift+Tab cycling through the request dialog's controls. */
+  private trapRequestModalTab(shift: boolean, focused: EventTarget | null) {
+    const modal = this.shadowRoot?.querySelector<HTMLElement>(".req-modal");
+    if (!modal) return;
+    const items = Array.from(
+      modal.querySelectorAll<HTMLElement>(CHAT_REQUEST_DIALOG_FOCUSABLE),
+    );
+    const active = (focused as HTMLElement | null) ?? (this.shadowRoot?.activeElement as HTMLElement | null);
+    const index = active ? items.indexOf(active) : -1;
+    const target = chatRequestDialogTabTarget(items.length, index, shift);
+    if (target === null) return;
+    if (target < 0) modal.focus();
+    else items[target]?.focus();
+  }
+  private onRequestModalTab = (e: KeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    const items = Array.from(
+      (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(CHAT_REQUEST_DIALOG_FOCUSABLE),
+    );
+    const active = this.shadowRoot?.activeElement ?? null;
+    const index = active ? items.indexOf(active as HTMLElement) : -1;
+    if (chatRequestDialogTabTarget(items.length, index, e.shiftKey) === null) return;
+    e.preventDefault();
+    this.trapRequestModalTab(e.shiftKey, active);
   };
   private onSyncUpdated = (e: Event) => {
     const snap = (e as CustomEvent<LightSyncState>).detail;
@@ -1144,6 +1184,12 @@ export class ChatScreen extends LitElement {
     if (changed.has("showRequestModal") && this.showRequestModal && !changed.get("showRequestModal")) {
       this.shadowRoot?.querySelector<HTMLElement>(".req-modal input, .req-modal")?.focus();
     }
+    // Closing the request dialog returns focus to the control that opened it.
+    if (changed.has("showRequestModal") && !this.showRequestModal && changed.get("showRequestModal")) {
+      const opener = this.requestModalOpener;
+      this.requestModalOpener = null;
+      if (opener?.isConnected) opener.focus();
+    }
   }
 
   disconnectedCallback() {
@@ -1297,7 +1343,15 @@ export class ChatScreen extends LitElement {
     }
   }
 
-  private openInlineRequest() {
+  private openInlineRequest(e?: Event) {
+    const clicked = e?.currentTarget;
+    const active = this.shadowRoot?.activeElement;
+    this.requestModalOpener =
+      clicked instanceof HTMLElement
+        ? clicked
+        : active instanceof HTMLElement
+          ? active
+          : null;
     this.requestAmount = "";
     this.requestMemo = "";
     this.requestError = "";
@@ -2244,7 +2298,7 @@ export class ChatScreen extends LitElement {
           @input=${(e: Event) =>
             (this.draft = (e.target as HTMLInputElement).value)}
         />
-        <button @click=${() => this.openInlineRequest()}>${t("nav.request")}</button>
+        <button @click=${(e: Event) => this.openInlineRequest(e)}>${t("nav.request")}</button>
         <button class="primary" @click=${this.send}>${t("common.send")}</button>
       </div>
       ${this.sessionDirect
@@ -2278,6 +2332,7 @@ export class ChatScreen extends LitElement {
                 aria-labelledby=${CHAT_REQUEST_DIALOG_TITLE_ID}
                 tabindex="-1"
                 @keydown=${(e: KeyboardEvent) => {
+                  this.onRequestModalTab(e);
                   if (!chatRequestDialogDismissesOnKey(e.key)) return;
                   e.stopPropagation();
                   this.showRequestModal = false;
