@@ -708,6 +708,17 @@ export class SettingsScreen extends LitElement {
             this.requestUpdate();
           }}
         />
+        <label>${t("settings.stratum_tls_fingerprint")}</label>
+        <input
+          placeholder=${t("settings.stratum_tls_fingerprint_placeholder")}
+          .value=${p.stratumTlsFingerprintSha256 ?? ""}
+          @input=${(e: Event) => {
+            const v = (e.target as HTMLInputElement).value.trim();
+            p.stratumTlsFingerprintSha256 = v || null;
+            this.requestUpdate();
+          }}
+        />
+        <div class="hint">${t("settings.stratum_tls_fingerprint_hint")}</div>
         <h4>${t("settings.privacy_transport")}</h4>
         <select
           .value=${p.useNym ? "nym" : p.useTor ? "tor" : p.disableDirectConnection ? "tor" : "direct"}

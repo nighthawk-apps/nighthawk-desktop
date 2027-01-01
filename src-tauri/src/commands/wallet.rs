@@ -26,10 +26,17 @@ fn fresh_checkpoint_birthday(prefs: &Prefs, network: Network) -> Result<i64, Str
         Some(s) if !s.trim().is_empty() => Some(decode_tls_pin_bytes(s)?),
         _ => None,
     };
+    // Direct chain-tip reads of a remote hostname go through the pinning
+    // proxy, which checks DNS at connect time and keeps the hostname for SNI.
+    let dial_url = if !prefs.use_tor && !prefs.use_nym {
+        super::direct_pin::direct_pinned_lwd_url(&url)?
+    } else {
+        url.clone()
+    };
     ensure_dirs(network).map_err(|e| e.to_string())?;
     let cache = cache_path(network).to_string_lossy().to_string();
     let tip = blackhawk::lightwallet_chain_tip(
-        url,
+        dial_url,
         pin,
         prefs.use_tor,
         prefs.tor_socks_port,
@@ -52,6 +59,21 @@ async fn fresh_checkpoint_birthday_off_thread(
     tauri::async_runtime::spawn_blocking(move || fresh_checkpoint_birthday(&prefs, network))
         .await
         .map_err(|e| format!("chain tip task failed: {e}"))?
+}
+
+/// Apply create/restore wallet settings and refuse anything save-time
+/// validation would reject, including an unpinned remote lightwalletd URL
+/// and a birthday height below `-1`.
+pub(super) fn apply_create_restore_prefs(
+    prefs: &mut Prefs,
+    network: Network,
+    birthday_height: i64,
+    lightwallet_url: Option<&str>,
+) -> Result<(), String> {
+    prefs.birthday_height = birthday_height;
+    set_wallet_network(prefs, network, lightwallet_url)?;
+    validate_prefs_for_save(prefs)?;
+    Ok(())
 }
 
 /// Point `prefs` at the network of a new or restored wallet.
@@ -145,8 +167,12 @@ pub(super) async fn persist_and_open(
     }
     let overwrite = false;
     let mut prefs = state.prefs.lock().clone();
-    prefs.birthday_height = birthday_height;
-    set_wallet_network(&mut prefs, network, lightwallet_url.as_deref())?;
+    apply_create_restore_prefs(
+        &mut prefs,
+        network,
+        birthday_height,
+        lightwallet_url.as_deref(),
+    )?;
     let wallet_pass = secure_store::wallet_pass_for_mnemonic(&mnemonic);
     secure_store::create_vault(&mnemonic, &wallet_pass, overwrite).map_err(map_err)?;
     save_prefs(&prefs).map_err(map_err)?;

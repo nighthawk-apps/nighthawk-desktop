@@ -66,6 +66,7 @@ pub(crate) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
     {
         decode_tls_pin_bytes(pin)?;
     }
+    normalize_pool_fingerprint(prefs.stratum_tls_fingerprint_sha256.as_deref())?;
     if prefs.disable_direct_connection && !prefs.use_tor && !prefs.use_nym {
         return Err(
             "Direct connections are disabled in Advanced settings; choose Tor or Nym".into(),
@@ -414,4 +415,23 @@ pub async fn set_unifomr_v4_enabled(
 
 pub fn initial_prefs() -> Prefs {
     load_prefs_file()
+}
+
+/// Normalize the optional mining-pool TLS fingerprint: `None` when unset or
+/// blank, otherwise 64 lowercase hex chars (SHA-256). Colons and spaces, as
+/// some pool pages print them, are removed first.
+pub(super) fn normalize_pool_fingerprint(raw: Option<&str>) -> Result<Option<String>, String> {
+    let Some(raw) = raw else { return Ok(None) };
+    let cleaned: String = raw
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != ':')
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if cleaned.is_empty() {
+        return Ok(None);
+    }
+    if cleaned.len() != 64 || !cleaned.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("pool TLS fingerprint must be 64 hex characters (SHA-256)".into());
+    }
+    Ok(Some(cleaned))
 }

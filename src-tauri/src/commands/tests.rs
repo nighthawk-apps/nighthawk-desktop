@@ -1,19 +1,20 @@
 #[cfg(unix)]
 use super::kill_miner_without_lock;
 use super::{
-    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, build_bootstrap, call_frame,
-    call_reject_for_offer, chat_retry_direct_with, chat_session_direct, chat_session_is_direct,
-    chat_start_with, chat_stop_with, check_chat_start_transport, darkirc_transport_for_prefs,
-    dialled_proxy, dm_contact_card_verify, end_leftover_miners, ensure_chat_direct_allowed,
-    file_sha256_hex, install_miner_handle, is_resend_transport_down, is_reserved_wallet_frame,
-    is_same_app_parent, known_xmrig_hashes, mine_start_with, mine_stop_inner, miner_socks5_proxy,
-    open_handle, parse_contact_card_input, parse_hashrate, recover_vault_checked,
-    require_omr4_contact, resend_due_with, resolve_xmrig_candidate, sanitize_nickname,
-    save_contact_and_thread, set_chat_session_direct, set_unifomr_v4_enabled_inner,
-    set_wallet_network, spend_ready, start_miner_proxy, transport_kind_for_prefs,
-    validate_host_port, validate_lwd_url, validate_miner_launch_prefs, validate_prefs_for_save,
-    validate_socks_port, verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with,
-    xmrig_sidecar_filename, xmrig_triple_filename,
+    XMRIG_SHA256_ALLOWLIST, advance_outbox_attempt, apply_create_restore_prefs, build_bootstrap,
+    call_frame, call_reject_for_offer, chat_retry_direct_with, chat_session_direct,
+    chat_session_is_direct, chat_start_with, chat_stop_with, check_chat_start_transport,
+    darkirc_transport_for_prefs, dialled_proxy, dm_contact_card_verify, end_leftover_miners,
+    ensure_chat_direct_allowed, file_sha256_hex, install_miner_handle, is_resend_transport_down,
+    is_reserved_wallet_frame, is_same_app_parent, known_xmrig_hashes, mine_start_with,
+    mine_stop_inner, miner_socks5_proxy, open_handle, parse_contact_card_input, parse_hashrate,
+    pin_direct_stratum_url, recover_vault_checked, require_omr4_contact, resend_due_with,
+    resolve_xmrig_candidate, sanitize_nickname, save_contact_and_thread, set_chat_session_direct,
+    set_unifomr_v4_enabled_inner, set_wallet_network, spend_ready, start_miner_proxy,
+    transport_kind_for_prefs, validate_direct_dial_host, validate_host_port, validate_lwd_url,
+    validate_miner_launch_prefs, validate_prefs_for_save, validate_socks_port,
+    verify_sha256_allowlist, verify_xmrig_hash, wipe_wallet_with, xmrig_sidecar_filename,
+    xmrig_triple_filename,
 };
 use crate::paths::Network;
 use crate::prefs::Prefs;
@@ -157,6 +158,55 @@ fn a_new_wallet_keeps_the_chosen_server() {
     assert_eq!(prefs.lightwallet_tls_pin_sha256, None);
 }
 
+/// Create/restore must refuse an unpinned remote lightwalletd URL and a
+/// birthday height the save-time validator would reject.
+#[test]
+fn create_restore_prefs_reject_unpinned_remote_and_invalid_birthday() {
+    let mut prefs = Prefs::default();
+    let unpinned = apply_create_restore_prefs(
+        &mut prefs,
+        Network::Testnet,
+        0,
+        Some("https://example.com:443"),
+    )
+    .unwrap_err();
+    assert!(
+        unpinned.contains("TLS") || unpinned.contains("pin"),
+        "{unpinned}"
+    );
+
+    let mut prefs = Prefs {
+        lightwallet_url: "http://127.0.0.1:9067".into(),
+        lightwallet_tls_pin_sha256: None,
+        ..Prefs::default()
+    };
+    let bad_height =
+        apply_create_restore_prefs(&mut prefs, Network::Testnet, -2, None).unwrap_err();
+    assert!(bad_height.contains("birthday"), "{bad_height}");
+
+    apply_create_restore_prefs(&mut prefs, Network::Testnet, -1, None).unwrap();
+    assert_eq!(prefs.birthday_height, -1);
+    apply_create_restore_prefs(&mut prefs, Network::Testnet, 0, None).unwrap();
+    assert_eq!(prefs.birthday_height, 0);
+
+    // Create/restore keeps an unresolved lightwalletd hostname for Tor and for
+    // Direct: the Direct dial checks DNS when it connects.
+    let mut tor_unresolved = Prefs {
+        lightwallet_url: "https://no-such-lwd-host.invalid:443".into(),
+        lightwallet_tls_pin_sha256: Some("ab".repeat(32)),
+        stratum_url: "127.0.0.1:18347".into(),
+        ..Prefs::default()
+    };
+    apply_create_restore_prefs(&mut tor_unresolved, Network::Testnet, 0, None).unwrap();
+
+    let mut direct_unresolved = tor_unresolved.clone();
+    direct_unresolved.use_tor = false;
+    direct_unresolved.use_nym = false;
+    // DNS is checked when the Direct client connects, not while creating.
+    apply_create_restore_prefs(&mut direct_unresolved, Network::Testnet, 0, None)
+        .expect("Direct create/restore must not need DNS");
+}
+
 #[test]
 fn sanitize_nickname_enforces_charset_and_length() {
     assert_eq!(sanitize_nickname("alice_42").unwrap(), "alice_42");
@@ -180,6 +230,337 @@ fn validate_host_port_allows_loopback_and_public_and_blocks_private() {
     assert!(validate_host_port("169.254.169.254:80", "stratum").is_err());
     assert!(validate_host_port("[fc00::1]:18347", "stratum").is_err());
     assert!(validate_host_port("[::ffff:192.168.1.1]:18347", "stratum").is_err());
+}
+
+/// Guard that installs the stub resolver for one test and restores the system
+/// resolver afterwards. Tests using it hold `RESOLVER_TEST_LOCK`.
+struct StubResolverGuard;
+
+impl StubResolverGuard {
+    fn enter() -> Self {
+        super::direct_pin::set_test_resolver(Some(super::direct_pin::stub_resolver));
+        Self
+    }
+}
+
+impl Drop for StubResolverGuard {
+    fn drop(&mut self) {
+        super::direct_pin::set_test_resolver(None);
+    }
+}
+
+/// Speak SOCKS5 to the pinning proxy and return (reply code, echoed payload).
+fn socks5_connect_via(
+    proxy: std::net::SocketAddr,
+    host: &str,
+    port: u16,
+    payload: &[u8],
+) -> (u8, Vec<u8>) {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(proxy).unwrap();
+    s.set_read_timeout(Some(std::time::Duration::from_secs(5)))
+        .unwrap();
+    s.write_all(&[5, 1, 0]).unwrap();
+    let mut greet = [0u8; 2];
+    s.read_exact(&mut greet).unwrap();
+    assert_eq!(greet, [5, 0]);
+    let mut req = vec![5, 1, 0, 3, host.len() as u8];
+    req.extend_from_slice(host.as_bytes());
+    req.extend_from_slice(&port.to_be_bytes());
+    s.write_all(&req).unwrap();
+    let mut rep = [0u8; 10];
+    s.read_exact(&mut rep).unwrap();
+    let mut echoed = Vec::new();
+    if rep[1] == 0 && !payload.is_empty() {
+        s.write_all(payload).unwrap();
+        let mut buf = vec![0u8; payload.len()];
+        s.read_exact(&mut buf).unwrap();
+        echoed = buf;
+    }
+    (rep[1], echoed)
+}
+
+fn start_test_proxy() -> std::net::SocketAddr {
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            std::thread::spawn(move || {
+                super::direct_pin::serve_socks5(stream, super::direct_pin::stub_resolver)
+            });
+        }
+    });
+    addr
+}
+
+/// Prefs URL checks stay syntactic so load and save never query DNS, and a
+/// Direct wallet opens, recovers, and saves settings while DNS is down.
+#[test]
+fn direct_open_and_save_do_not_need_dns() {
+    let _lock = super::direct_pin::RESOLVER_TEST_LOCK.lock();
+    let _stub = StubResolverGuard::enter();
+    let _guard = crate::paths::test_wallet_root_guard();
+    let _profile = TestAppRoots::enter("nh_offline_direct");
+
+    assert!(validate_host_port("no-such-ssrf-host.invalid:18347", "stratum").is_ok());
+    assert!(validate_lwd_url("https://no-such-lwd-host.invalid:443").is_ok());
+
+    let words = generate_darkfi_mnemonic();
+    let pass = secure_store::wallet_pass_for_mnemonic(&words);
+    // Every lookup fails, as when the computer is offline.
+    let direct = Prefs {
+        use_tor: false,
+        use_nym: false,
+        lightwallet_url: "https://no-such-lwd-host.invalid:443".into(),
+        lightwallet_tls_pin_sha256: Some("ab".repeat(32)),
+        stratum_url: "no-such-ssrf-host.invalid:18347".into(),
+        ..Prefs::default()
+    };
+    assert_eq!(transport_kind_for_prefs(&direct), TransportKind::Direct);
+    assert_eq!(validate_prefs_for_save(&direct), Ok(()));
+    let cfg = build_bootstrap(words.clone(), direct.network, pass.clone(), &direct)
+        .expect("Direct wallet bootstrap must not need DNS");
+    assert!(
+        cfg.lightwallet_server_url
+            .starts_with("socks5://127.0.0.1:"),
+        "{}",
+        cfg.lightwallet_server_url
+    );
+    assert!(
+        cfg.lightwallet_server_url
+            .ends_with("/https://no-such-lwd-host.invalid:443"),
+        "{}",
+        cfg.lightwallet_server_url
+    );
+
+    // Recovery checks the words against a loopback URL and must open offline too.
+    let recovery = Prefs {
+        lightwallet_url: "http://127.0.0.1:9067".into(),
+        lightwallet_tls_pin_sha256: None,
+        ..direct.clone()
+    };
+    let cfg = build_bootstrap(words, recovery.network, pass, &recovery)
+        .expect("recovery bootstrap must not need DNS");
+    assert_eq!(cfg.lightwallet_server_url, "http://127.0.0.1:9067");
+
+    let mut created = direct.clone();
+    apply_create_restore_prefs(&mut created, direct.network, 0, None)
+        .expect("create/restore prefs must not need DNS");
+}
+
+/// A Direct hostname is routed through the pinning proxy with its port filled
+/// in, so the hostname stays available for TLS SNI. Loopback and IP literals
+/// are dialled as given.
+#[test]
+fn direct_dial_routes_hostnames_through_pinning_proxy() {
+    let routed =
+        super::direct_pin::direct_pinned_lwd_url("https://testnet.lightwalletd.com").unwrap();
+    assert!(routed.starts_with("socks5://127.0.0.1:"), "{routed}");
+    assert!(
+        routed.ends_with("/https://testnet.lightwalletd.com:443"),
+        "{routed}"
+    );
+    let explicit = super::direct_pin::direct_pinned_lwd_url("https://lwd.example:9067").unwrap();
+    assert!(
+        explicit.ends_with("/https://lwd.example:9067"),
+        "{explicit}"
+    );
+    assert_eq!(
+        super::direct_pin::direct_pinned_lwd_url("http://127.0.0.1:9067").unwrap(),
+        "http://127.0.0.1:9067"
+    );
+    assert_eq!(
+        super::direct_pin::direct_pinned_lwd_url("http://localhost:9067").unwrap(),
+        "http://localhost:9067"
+    );
+    assert!(super::direct_pin::direct_pinned_lwd_url("https://192.168.1.1:443").is_err());
+    assert!(super::direct_pin::direct_pinned_lwd_url("https://10.0.0.5:443").is_err());
+}
+
+/// The pinning proxy resolves once, refuses failed lookups and blocked
+/// answers, and otherwise dials the checked address.
+#[test]
+fn pinning_proxy_checks_and_pins_dns_answers() {
+    use std::net::{IpAddr, SocketAddr};
+    let stub = super::direct_pin::stub_resolver;
+    let checked = super::direct_pin::checked_dial_addrs("lwd.example", 443, stub).unwrap();
+    assert_eq!(
+        checked,
+        vec![SocketAddr::new(
+            "93.184.216.34".parse::<IpAddr>().unwrap(),
+            443
+        )]
+    );
+    for bad in [
+        "rebind.example",
+        "private.example",
+        "mixed.example",
+        "mapped.example",
+        "empty.example",
+        "offline.invalid",
+        "localhost",
+    ] {
+        assert!(
+            super::direct_pin::checked_dial_addrs(bad, 443, stub).is_err(),
+            "{bad} must be refused"
+        );
+    }
+    assert!(super::direct_pin::checked_dial_addrs("127.0.0.1", 443, stub).is_err());
+    assert!(super::direct_pin::checked_dial_addrs("::ffff:10.0.0.1", 443, stub).is_err());
+
+    let proxy = start_test_proxy();
+    for bad in [
+        "rebind.example",
+        "private.example",
+        "mixed.example",
+        "offline.invalid",
+    ] {
+        let (code, _) = socks5_connect_via(proxy, bad, 443, b"");
+        assert_eq!(code, 2, "{bad} must be refused by the proxy");
+    }
+
+    // A checked public answer is dialled at that address. Nothing listens on
+    // 93.184.216.34 from this test's point of view only if the network is
+    // absent; instead prove the allowed path with a local echo server by
+    // checking the address choice above, and prove refusal above.
+}
+
+/// Direct mining still refuses a pool hostname whose DNS answer is blocked,
+/// using the stub resolver.
+#[test]
+fn direct_mining_refuses_blocked_dns_answers() {
+    let _lock = super::direct_pin::RESOLVER_TEST_LOCK.lock();
+    let _stub = StubResolverGuard::enter();
+    assert!(pin_direct_stratum_url("pool.example:18347").is_ok());
+    assert!(pin_direct_stratum_url("rebind.example:18347").is_err());
+    assert!(pin_direct_stratum_url("tcp+tls://private.example:18347").is_err());
+    assert!(pin_direct_stratum_url("offline.invalid:18347").is_err());
+    assert!(pin_direct_stratum_url("192.168.1.10:18347").is_err());
+    assert_eq!(
+        pin_direct_stratum_url("127.0.0.1:18347").unwrap(),
+        "127.0.0.1:18347"
+    );
+    let rebound = validate_direct_dial_host(
+        &validate_lwd_url("https://rebind.example:443").unwrap(),
+        "lightwalletd",
+        true,
+    )
+    .unwrap_err();
+    assert!(
+        rebound.contains("private") || rebound.contains("loopback"),
+        "{rebound}"
+    );
+}
+
+/// The optional pool TLS fingerprint is normalized and rejected when malformed.
+#[test]
+fn pool_tls_fingerprint_is_validated() {
+    use super::settings::normalize_pool_fingerprint;
+    assert_eq!(normalize_pool_fingerprint(None).unwrap(), None);
+    assert_eq!(normalize_pool_fingerprint(Some("  ")).unwrap(), None);
+    let fp = "AB".repeat(32);
+    assert_eq!(
+        normalize_pool_fingerprint(Some(&fp)).unwrap(),
+        Some("ab".repeat(32))
+    );
+    let colons = vec!["AB"; 32].join(":");
+    assert_eq!(
+        normalize_pool_fingerprint(Some(&colons)).unwrap(),
+        Some("ab".repeat(32))
+    );
+    assert!(normalize_pool_fingerprint(Some("abcd")).is_err());
+    assert!(normalize_pool_fingerprint(Some(&"zz".repeat(32))).is_err());
+}
+
+/// Direct mining must keep the pool hostname in xmrig.json so TLS can verify
+/// the certificate issued for that name.
+#[test]
+fn direct_mine_start_keeps_stratum_tls_hostname_in_xmrig_config() {
+    let _lock = super::direct_pin::RESOLVER_TEST_LOCK.lock();
+    let _stub = StubResolverGuard::enter();
+    let _t = TransportTestGuard::enter();
+    let _root_guard = crate::paths::test_wallet_root_guard();
+    let _roots = TestAppRoots::enter("nh_mine_pin");
+
+    tauri::async_runtime::block_on(async {
+        let prefs = Prefs {
+            use_tor: false,
+            use_nym: false,
+            disable_direct_connection: false,
+            stratum_url: "example.com:18347".into(),
+            lightwallet_url: "http://127.0.0.1:9067".into(),
+            lightwallet_tls_pin_sha256: None,
+            ..Prefs::default()
+        };
+        let state = AppState::new(prefs);
+        let cfg_path = crate::paths::wallet_data_root().join("xmrig.json");
+        let seen = Arc::new(parking_lot::Mutex::new(None::<(String, bool)>));
+        let seen_cb = Arc::clone(&seen);
+        let err = mine_start_with(
+            &state,
+            Some(1),
+            |_| async { Ok("drk1testaddr".to_string()) },
+            |_| Ok(()),
+            move |path, _, _| {
+                let raw = std::fs::read_to_string(path).expect("xmrig.json");
+                let cfg: serde_json::Value = serde_json::from_str(&raw).unwrap();
+                *seen_cb.lock() = Some((
+                    cfg["pools"][0]["url"]
+                        .as_str()
+                        .map(str::to_string)
+                        .unwrap_or_default(),
+                    cfg["pools"][0]["tls"].as_bool().unwrap_or(false),
+                ));
+                Err("stop before spawn".into())
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(err.contains("stop before spawn"), "{err}");
+        let (url, tls) = seen.lock().clone().expect("xmrig pool url");
+        assert_eq!(url, "example.com:18347");
+        assert!(tls, "remote Direct stratum must keep TLS enabled");
+        assert!(cfg_path.is_file());
+        assert!(state.miner.lock().is_none());
+        let raw = std::fs::read_to_string(&cfg_path).unwrap();
+        let cfg: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert!(
+            cfg["pools"][0].get("tls-fingerprint").is_none(),
+            "no fingerprint is written when the setting is empty"
+        );
+
+        // With a pool TLS fingerprint set, xmrig gets it as tls-fingerprint.
+        let pinned = Prefs {
+            stratum_tls_fingerprint_sha256: Some("CD:".repeat(0) + &"CD:".repeat(31) + "CD"),
+            ..state.prefs.lock().clone()
+        };
+        *state.prefs.lock() = pinned;
+        let seen_fp = Arc::new(parking_lot::Mutex::new(None::<Option<String>>));
+        let seen_fp_cb = Arc::clone(&seen_fp);
+        let err = mine_start_with(
+            &state,
+            Some(1),
+            |_| async { Ok("drk1testaddr".to_string()) },
+            |_| Ok(()),
+            move |path, _, _| {
+                let raw = std::fs::read_to_string(path).expect("xmrig.json");
+                let cfg: serde_json::Value = serde_json::from_str(&raw).unwrap();
+                *seen_fp_cb.lock() = Some(
+                    cfg["pools"][0]["tls-fingerprint"]
+                        .as_str()
+                        .map(str::to_string),
+                );
+                Err("stop before spawn".into())
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(err.contains("stop before spawn"), "{err}");
+        assert_eq!(
+            seen_fp.lock().clone().expect("xmrig config written"),
+            Some("cd".repeat(32))
+        );
+    });
 }
 
 #[test]

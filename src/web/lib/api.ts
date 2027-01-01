@@ -57,6 +57,8 @@ export interface Prefs {
   unifOmrV4: boolean;
   /** Permanently disable Direct clearnet fallback under Settings → Advanced. Default false. */
   disableDirectConnection?: boolean;
+  /** Optional SHA-256 fingerprint of the mining pool TLS certificate, passed to xmrig. */
+  stratumTlsFingerprintSha256?: string | null;
 }
 
 /** Normalize fee tier from prefs (camelCase feeTier). */

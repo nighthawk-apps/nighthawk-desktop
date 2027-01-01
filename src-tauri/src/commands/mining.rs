@@ -310,6 +310,9 @@ pub(super) fn url_host_loopback(url: &url::Url) -> bool {
     }
 }
 
+/// True when `url` names localhost or a blocked IP literal. Hostnames other
+/// than `localhost` are not resolved here: prefs load and save must not query
+/// the system resolver, and Tor/Nym leave DNS to the proxy.
 pub(super) fn url_host_blocked(url: &url::Url) -> bool {
     match url.host() {
         Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
@@ -317,6 +320,80 @@ pub(super) fn url_host_blocked(url: &url::Url) -> bool {
         Some(url::Host::Ipv6(v6)) => ip_is_blocked(std::net::IpAddr::V6(v6)),
         None => true,
     }
+}
+
+/// Resolve `host` on the system resolver. A failed or empty lookup is an
+/// error so a Direct dial cannot proceed on an unchecked name.
+fn resolve_system_addrs(host: &str, port: u16) -> Result<Vec<std::net::IpAddr>, String> {
+    let ips = super::direct_pin::active_resolver()(host, port)?;
+    if ips.is_empty() {
+        return Err(format!("could not resolve {host}"));
+    }
+    Ok(ips)
+}
+
+/// When this process will dial `url` on the clearnet, resolve a hostname
+/// locally and refuse a missing answer or a blocked address. Loopback names
+/// stay allowed when `allow_loopback` is true. Tor and Nym must not call this.
+pub(super) fn validate_direct_dial_host(
+    url: &url::Url,
+    label: &str,
+    allow_loopback: bool,
+) -> Result<(), String> {
+    if allow_loopback && url_host_loopback(url) {
+        return Ok(());
+    }
+    match url.host() {
+        Some(url::Host::Ipv4(_)) | Some(url::Host::Ipv6(_)) => {
+            if url_host_blocked(url) {
+                return Err(format!(
+                    "{label} host is private, link-local, or an IPv4-mapped loopback"
+                ));
+            }
+            Ok(())
+        }
+        Some(url::Host::Domain(host)) => {
+            if host.eq_ignore_ascii_case("localhost") {
+                return Err(format!("{label} host is private, link-local, or loopback"));
+            }
+            let port = url.port_or_known_default().unwrap_or(0);
+            let ips = resolve_system_addrs(host, port)?;
+            if ips.iter().copied().any(ip_is_blocked) {
+                return Err(format!(
+                    "{label} host resolves to a private, loopback, link-local, or unspecified address"
+                ));
+            }
+            Ok(())
+        }
+        None => Err(format!("invalid {label}: missing host")),
+    }
+}
+
+/// Resolve a Direct-dial URL, reject blocked answers, and return the original
+/// URL. The hostname stays in place so TLS SNI and certificate hostname
+/// verification still see the name the certificate was issued for. Loopback
+/// names stay names when `allow_loopback` is true. Tor and Nym must not call
+/// this.
+pub(super) fn pin_direct_dial_url(
+    url: &url::Url,
+    label: &str,
+    allow_loopback: bool,
+) -> Result<url::Url, String> {
+    validate_direct_dial_host(url, label, allow_loopback)?;
+    Ok(url.clone())
+}
+
+/// Stratum endpoint xmrig should dial on Direct. Resolves a hostname, rejects
+/// blocked answers, and returns the original endpoint so TLS certificate
+/// verification still uses the pool hostname.
+pub(super) fn pin_direct_stratum_url(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    let parsed = endpoint_url(trimmed).map_err(|e| format!("invalid stratum: {e}"))?;
+    if url_host_loopback(&parsed) {
+        return Ok(trimmed.to_string());
+    }
+    pin_direct_dial_url(&parsed, "stratum", true)?;
+    Ok(trimmed.to_string())
 }
 
 pub(super) fn validate_host_port(raw: &str, label: &str) -> Result<(), String> {
@@ -620,6 +697,14 @@ where
                 .into(),
         );
     }
+    // Direct xmrig still dials the original hostname so TLS can verify the
+    // pool certificate. Resolve first and refuse a blocked answer. Tor and
+    // Nym leave DNS to the proxy.
+    let xmrig_stratum = if proxy.is_none() && !stratum_loopback {
+        pin_direct_stratum_url(&stratum)?
+    } else {
+        stratum.clone()
+    };
     if proxy.is_some() {
         let prefs_for_proxy = prefs.clone();
         tauri::async_runtime::spawn_blocking(move || ensure_proxy(prefs_for_proxy))
@@ -638,12 +723,23 @@ where
     let log_path = root.join("xmrig.log");
     let cfg_path = root.join("xmrig.json");
     let mut pool = serde_json::json!({
-        "url": stratum,
+        "url": xmrig_stratum,
         "user": address,
         "pass": "x",
         "keepalive": true,
         "tls": !stratum_loopback
     });
+    // xmrig checks the pool certificate against this SHA-256 fingerprint when
+    // one is set. Without it xmrig accepts any certificate, and because xmrig
+    // resolves the pool hostname itself, a DNS answer that changes after the
+    // check above can still steer it to another host.
+    if !stratum_loopback
+        && let Some(fingerprint) = super::settings::normalize_pool_fingerprint(
+            prefs.stratum_tls_fingerprint_sha256.as_deref(),
+        )?
+    {
+        pool["tls-fingerprint"] = serde_json::json!(fingerprint);
+    }
     let proxy_used = proxy.is_some();
     if let Some(ref socks5) = proxy {
         pool["socks5"] = serde_json::json!(dialled_proxy(socks5)?);
