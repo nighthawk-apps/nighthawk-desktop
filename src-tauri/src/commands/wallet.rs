@@ -26,10 +26,10 @@ fn fresh_checkpoint_birthday(prefs: &Prefs, network: Network) -> Result<i64, Str
         Some(s) if !s.trim().is_empty() => Some(decode_tls_pin_bytes(s)?),
         _ => None,
     };
-    // Direct chain-tip reads resolve the hostname and refuse a blocked
-    // answer, then keep the original URL so TLS SNI still uses that name.
+    // Direct chain-tip reads of a remote hostname go through the pinning
+    // proxy, which checks DNS at connect time and keeps the hostname for SNI.
     let dial_url = if !prefs.use_tor && !prefs.use_nym {
-        pin_direct_lwd_url(&url)?
+        super::direct_pin::direct_pinned_lwd_url(&url)?
     } else {
         url.clone()
     };
@@ -73,7 +73,6 @@ pub(super) fn apply_create_restore_prefs(
     prefs.birthday_height = birthday_height;
     set_wallet_network(prefs, network, lightwallet_url)?;
     validate_prefs_for_save(prefs)?;
-    validate_prefs_direct_hosts(prefs)?;
     Ok(())
 }
 

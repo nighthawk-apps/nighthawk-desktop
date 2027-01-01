@@ -25,6 +25,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 mod chat;
 mod dao;
+mod direct_pin;
 mod mining;
 mod settings;
 #[cfg(test)]
@@ -348,10 +349,11 @@ pub(super) fn build_bootstrap(
             return Err("Remote darkfid RPC is disallowed; only loopback darkfid RPC endpoints are permitted".into());
         }
     }
-    // Direct dials resolve the hostname and refuse a blocked answer, then
-    // keep the original URL so TLS SNI and certificate checks still see it.
+    // Direct dials of a remote hostname go through the loopback pinning proxy,
+    // which resolves and checks the name at connect time and dials the checked
+    // address. No DNS lookup happens here, so a Direct wallet opens offline.
     let lightwallet_server_url = if !prefs.use_tor && !prefs.use_nym {
-        pin_direct_lwd_url(&prefs.lightwallet_url)?
+        direct_pin::direct_pinned_lwd_url(&prefs.lightwallet_url)?
     } else {
         prefs.lightwallet_url.clone()
     };

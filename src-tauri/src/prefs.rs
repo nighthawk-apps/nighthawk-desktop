@@ -37,6 +37,10 @@ pub struct Prefs {
     /// Default false: padded trial decryption.
     #[serde(default)]
     pub unif_omr_v4: bool,
+    /// Optional SHA-256 fingerprint (64 hex chars) of the mining pool's TLS
+    /// certificate. When set, xmrig refuses a pool whose certificate differs.
+    #[serde(default)]
+    pub stratum_tls_fingerprint_sha256: Option<String>,
     /// Permanently disable clearnet Direct fallback in Settings -> Advanced. Default false.
     #[serde(default)]
     pub disable_direct_connection: bool,
@@ -75,6 +79,7 @@ impl Default for Prefs {
             active_wallet_id: default_wallet_id(),
             unif_omr_v4: false,
             disable_direct_connection: false,
+            stratum_tls_fingerprint_sha256: None,
         }
     }
 }
@@ -394,8 +399,6 @@ mod tests {
     /// answers with loopback. A live resolver result is not file corruption.
     #[test]
     fn load_does_not_rewrite_prefs_for_a_live_dns_answer() {
-        use std::net::ToSocketAddrs;
-
         let pin = "ab".repeat(32);
         let unresolved = Prefs {
             lightwallet_url: "https://no-such-lwd-host.invalid:443".into(),
@@ -411,17 +414,8 @@ mod tests {
         assert_eq!(loaded.stratum_url, unresolved.stratum_url);
         assert!(loaded.use_tor);
 
-        let resolved: Vec<_> = ("localtest.me", 443u16)
-            .to_socket_addrs()
-            .expect("localtest.me must resolve")
-            .map(|addr| addr.ip())
-            .collect();
-        assert!(
-            resolved.iter().any(|ip| ip.is_loopback()),
-            "localtest.me resolved to {resolved:?}"
-        );
         let rebound = Prefs {
-            lightwallet_url: "https://localtest.me:443".into(),
+            lightwallet_url: "https://rebind.example:443".into(),
             lightwallet_tls_pin_sha256: Some(pin),
             ..Default::default()
         };
@@ -429,7 +423,7 @@ mod tests {
         let (loaded, damaged, kept, backed_up) =
             load_keeping_file(serde_json::to_vec(&rebound).unwrap());
         assert!(!damaged && kept && !backed_up);
-        assert_eq!(loaded.lightwallet_url, "https://localtest.me:443");
+        assert_eq!(loaded.lightwallet_url, "https://rebind.example:443");
         assert_eq!(
             loaded.lightwallet_tls_pin_sha256,
             rebound.lightwallet_tls_pin_sha256

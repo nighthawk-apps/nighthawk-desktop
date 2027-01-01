@@ -325,11 +325,7 @@ pub(super) fn url_host_blocked(url: &url::Url) -> bool {
 /// Resolve `host` on the system resolver. A failed or empty lookup is an
 /// error so a Direct dial cannot proceed on an unchecked name.
 fn resolve_system_addrs(host: &str, port: u16) -> Result<Vec<std::net::IpAddr>, String> {
-    use std::net::ToSocketAddrs;
-    let addrs = (host, port)
-        .to_socket_addrs()
-        .map_err(|e| format!("could not resolve {host}: {e}"))?;
-    let ips: Vec<_> = addrs.map(|addr| addr.ip()).collect();
+    let ips = super::direct_pin::active_resolver()(host, port)?;
     if ips.is_empty() {
         return Err(format!("could not resolve {host}"));
     }
@@ -385,15 +381,6 @@ pub(super) fn pin_direct_dial_url(
 ) -> Result<url::Url, String> {
     validate_direct_dial_host(url, label, allow_loopback)?;
     Ok(url.clone())
-}
-
-/// Lightwalletd URL the Direct client should dial. Resolves a hostname,
-/// rejects blocked answers, and returns the original URL so TLS SNI and
-/// certificate hostname verification still use that name.
-pub(super) fn pin_direct_lwd_url(raw: &str) -> Result<String, String> {
-    let parsed = super::validate_lwd_url(raw)?;
-    pin_direct_dial_url(&parsed, "lightwalletd", true)?;
-    Ok(raw.trim().to_string())
 }
 
 /// Stratum endpoint xmrig should dial on Direct. Resolves a hostname, rejects
@@ -742,6 +729,17 @@ where
         "keepalive": true,
         "tls": !stratum_loopback
     });
+    // xmrig checks the pool certificate against this SHA-256 fingerprint when
+    // one is set. Without it xmrig accepts any certificate, and because xmrig
+    // resolves the pool hostname itself, a DNS answer that changes after the
+    // check above can still steer it to another host.
+    if !stratum_loopback
+        && let Some(fingerprint) = super::settings::normalize_pool_fingerprint(
+            prefs.stratum_tls_fingerprint_sha256.as_deref(),
+        )?
+    {
+        pool["tls-fingerprint"] = serde_json::json!(fingerprint);
+    }
     let proxy_used = proxy.is_some();
     if let Some(ref socks5) = proxy {
         pool["socks5"] = serde_json::json!(dialled_proxy(socks5)?);
