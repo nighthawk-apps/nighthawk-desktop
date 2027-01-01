@@ -35,6 +35,29 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  ui-property:
+    name: UI Property Smoke Test (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9
+      - uses: actions/setup-node@8fccf151e3ba038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install Playwright Chromium runner
+        run: |
+          mkdir -p /tmp/pw-runner
+          npm --prefix /tmp/pw-runner install --no-save playwright
+          /tmp/pw-runner/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run seeded UI property smoke test
+        run: NODE_PATH=/tmp/pw-runner/node_modules node scripts/ui-property-test.mjs
+
+
   rust:
     name: Rust Lint, Unit Tests, and Advisories (Linux)
     runs-on: ubuntu-24.04
