@@ -156,6 +156,7 @@ export class ChatScreen extends LitElement {
   /** User may click through to clearnet. Never set by a timer alone. */
   @state() private offerClearnet = false;
   @state() private contactCardUri = "";
+  @state() private contactNhid = "";
   /** Chat runs on clearnet for this session although saved prefs pick Nym/Tor. */
   @state() private sessionDirect = false;
   private directFallbackRunning = false;
@@ -855,6 +856,7 @@ export class ChatScreen extends LitElement {
     } catch {
       this.dmKeys = null;
       this.contactCardUri = "";
+      this.contactNhid = "";
     }
     try {
       this.dmContacts = await api.dmContactsList();
@@ -1394,22 +1396,30 @@ export class ChatScreen extends LitElement {
   private async refreshContactCard() {
     if (!this.dmKeys) {
       this.contactCardUri = "";
+      this.contactNhid = "";
       return;
     }
     try {
       const card = await api.dmMyContactCard(this.nick || null);
       this.contactCardUri = card.uri;
+      this.contactNhid = card.nhid || "";
       if (card.publicB58 && this.dmKeys.publicB58 !== card.publicB58) {
         this.dmKeys = { publicB58: card.publicB58 };
       }
     } catch {
       this.contactCardUri = "";
+      this.contactNhid = "";
     }
   }
 
   private copyContactCard() {
     if (!this.contactCardUri) return;
     void this.copyText(this.contactCardUri, t("chat.contact_card_copied"));
+  }
+
+  private copyNighthawkId() {
+    if (!this.contactNhid) return;
+    void this.copyText(this.contactNhid, t("chat.nighthawk_id_copied"));
   }
 
   /**
@@ -2086,6 +2096,15 @@ export class ChatScreen extends LitElement {
               </details>
               <details ?open=${!this.dmContacts.length}>
                 <summary>${t("chat.your_contact_card").replace(/\s*[:：]\s*$/, "")}</summary>
+                ${this.contactNhid
+                  ? html`<div class="contact">
+                      <span>${t("chat.nighthawk_id")}</span>
+                      <code class="one-line">${this.contactNhid}</code>
+                      <button type="button" class="primary" @click=${() => this.copyNighthawkId()}>
+                        ${t("chat.copy_nighthawk_id")}
+                      </button>
+                    </div>`
+                  : null}
                 ${this.contactCardUri
                   ? html`<div class="contact">
                       <code class="one-line">${this.contactCardUri}</code>

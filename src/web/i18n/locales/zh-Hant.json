@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "不接受未簽署的 nighthawk://contact? 連結。請貼上已簽署的 nighthawk://card? 或原始 DarkIRC base58 公開金鑰。",
   "wallet.qr_alt": "錢包地址 QR 碼",
   "wallet.mint_amount_placeholder": "例如 100",
-  "flow.now": "現在"
+  "flow.now": "現在",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "複製 Nighthawk ID",
+  "chat.nighthawk_id_copied": "已複製 Nighthawk ID",
+  "settings.about_legal_header": "法律資訊",
+  "settings.about_legal_info": "Nighthawk Wallet 是自由軟體。使用風險自負。適用 MIT 授權條款與 nighthawkwallet.com 上的條款。",
+  "sync.poll_failed": "錢包同步多次失敗。",
+  "mine.threads_save_failed": "無法儲存挖礦執行緒數。已還原先前的值。"
 }

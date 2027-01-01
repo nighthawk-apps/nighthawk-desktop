@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "సంతకం లేని nighthawk://contact? లింక్‌లు అంగీకరించబడవు. సంతకం చేసిన nighthawk://card? లేదా ముడి DarkIRC base58 పబ్లిక్ కీని అతికించండి.",
   "wallet.qr_alt": "వాలెట్ చిరునామా QR కోడ్",
   "wallet.mint_amount_placeholder": "ఉదా. 100",
-  "flow.now": "ఇప్పుడు"
+  "flow.now": "ఇప్పుడు",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk IDను కాపీ చేయండి",
+  "chat.nighthawk_id_copied": "Nighthawk ID కాపీ చేయబడింది",
+  "settings.about_legal_header": "చట్టపరమైన సమాచారం",
+  "settings.about_legal_info": "Nighthawk Wallet ఉచిత సాఫ్ట్‌వేర్. వాడకం మీ స్వంత బాధ్యత. MIT లైసెన్స్ మరియు nighthawkwallet.com నిబంధనలు వర్తిస్తాయి.",
+  "sync.poll_failed": "పదేపదే ప్రయత్నించిన తర్వాత వాలెట్ సింక్ విఫలమైంది.",
+  "mine.threads_save_failed": "మైనర్ థ్రెడ్‌లను సేవ్ చేయలేకపోయాము. మునుపటి విలువ పునరుద్ధరించబడింది."
 }

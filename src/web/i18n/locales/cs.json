@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "Nepodepsané odkazy nighthawk://contact? se nepřijímají. Vložte podepsanou nighthawk://card? nebo surový veřejný klíč DarkIRC base58.",
   "wallet.qr_alt": "QR kód adresy peněženky",
   "wallet.mint_amount_placeholder": "např. 100",
-  "flow.now": "teď"
+  "flow.now": "teď",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Kopírovat Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID zkopírováno",
+  "settings.about_legal_header": "Právní informace",
+  "settings.about_legal_info": "Nighthawk Wallet je svobodný software. Používejte ho na vlastní riziko. Platí licence MIT a podmínky na nighthawkwallet.com.",
+  "sync.poll_failed": "Synchronizace peněženky po opakovaných pokusech selhala.",
+  "mine.threads_save_failed": "Vlákna těžaře se nepodařilo uložit. Předchozí hodnota byla obnovena."
 }

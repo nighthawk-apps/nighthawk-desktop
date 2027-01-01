@@ -26,6 +26,7 @@ const TECHNICAL_ALLOW_KEYS = new Set([
   "settings.arti_status",
   "settings.lwd_url",
   "wallet.token_default",
+  "chat.nighthawk_id",
 ]);
 const COGNATE_KEYS = new Set([
   "chat.direct_e2e",

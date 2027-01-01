@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "Непідписані посилання nighthawk://contact? не приймаються. Вставте підписану nighthawk://card? або сирий відкритий ключ DarkIRC base58.",
   "wallet.qr_alt": "QR-код адреси гаманця",
   "wallet.mint_amount_placeholder": "напр. 100",
-  "flow.now": "зараз"
+  "flow.now": "зараз",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Копіювати Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID скопійовано",
+  "settings.about_legal_header": "Правова інформація",
+  "settings.about_legal_info": "Nighthawk Wallet — вільне програмне забезпечення. Використовуйте на свій ризик. Діють ліцензія MIT та умови на nighthawkwallet.com.",
+  "sync.poll_failed": "Синхронізація гаманця не вдалася після повторних спроб.",
+  "mine.threads_save_failed": "Не вдалося зберегти потоки майнера. Попереднє значення відновлено."
 }

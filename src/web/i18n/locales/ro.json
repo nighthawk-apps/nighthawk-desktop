@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "Legăturile nighthawk://contact? nesemnate nu sunt acceptate. Lipește un nighthawk://card? semnat sau o cheie publică DarkIRC base58 brută.",
   "wallet.qr_alt": "Cod QR al adresei portofelului",
   "wallet.mint_amount_placeholder": "ex. 100",
-  "flow.now": "acum"
+  "flow.now": "acum",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Copiază Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID copiat",
+  "settings.about_legal_header": "Informații legale",
+  "settings.about_legal_info": "Nighthawk Wallet este software liber. Utilizați pe propria răspundere. Se aplică licența MIT și termenii de pe nighthawkwallet.com.",
+  "sync.poll_failed": "Sincronizarea portofelului a eșuat după încercări repetate.",
+  "mine.threads_save_failed": "Firele minerului nu au putut fi salvate. Valoarea anterioară a fost restaurată."
 }

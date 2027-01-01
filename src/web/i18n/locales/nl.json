@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "Niet-ondertekende nighthawk://contact?-links worden niet aanvaard. Plak een ondertekende nighthawk://card? of een ruwe DarkIRC base58-openbare sleutel.",
   "wallet.qr_alt": "QR-code van het portemonnee-adres",
   "wallet.mint_amount_placeholder": "bijv. 100",
-  "flow.now": "nu"
+  "flow.now": "nu",
+  "chat.nighthawk_id": "Nighthawk-ID",
+  "chat.copy_nighthawk_id": "Nighthawk-ID kopiëren",
+  "chat.nighthawk_id_copied": "Nighthawk-ID gekopieerd",
+  "settings.about_legal_header": "Juridisch",
+  "settings.about_legal_info": "Nighthawk Wallet is vrije software. Gebruik op eigen risico. De MIT-licentie en de voorwaarden op nighthawkwallet.com zijn van toepassing.",
+  "sync.poll_failed": "Wallet-synchronisatie is na herhaalde pogingen mislukt.",
+  "mine.threads_save_failed": "Miner-threads konden niet worden opgeslagen. De vorige waarde is hersteld."
 }

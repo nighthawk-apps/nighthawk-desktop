@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "ಸಹಿ ಇಲ್ಲದ nighthawk://contact? ಕೊಂಡಿಗಳನ್ನು ಸ್ವೀಕರಿಸಲಾಗುವುದಿಲ್ಲ. ಸಹಿ ಮಾಡಿದ nighthawk://card? ಅಥವಾ ಕಚ್ಚಾ DarkIRC base58 ಸಾರ್ವಜನಿಕ ಕೀಲಿಯನ್ನು ಅಂಟಿಸಿ.",
   "wallet.qr_alt": "ವಾಲೆಟ್ ವಿಳಾಸದ QR ಕೋಡ್",
   "wallet.mint_amount_placeholder": "ಉದಾ. 100",
-  "flow.now": "ಈಗ"
+  "flow.now": "ಈಗ",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID ನಕಲಿಸಿ",
+  "chat.nighthawk_id_copied": "Nighthawk ID ನಕಲಿಸಲಾಗಿದೆ",
+  "settings.about_legal_header": "ಕಾನೂನು ಮಾಹಿತಿ",
+  "settings.about_legal_info": "Nighthawk Wallet ಉಚಿತ ತಂತ್ರಾಂಶ. ಬಳಕೆ ನಿಮ್ಮ ಸ್ವಂತ ಅಪಾಯದಲ್ಲಿ. MIT ಪರವಾನಗಿ ಮತ್ತು nighthawkwallet.com ನಿಯಮಗಳು ಅನ್ವಯಿಸುತ್ತವೆ.",
+  "sync.poll_failed": "ಪುನರಾವರ್ತಿತ ಪ್ರಯತ್ನಗಳ ನಂತರ ವಾಲೆಟ್ ಸಿಂಕ್ ವಿಫಲವಾಗಿದೆ.",
+  "mine.threads_save_failed": "ಮೈನರ್ ಥ್ರೆಡ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಹಿಂದಿನ ಮೌಲ್ಯವನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ."
 }

@@ -3,11 +3,13 @@ import { customElement, state } from "lit/decorators.js";
 import { api, formatInvokeError, type MineStatus, type Prefs } from "../lib/api";
 import { t } from "../i18n";
 import { mineErrorHint } from "../lib/mine-hint";
+import { applyMineThreadsSave, createMineThreadsPersister } from "../lib/mine-threads";
 
 @customElement("mine-screen")
 export class MineScreen extends LitElement {
   @state() private status: MineStatus | null = null;
   @state() private threads = 12;
+  private savedThreads = 12;
   @state() private error = "";
   @state() private hint = "";
   @state() private localeTick = 0;
@@ -18,6 +20,26 @@ export class MineScreen extends LitElement {
 
   private timer?: number;
   private persistTimer?: number;
+  private threadSaves = createMineThreadsPersister({
+    getDesiredThreads: () => this.threads,
+    saveThreads: async (threads) => {
+      const prefs = await api.getPrefs();
+      (prefs as Prefs).mineThreads = threads;
+      await api.setPrefs(prefs);
+    },
+    onResult: ({ attempted, ok, current, error }) => {
+      if (ok) this.savedThreads = attempted;
+      if (!this.isConnected || !current) return;
+      const next = applyMineThreadsSave(this.savedThreads, attempted, ok);
+      this.threads = next.threads;
+      if (ok) {
+        if (this.error === t("mine.threads_save_failed")) this.error = "";
+      } else {
+        this.error = t("mine.threads_save_failed");
+        console.warn("miner thread save failed", formatInvokeError(error));
+      }
+    },
+  });
   private onLocale = () => {
     this.localeTick++;
   };
@@ -125,7 +147,10 @@ export class MineScreen extends LitElement {
     try {
       const prefs = await api.getPrefs();
       if (!this.isConnected) return;
-      if (prefs.mineThreads) this.threads = prefs.mineThreads;
+      if (prefs.mineThreads) {
+        this.threads = prefs.mineThreads;
+        this.savedThreads = prefs.mineThreads;
+      }
     } catch {
       /* ignore */
     }
@@ -153,24 +178,33 @@ export class MineScreen extends LitElement {
 
   private onThreadsInput(e: Event) {
     this.threads = Number((e.target as HTMLInputElement).value);
+    this.threadSaves.noteChange();
     if (this.persistTimer) clearTimeout(this.persistTimer);
-    this.persistTimer = window.setTimeout(() => this.persistThreads(), 400);
+    this.persistTimer = window.setTimeout(() => {
+      this.persistTimer = undefined;
+      void this.persistThreads();
+    }, 400);
   }
 
-  private async persistThreads() {
-    try {
-      const prefs = await api.getPrefs();
-      (prefs as Prefs).mineThreads = this.threads;
-      await api.setPrefs(prefs);
-    } catch {
-      /* ignore */
+  private persistThreads() {
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = undefined;
     }
+    return this.threadSaves.persist();
   }
 
   private async refresh() {
     try {
+      const genBefore = this.threadSaves.generation();
       this.status = await api.mineStatus();
-      this.threads = this.status.threads || this.threads;
+      if (
+        this.threadSaves.generation() === genBefore &&
+        this.persistTimer === undefined &&
+        !this.threadSaves.isBusy()
+      ) {
+        this.threads = this.status.threads || this.threads;
+      }
       const log = this.status.lastLog || "";
       if (this.status.running) {
         this.hint = this.hintFor(log);

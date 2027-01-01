@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "不接受未签名的 nighthawk://contact? 链接。请粘贴已签名的 nighthawk://card? 或原始 DarkIRC base58 公钥。",
   "wallet.qr_alt": "钱包地址二维码",
   "wallet.mint_amount_placeholder": "例如 100",
-  "flow.now": "现在"
+  "flow.now": "现在",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "复制 Nighthawk ID",
+  "chat.nighthawk_id_copied": "已复制 Nighthawk ID",
+  "settings.about_legal_header": "法律信息",
+  "settings.about_legal_info": "Nighthawk Wallet 是自由软件。使用风险自负。适用 MIT 许可证和 nighthawkwallet.com 上的条款。",
+  "sync.poll_failed": "钱包同步多次失败。",
+  "mine.threads_save_failed": "无法保存挖矿线程数。已恢复先前的值。"
 }

@@ -4,6 +4,7 @@ import { api, formatInvokeError, hasNewBlock, type LightSyncState } from "../lib
 import { showNotice } from "../lib/confirm";
 import { loadSeenFailedSends, nextFailedSend, saveSeenFailedSends } from "../lib/failed-sends";
 import { formatLightSyncBanner } from "../lib/sync-label";
+import { recordSyncPollFailure, recordSyncPollSuccess } from "../lib/sync-poll";
 import {
   DEFAULT_SHELL,
   SHELL_STORAGE_KEY,
@@ -47,6 +48,7 @@ export class MainApp extends LitElement {
   @state() private screensReady = false;
   @state() private localeTick = 0;
   private syncTimer?: number;
+  private syncPollFailures = 0;
   private tellingFailedSends = false;
   /** Height of the last look for failed sends. */
   private failedSendsHeight = -1;
@@ -247,11 +249,17 @@ export class MainApp extends LitElement {
   private async pollLightSync() {
     try {
       const snap = await api.walletLightSync();
+      this.syncPollFailures = recordSyncPollSuccess().consecutive;
       this.sync = formatLightSyncBanner(snap);
       window.dispatchEvent(new CustomEvent("nighthawk-sync-updated", { detail: snap }));
       await this.tellFailedSends(snap);
-    } catch {
-      /* ignore transient background sync poll errors */
+    } catch (e: unknown) {
+      const next = recordSyncPollFailure(this.syncPollFailures);
+      this.syncPollFailures = next.consecutive;
+      console.warn("background sync poll failed", formatInvokeError(e));
+      if (next.surface) {
+        this.sync = t("sync.poll_failed");
+      }
     }
   }
 

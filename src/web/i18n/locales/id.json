@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "Tautan nighthawk://contact? yang tidak ditandatangani tidak diterima. Tempel nighthawk://card? yang ditandatangani atau kunci publik DarkIRC base58 mentah.",
   "wallet.qr_alt": "Kode QR alamat dompet",
   "wallet.mint_amount_placeholder": "mis. 100",
-  "flow.now": "sekarang"
+  "flow.now": "sekarang",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Salin Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID disalin",
+  "settings.about_legal_header": "Hukum",
+  "settings.about_legal_info": "Nighthawk Wallet adalah perangkat lunak bebas. Penggunaan atas risiko Anda sendiri. Lisensi MIT dan ketentuan di nighthawkwallet.com berlaku.",
+  "sync.poll_failed": "Sinkronisasi dompet gagal setelah beberapa percobaan.",
+  "mine.threads_save_failed": "Tidak dapat menyimpan jumlah utas penambang. Nilai sebelumnya dipulihkan."
 }

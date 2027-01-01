@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "Não são aceites ligações nighthawk://contact? sem assinatura. Cole um nighthawk://card? assinado ou uma chave pública DarkIRC base58 em bruto.",
   "wallet.qr_alt": "Código QR do endereço da carteira",
   "wallet.mint_amount_placeholder": "p. ex. 100",
-  "flow.now": "agora"
+  "flow.now": "agora",
+  "chat.nighthawk_id": "ID Nighthawk",
+  "chat.copy_nighthawk_id": "Copiar ID Nighthawk",
+  "chat.nighthawk_id_copied": "ID Nighthawk copiado",
+  "settings.about_legal_header": "Informações legais",
+  "settings.about_legal_info": "A Nighthawk Wallet é software livre. Utilize por sua conta e risco. Aplicam-se a licença MIT e os termos em nighthawkwallet.com.",
+  "sync.poll_failed": "A sincronização da carteira falhou após várias tentativas.",
+  "mine.threads_save_failed": "Não foi possível guardar as threads do mineiro. O valor anterior foi restaurado."
 }

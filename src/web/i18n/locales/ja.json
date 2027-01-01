@@ -508,5 +508,12 @@
   "chat.unsigned_contact_uri": "署名のない nighthawk://contact? リンクは受け付けません。署名済みの nighthawk://card? か、生の DarkIRC base58 公開鍵を貼り付けてください。",
   "wallet.qr_alt": "ウォレットアドレスの QR コード",
   "wallet.mint_amount_placeholder": "例: 100",
-  "flow.now": "現在"
+  "flow.now": "現在",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk IDをコピー",
+  "chat.nighthawk_id_copied": "Nighthawk IDをコピーしました",
+  "settings.about_legal_header": "法的情報",
+  "settings.about_legal_info": "Nighthawk Walletはフリーソフトウェアです。ご利用は自己責任です。MITライセンスとnighthawkwallet.comの規約が適用されます。",
+  "sync.poll_failed": "ウォレットの同期が繰り返し失敗しました。",
+  "mine.threads_save_failed": "マイナーのスレッド数を保存できませんでした。以前の値に戻しました。"
 }
