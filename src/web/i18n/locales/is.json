@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Afrita Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID afritað",
   "settings.about_legal_header": "Lagalegt",
-  "settings.about_legal_info": "Nighthawk Wallet er frjáls hugbúnaður. Notkun á eigin ábyrgð. MIT-leyfið og skilmálar á nighthawkwallet.com gilda.",
+  "settings.about_legal_info": "Nighthawk Wallet er frjáls hugbúnaður. Notkun á eigin ábyrgð. AGPL-3.0-leyfið og skilmálar á nighthawkwallet.com gilda.",
   "sync.poll_failed": "Samstilling veskis mistókst eftir endurteknar tilraunir.",
   "mine.threads_save_failed": "Ekki tókst að vista þræði námuvélarinnar. Fyrra gildi var endurheimt."
 }

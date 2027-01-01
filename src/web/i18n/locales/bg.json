@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Копирай Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID е копиран",
   "settings.about_legal_header": "Правна информация",
-  "settings.about_legal_info": "Nighthawk Wallet е свободен софтуер. Използвайте на собствен риск. Прилагат се лицензът MIT и условията на nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet е свободен софтуер. Използвайте на собствен риск. Прилагат се лицензът AGPL-3.0 и условията на nighthawkwallet.com.",
   "sync.poll_failed": "Синхронизирането на портфейла се провали след повтарящи се опити.",
   "mine.threads_save_failed": "Нишките на миньора не можаха да се запазят. Предишната стойност е възстановена."
 }

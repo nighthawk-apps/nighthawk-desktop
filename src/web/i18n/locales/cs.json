@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Kopírovat Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID zkopírováno",
   "settings.about_legal_header": "Právní informace",
-  "settings.about_legal_info": "Nighthawk Wallet je svobodný software. Používejte ho na vlastní riziko. Platí licence MIT a podmínky na nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet je svobodný software. Používejte ho na vlastní riziko. Platí licence AGPL-3.0 a podmínky na nighthawkwallet.com.",
   "sync.poll_failed": "Synchronizace peněženky po opakovaných pokusech selhala.",
   "mine.threads_save_failed": "Vlákna těžaře se nepodařilo uložit. Předchozí hodnota byla obnovena."
 }

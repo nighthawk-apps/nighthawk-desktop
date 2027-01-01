@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Копіювати Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID скопійовано",
   "settings.about_legal_header": "Правова інформація",
-  "settings.about_legal_info": "Nighthawk Wallet — вільне програмне забезпечення. Використовуйте на свій ризик. Діють ліцензія MIT та умови на nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet — вільне програмне забезпечення. Використовуйте на свій ризик. Діють ліцензія AGPL-3.0 та умови на nighthawkwallet.com.",
   "sync.poll_failed": "Синхронізація гаманця не вдалася після повторних спроб.",
   "mine.threads_save_failed": "Не вдалося зберегти потоки майнера. Попереднє значення відновлено."
 }

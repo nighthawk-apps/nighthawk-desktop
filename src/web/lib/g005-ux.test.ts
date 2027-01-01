@@ -123,5 +123,23 @@ if (t("chat.copy_nighthawk_id") === "Copy Nighthawk ID") {
   throw new Error("ja Copy Nighthawk ID must be translated");
 }
 
+// About must name the licence the repository actually ships.
+{
+  const license = readFileSync(join(webRoot, "../../LICENSE"), "utf8");
+  if (!license.includes("GNU AFFERO GENERAL PUBLIC LICENSE")) {
+    throw new Error("LICENSE is not the GNU Affero General Public License; update the About legal text");
+  }
+  for (const file of readdirSync(catalogsDir).filter((f) => f.endsWith(".json"))) {
+    const table = JSON.parse(readFileSync(join(catalogsDir, file), "utf8")) as Record<string, string>;
+    const legal = table["settings.about_legal_info"] ?? "";
+    if (!legal.includes("AGPL-3.0")) {
+      throw new Error(`${file} settings.about_legal_info must name the AGPL-3.0 licence`);
+    }
+    if (/\bMIT\b/.test(legal)) {
+      throw new Error(`${file} settings.about_legal_info still names the MIT licence`);
+    }
+  }
+}
+
 setLocale("en");
 console.log("g005-ux.test.ts ok");

@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Nighthawk ID نى كۆچۈرۈش",
   "chat.nighthawk_id_copied": "Nighthawk ID كۆچۈرۈلدى",
   "settings.about_legal_header": "قانۇنىي ئۇچۇر",
-  "settings.about_legal_info": "Nighthawk Wallet ئەركىن يۇمشاق دېتال. ئىشلىتىش خەۋپى ئۆزىڭىزگە تەۋە. MIT ئىجازەتنامىسى ۋە nighthawkwallet.com دىكى شەرتلەر قوللىنىلىدۇ.",
+  "settings.about_legal_info": "Nighthawk Wallet ئەركىن يۇمشاق دېتال. ئىشلىتىش خەۋپى ئۆزىڭىزگە تەۋە. AGPL-3.0 ئىجازەتنامىسى ۋە nighthawkwallet.com دىكى شەرتلەر قوللىنىلىدۇ.",
   "sync.poll_failed": "قايتا-قايتا سىناقتىن كېيىن ھەميان ماسقەدەملەش مەغلۇپ بولدى.",
   "mine.threads_save_failed": "كانچى يىپ سانىنى ساقلىغىلى بولمىدى. ئالدىنقى قىممەت ئەسلىگە كەلتۈرۈلدى."
 }

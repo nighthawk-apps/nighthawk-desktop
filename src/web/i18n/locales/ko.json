@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Nighthawk ID 복사",
   "chat.nighthawk_id_copied": "Nighthawk ID를 복사했습니다",
   "settings.about_legal_header": "법적 고지",
-  "settings.about_legal_info": "Nighthawk Wallet은 자유 소프트웨어입니다. 이용에 따른 책임은 사용자 본인에게 있습니다. MIT 라이선스와 nighthawkwallet.com의 약관이 적용됩니다.",
+  "settings.about_legal_info": "Nighthawk Wallet은 자유 소프트웨어입니다. 이용에 따른 책임은 사용자 본인에게 있습니다. AGPL-3.0 라이선스와 nighthawkwallet.com의 약관이 적용됩니다.",
   "sync.poll_failed": "지갑 동기화가 반복해서 실패했습니다.",
   "mine.threads_save_failed": "채굴 스레드 수를 저장하지 못했습니다. 이전 값으로 되돌렸습니다."
 }

@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "העתק Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID הועתק",
   "settings.about_legal_header": "מידע משפטי",
-  "settings.about_legal_info": "Nighthawk Wallet היא תוכנה חופשית. השימוש באחריותך בלבד. חלים רישיון MIT והתנאים באתר nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet היא תוכנה חופשית. השימוש באחריותך בלבד. חלים רישיון AGPL-3.0 והתנאים באתר nighthawkwallet.com.",
   "sync.poll_failed": "סנכרון הארנק נכשל לאחר ניסיונות חוזרים.",
   "mine.threads_save_failed": "לא ניתן לשמור את תהליכוני הכרייה. הערך הקודם שוחזר."
 }

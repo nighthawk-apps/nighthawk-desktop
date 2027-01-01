@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Nighthawk ID कपी गर्नुहोस्",
   "chat.nighthawk_id_copied": "Nighthawk ID कपी भयो",
   "settings.about_legal_header": "कानुनी जानकारी",
-  "settings.about_legal_info": "Nighthawk Wallet स्वतन्त्र सफ्टवेयर हो। प्रयोग आफ्नै जोखिममा गर्नुहोस्। MIT इजाजतपत्र र nighthawkwallet.com का सर्तहरू लागू हुन्छन्।",
+  "settings.about_legal_info": "Nighthawk Wallet स्वतन्त्र सफ्टवेयर हो। प्रयोग आफ्नै जोखिममा गर्नुहोस्। AGPL-3.0 इजाजतपत्र र nighthawkwallet.com का सर्तहरू लागू हुन्छन्।",
   "sync.poll_failed": "पटकपटक प्रयासपछि वालेट सिंक असफल भयो।",
   "mine.threads_save_failed": "माइनर थ्रेड बचत गर्न सकिएन। अघिल्लो मान पुनर्स्थापना गरियो।"
 }

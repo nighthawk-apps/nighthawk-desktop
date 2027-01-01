@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Kopiér Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID kopieret",
   "settings.about_legal_header": "Juridisk",
-  "settings.about_legal_info": "Nighthawk Wallet er fri software. Brug på eget ansvar. MIT-licensen og vilkårene på nighthawkwallet.com gælder.",
+  "settings.about_legal_info": "Nighthawk Wallet er fri software. Brug på eget ansvar. AGPL-3.0-licensen og vilkårene på nighthawkwallet.com gælder.",
   "sync.poll_failed": "Pung-synkronisering mislykkedes efter gentagne forsøg.",
   "mine.threads_save_failed": "Miner-tråde kunne ikke gemmes. Den tidligere værdi blev gendannet."
 }

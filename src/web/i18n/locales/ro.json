@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Copiază Nighthawk ID",
   "chat.nighthawk_id_copied": "Nighthawk ID copiat",
   "settings.about_legal_header": "Informații legale",
-  "settings.about_legal_info": "Nighthawk Wallet este software liber. Utilizați pe propria răspundere. Se aplică licența MIT și termenii de pe nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet este software liber. Utilizați pe propria răspundere. Se aplică licența AGPL-3.0 și termenii de pe nighthawkwallet.com.",
   "sync.poll_failed": "Sincronizarea portofelului a eșuat după încercări repetate.",
   "mine.threads_save_failed": "Firele minerului nu au putut fi salvate. Valoarea anterioară a fost restaurată."
 }

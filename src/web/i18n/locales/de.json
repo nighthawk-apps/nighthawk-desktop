@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Nighthawk-ID kopieren",
   "chat.nighthawk_id_copied": "Nighthawk-ID kopiert",
   "settings.about_legal_header": "Rechtliches",
-  "settings.about_legal_info": "Nighthawk Wallet ist freie Software. Nutzung auf eigenes Risiko. Es gelten die MIT-Lizenz und die Bedingungen auf nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet ist freie Software. Nutzung auf eigenes Risiko. Es gelten die AGPL-3.0-Lizenz und die Bedingungen auf nighthawkwallet.com.",
   "sync.poll_failed": "Die Wallet-Synchronisierung ist nach wiederholten Versuchen fehlgeschlagen.",
   "mine.threads_save_failed": "Miner-Threads konnten nicht gespeichert werden. Der vorherige Wert wurde wiederhergestellt."
 }

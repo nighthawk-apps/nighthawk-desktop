@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "Nighthawk IDをコピー",
   "chat.nighthawk_id_copied": "Nighthawk IDをコピーしました",
   "settings.about_legal_header": "法的情報",
-  "settings.about_legal_info": "Nighthawk Walletはフリーソフトウェアです。ご利用は自己責任です。MITライセンスとnighthawkwallet.comの規約が適用されます。",
+  "settings.about_legal_info": "Nighthawk Walletはフリーソフトウェアです。ご利用は自己責任です。AGPL-3.0ライセンスとnighthawkwallet.comの規約が適用されます。",
   "sync.poll_failed": "ウォレットの同期が繰り返し失敗しました。",
   "mine.threads_save_failed": "マイナーのスレッド数を保存できませんでした。以前の値に戻しました。"
 }

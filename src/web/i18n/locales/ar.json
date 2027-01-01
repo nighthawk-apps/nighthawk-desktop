@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "نسخ Nighthawk ID",
   "chat.nighthawk_id_copied": "تم نسخ Nighthawk ID",
   "settings.about_legal_header": "قانوني",
-  "settings.about_legal_info": "Nighthawk Wallet برنامج حر. استخدمه على مسؤوليتك. تسري رخصة MIT والشروط المنشورة على nighthawkwallet.com.",
+  "settings.about_legal_info": "Nighthawk Wallet برنامج حر. استخدمه على مسؤوليتك. تسري رخصة AGPL-3.0 والشروط المنشورة على nighthawkwallet.com.",
   "sync.poll_failed": "فشلت مزامنة المحفظة بعد محاولات متكررة.",
   "mine.threads_save_failed": "تعذر حفظ خيوط التعدين. تمت استعادة القيمة السابقة."
 }

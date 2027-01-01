@@ -513,7 +513,7 @@
   "chat.copy_nighthawk_id": "複製 Nighthawk ID",
   "chat.nighthawk_id_copied": "已複製 Nighthawk ID",
   "settings.about_legal_header": "法律資訊",
-  "settings.about_legal_info": "Nighthawk Wallet 是自由軟體。使用風險自負。適用 MIT 授權條款與 nighthawkwallet.com 上的條款。",
+  "settings.about_legal_info": "Nighthawk Wallet 是自由軟體。使用風險自負。適用 AGPL-3.0 授權條款與 nighthawkwallet.com 上的條款。",
   "sync.poll_failed": "錢包同步多次失敗。",
   "mine.threads_save_failed": "無法儲存挖礦執行緒數。已還原先前的值。"
 }
