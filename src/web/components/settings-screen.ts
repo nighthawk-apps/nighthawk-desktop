@@ -601,6 +601,7 @@ export class SettingsScreen extends LitElement {
               </div>
             `
           : null}
+        <p class="hint">${t("chat.calls_mobile_only")}</p>
         <div class="row">
           <button @click=${this.save}>${t("common.save")}</button>
         </div>

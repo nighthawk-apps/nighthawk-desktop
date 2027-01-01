@@ -5,13 +5,13 @@
 | Theme | `data-theme` on `<html>` |
 |---|---|
 | Cyberpunk (default) | `cyberpunk` |
-| Stealth | none, the values under `:root` |
+| Stealth (canonical dark theme) | none, the values under `:root` |
 | Midnight | `midnight` |
 | Pro | `pro` |
 | Light | `light` |
 | Paper | `paper` |
 
-`src/web/lib/theme.ts` applies the choice and saves it in `localStorage`.
+The canonical dark theme name across Nighthawk apps is **Stealth**, matching Android `StealthTokens`. `src/web/lib/theme.ts` applies the choice and saves it in `localStorage` as `stealth`. A legacy stored value such as `dark` resolves to `stealth` and is rewritten, so the user's dark-theme choice is kept.
 
 ## Main variables
 

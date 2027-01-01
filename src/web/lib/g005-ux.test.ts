@@ -11,6 +11,7 @@ const REQUIRED_KEYS = [
   "chat.nighthawk_id",
   "chat.copy_nighthawk_id",
   "chat.nighthawk_id_copied",
+  "chat.calls_mobile_only",
   "settings.about_legal_header",
   "settings.about_legal_info",
   "sync.poll_failed",
@@ -72,6 +73,17 @@ if (!settingsScreen.includes('t("chat.nighthawk_id")') || !settingsScreen.includ
 if (!settingsScreen.includes("dmMyContactCard")) {
   throw new Error("Chat settings must load nhid from dmMyContactCard");
 }
+if (!settingsScreen.includes('t("chat.calls_mobile_only")')) {
+  throw new Error("Chat settings must note that 1:1 calls are available on Nighthawk Android and iOS");
+}
+
+const walletScreen = read("components/wallet-screen.ts");
+const sendAt = walletScreen.indexOf('openTransfer("send")');
+const receiveAt = walletScreen.indexOf('openTransfer("receive")');
+const requestAt = walletScreen.indexOf('openTransfer("request")');
+if (!(sendAt >= 0 && sendAt < receiveAt && receiveAt < requestAt)) {
+  throw new Error("Wallet primary actions must be Send, Receive, Request");
+}
 
 const appScopeBackup =
   settingsScreen.includes('this.scope !== "app"') &&
@@ -97,6 +109,9 @@ if (!enTable["settings.about_legal_info"].includes("own risk")) {
 if (enTable["chat.copy_nighthawk_id"] !== "Copy Nighthawk ID") {
   throw new Error("en copy Nighthawk ID label mismatch");
 }
+if (enTable["chat.calls_mobile_only"] !== "1:1 voice and video calls are available on Nighthawk Android and iOS.") {
+  throw new Error("en chat.calls_mobile_only must name Nighthawk Android and iOS");
+}
 
 for (const file of readdirSync(catalogsDir).filter((f) => f.endsWith(".json"))) {
   const table = JSON.parse(readFileSync(join(catalogsDir, file), "utf8")) as Record<string, string>;
@@ -121,6 +136,12 @@ if (t("settings.about_legal_header") === "Legal" || t("settings.about_legal_head
 }
 if (t("chat.copy_nighthawk_id") === "Copy Nighthawk ID") {
   throw new Error("ja Copy Nighthawk ID must be translated");
+}
+if (t("chat.calls_mobile_only") === enTable["chat.calls_mobile_only"] || t("chat.calls_mobile_only") === "chat.calls_mobile_only") {
+  throw new Error("ja chat.calls_mobile_only must be translated");
+}
+if (!t("chat.calls_mobile_only").includes("Nighthawk")) {
+  throw new Error("ja chat.calls_mobile_only must keep the Nighthawk brand name");
 }
 
 // About must name the licence the repository actually ships.

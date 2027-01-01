@@ -56,6 +56,7 @@
   "settings.theme_paper": "Paper — colored pencil on a warm sheet",
   "wallet.remove": "Remove wallet",
   "chat.settings": "Chat settings",
+  "chat.calls_mobile_only": "1:1 voice and video calls are available on Nighthawk Android and iOS.",
   "app.starting": "Starting Nighthawk…",
   "common.retry": "Retry",
   "common.refresh": "Refresh",
