@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "ئىمزاسىز nighthawk://contact? ئۇلانمىلىرى قوبۇل قىلىنمايدۇ. ئىمزالانغان nighthawk://card? ياكى خام DarkIRC base58 ئاممىۋى ئاچقۇچنى چاپلاڭ.",
   "wallet.qr_alt": "ھەميان ئادرېسىنىڭ QR كودى",
   "wallet.mint_amount_placeholder": "مەسىلەن 100",
-  "flow.now": "ھازىر"
+  "flow.now": "ھازىر",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID نى كۆچۈرۈش",
+  "chat.nighthawk_id_copied": "Nighthawk ID كۆچۈرۈلدى",
+  "settings.about_legal_header": "قانۇنىي ئۇچۇر",
+  "settings.about_legal_info": "Nighthawk Wallet ئەركىن يۇمشاق دېتال. ئىشلىتىش خەۋپى ئۆزىڭىزگە تەۋە. AGPL-3.0 ئىجازەتنامىسى ۋە nighthawkwallet.com دىكى شەرتلەر قوللىنىلىدۇ.",
+  "sync.poll_failed": "قايتا-قايتا سىناقتىن كېيىن ھەميان ماسقەدەملەش مەغلۇپ بولدى.",
+  "mine.threads_save_failed": "كانچى يىپ سانىنى ساقلىغىلى بولمىدى. ئالدىنقى قىممەت ئەسلىگە كەلتۈرۈلدى."
 }

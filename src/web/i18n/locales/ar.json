@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "روابط nighthawk://contact? غير الموقّعة غير مقبولة. الصق nighthawk://card? موقّعًا أو مفتاح DarkIRC العام الخام بصيغة base58.",
   "wallet.qr_alt": "رمز QR لعنوان المحفظة",
   "wallet.mint_amount_placeholder": "مثال: 100",
-  "flow.now": "الآن"
+  "flow.now": "الآن",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "نسخ Nighthawk ID",
+  "chat.nighthawk_id_copied": "تم نسخ Nighthawk ID",
+  "settings.about_legal_header": "قانوني",
+  "settings.about_legal_info": "Nighthawk Wallet برنامج حر. استخدمه على مسؤوليتك. تسري رخصة AGPL-3.0 والشروط المنشورة على nighthawkwallet.com.",
+  "sync.poll_failed": "فشلت مزامنة المحفظة بعد محاولات متكررة.",
+  "mine.threads_save_failed": "تعذر حفظ خيوط التعدين. تمت استعادة القيمة السابقة."
 }

@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "கையொப்பமிடாத nighthawk://contact? இணைப்புகள் ஏற்கப்படாது. கையொப்பமிட்ட nighthawk://card? அல்லது மூல DarkIRC base58 பொது விசையை ஒட்டவும்.",
   "wallet.qr_alt": "பணப்பை முகவரியின் QR குறியீடு",
   "wallet.mint_amount_placeholder": "எ.கா. 100",
-  "flow.now": "இப்போது"
+  "flow.now": "இப்போது",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID ஐ நகலெடு",
+  "chat.nighthawk_id_copied": "Nighthawk ID நகலெடுக்கப்பட்டது",
+  "settings.about_legal_header": "சட்டத் தகவல்",
+  "settings.about_legal_info": "Nighthawk Wallet ஒரு கட்டற்ற மென்பொருள். பயன்பாடு உங்கள் சொந்தப் பொறுப்பில். AGPL-3.0 உரிமமும் nighthawkwallet.com விதிமுறைகளும் பொருந்தும்.",
+  "sync.poll_failed": "மீண்டும் மீண்டும் முயன்ற பிறகு பணப்பை ஒத்திசைவு தோல்வியடைந்தது.",
+  "mine.threads_save_failed": "மைனர் இழைகளைச் சேமிக்க முடியவில்லை. முந்தைய மதிப்பு மீட்டமைக்கப்பட்டது."
 }

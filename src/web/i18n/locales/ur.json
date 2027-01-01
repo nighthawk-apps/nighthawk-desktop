@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "غیر دستخط شدہ nighthawk://contact? روابط قبول نہیں کیے جاتے۔ دستخط شدہ nighthawk://card? یا خام DarkIRC base58 عوامی کلید چسپاں کریں۔",
   "wallet.qr_alt": "والٹ پتے کا QR کوڈ",
   "wallet.mint_amount_placeholder": "مثلاً 100",
-  "flow.now": "اب"
+  "flow.now": "اب",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID کاپی کریں",
+  "chat.nighthawk_id_copied": "Nighthawk ID کاپی ہو گیا",
+  "settings.about_legal_header": "قانونی معلومات",
+  "settings.about_legal_info": "Nighthawk Wallet آزاد سافٹ ویئر ہے۔ استعمال اپنے خطرے پر کریں۔ AGPL-3.0 لائسنس اور nighthawkwallet.com کی شرائط لاگو ہوتی ہیں۔",
+  "sync.poll_failed": "بار بار کوشش کے بعد والیٹ سنک ناکام رہا۔",
+  "mine.threads_save_failed": "مائنر تھریڈز محفوظ نہیں ہو سکے۔ پچھلی قدر بحال کر دی گئی۔"
 }

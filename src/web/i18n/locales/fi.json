@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "Allekirjoittamattomia nighthawk://contact?-linkkejä ei hyväksytä. Liitä allekirjoitettu nighthawk://card? tai raaka DarkIRC base58 -julkinen avain.",
   "wallet.qr_alt": "Lompakon osoitteen QR-koodi",
   "wallet.mint_amount_placeholder": "esim. 100",
-  "flow.now": "nyt"
+  "flow.now": "nyt",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Kopioi Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID kopioitu",
+  "settings.about_legal_header": "Oikeudelliset tiedot",
+  "settings.about_legal_info": "Nighthawk Wallet on vapaa ohjelmisto. Käyttö omalla vastuulla. AGPL-3.0-lisenssi ja nighthawkwallet.com-sivuston ehdot ovat voimassa.",
+  "sync.poll_failed": "Lompakon synkronointi epäonnistui toistuvien yritysten jälkeen.",
+  "mine.threads_save_failed": "Louhijan säikeitä ei voitu tallentaa. Edellinen arvo palautettiin."
 }

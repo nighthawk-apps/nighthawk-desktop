@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "ไม่รับลิงก์ nighthawk://contact? ที่ไม่ได้ลงนาม วาง nighthawk://card? ที่ลงนามแล้ว หรือกุญแจสาธารณะ DarkIRC base58 แบบดิบ",
   "wallet.qr_alt": "คิวอาร์โค้ดที่อยู่กระเป๋า",
   "wallet.mint_amount_placeholder": "เช่น 100",
-  "flow.now": "ตอนนี้"
+  "flow.now": "ตอนนี้",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "คัดลอก Nighthawk ID",
+  "chat.nighthawk_id_copied": "คัดลอก Nighthawk ID แล้ว",
+  "settings.about_legal_header": "ข้อมูลทางกฎหมาย",
+  "settings.about_legal_info": "Nighthawk Wallet เป็นซอฟต์แวร์เสรี ใช้งานโดยยอมรับความเสี่ยงเอง ใบอนุญาต AGPL-3.0 และข้อกำหนดบน nighthawkwallet.com มีผลบังคับใช้",
+  "sync.poll_failed": "การซิงค์กระเป๋าล้มเหลวหลังจากพยายามซ้ำหลายครั้ง",
+  "mine.threads_save_failed": "บันทึกจำนวนเธรดของตัวขุดไม่ได้ คืนค่าก่อนหน้าแล้ว"
 }

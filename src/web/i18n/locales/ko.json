@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "서명되지 않은 nighthawk://contact? 링크는 허용되지 않습니다. 서명된 nighthawk://card? 또는 원시 DarkIRC base58 공개 키를 붙여 넣으세요.",
   "wallet.qr_alt": "지갑 주소 QR 코드",
   "wallet.mint_amount_placeholder": "예: 100",
-  "flow.now": "지금"
+  "flow.now": "지금",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID 복사",
+  "chat.nighthawk_id_copied": "Nighthawk ID를 복사했습니다",
+  "settings.about_legal_header": "법적 고지",
+  "settings.about_legal_info": "Nighthawk Wallet은 자유 소프트웨어입니다. 이용에 따른 책임은 사용자 본인에게 있습니다. AGPL-3.0 라이선스와 nighthawkwallet.com의 약관이 적용됩니다.",
+  "sync.poll_failed": "지갑 동기화가 반복해서 실패했습니다.",
+  "mine.threads_save_failed": "채굴 스레드 수를 저장하지 못했습니다. 이전 값으로 되돌렸습니다."
 }

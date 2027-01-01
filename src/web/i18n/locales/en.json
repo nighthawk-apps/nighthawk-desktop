@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "Unsigned nighthawk://contact? links are not accepted. Paste a signed nighthawk://card? or a raw DarkIRC base58 public key.",
   "wallet.qr_alt": "Wallet address QR code",
   "wallet.mint_amount_placeholder": "e.g. 100",
-  "flow.now": "now"
+  "flow.now": "now",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Copy Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID copied",
+  "settings.about_legal_header": "Legal",
+  "settings.about_legal_info": "Nighthawk Wallet is free software. Use at your own risk. The AGPL-3.0 license and the terms on nighthawkwallet.com apply.",
+  "sync.poll_failed": "Wallet sync failed after repeated attempts.",
+  "mine.threads_save_failed": "Could not save miner threads. The previous value was restored."
 }

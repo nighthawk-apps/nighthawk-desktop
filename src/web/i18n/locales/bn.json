@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "স্বাক্ষরহীন nighthawk://contact? লিঙ্ক গ্রহণ করা হয় না। স্বাক্ষরিত nighthawk://card? অথবা কাঁচা DarkIRC base58 পাবলিক কী পেস্ট করুন।",
   "wallet.qr_alt": "ওয়ালেট ঠিকানার QR কোড",
   "wallet.mint_amount_placeholder": "যেমন ১০০",
-  "flow.now": "এখন"
+  "flow.now": "এখন",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID কপি করুন",
+  "chat.nighthawk_id_copied": "Nighthawk ID কপি হয়েছে",
+  "settings.about_legal_header": "আইনি তথ্য",
+  "settings.about_legal_info": "Nighthawk Wallet একটি মুক্ত সফটওয়্যার। ব্যবহারের ঝুঁকি আপনার নিজের। AGPL-3.0 লাইসেন্স এবং nighthawkwallet.com-এর শর্তাবলি প্রযোজ্য।",
+  "sync.poll_failed": "বারবার চেষ্টার পর ওয়ালেট সিঙ্ক ব্যর্থ হয়েছে।",
+  "mine.threads_save_failed": "মাইনার থ্রেড সংরক্ষণ করা যায়নি। আগের মান ফিরিয়ে আনা হয়েছে।"
 }

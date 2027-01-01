@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "Les liens nighthawk://contact? non signés ne sont pas acceptés. Collez une nighthawk://card? signée ou une clé publique DarkIRC base58 brute.",
   "wallet.qr_alt": "Code QR de l’adresse du portefeuille",
   "wallet.mint_amount_placeholder": "p. ex. 100",
-  "flow.now": "maintenant"
+  "flow.now": "maintenant",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Copier le Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID copié",
+  "settings.about_legal_header": "Mentions légales",
+  "settings.about_legal_info": "Nighthawk Wallet est un logiciel libre. Utilisez-le à vos risques et périls. La licence AGPL-3.0 et les conditions publiées sur nighthawkwallet.com s'appliquent.",
+  "sync.poll_failed": "La synchronisation du portefeuille a échoué après plusieurs tentatives.",
+  "mine.threads_save_failed": "Impossible d'enregistrer les threads du mineur. La valeur précédente a été rétablie."
 }

@@ -49,7 +49,7 @@ function lwdPresetId(url: string): string {
 export class SettingsScreen extends LitElement {
   /** When opened from chat chrome, show "Chat Settings" as the screen title. */
   @property({ type: String }) screenTitle = "Settings";
-  /** Rail Settings is the app. Wallet → More is backup and profiles. */
+  /** Rail Settings is the app, including seed backup. Wallet → More is profiles. */
   @property() scope: "app" | "wallet" = "app";
   @state() private prefs: Prefs | null = null;
   @state() private backup: string[] = [];
@@ -63,6 +63,7 @@ export class SettingsScreen extends LitElement {
   @state() private renameLabel = "";
   @state() private appVersion = "";
   @state() private locale: LocaleCode = getLocale();
+  @state() private nhid = "";
   private backupHideTimer?: number;
   private backupCopiedTimer?: number;
 
@@ -110,6 +111,14 @@ export class SettingsScreen extends LitElement {
       font-family: var(--font-family-display);
       font-size: var(--font-size-lg);
       color: var(--color-text-header);
+    }
+    code.nhid {
+      display: block;
+      margin: 8px 0;
+      word-break: break-all;
+      font-family: var(--font-family-mono);
+      font-size: var(--font-size-sm);
+      color: var(--color-accent-muted);
     }
     label {
       display: block;
@@ -237,6 +246,12 @@ export class SettingsScreen extends LitElement {
       this.appVersion = await getVersion();
     } catch {
       this.appVersion = "";
+    }
+    try {
+      const card = await api.dmMyContactCard(this.prefs?.chatNick || null);
+      this.nhid = card.nhid || "";
+    } catch {
+      this.nhid = "";
     }
   }
 
@@ -464,6 +479,44 @@ export class SettingsScreen extends LitElement {
     );
   }
 
+  private renderBackupCard() {
+    return html`
+      <div class="card">
+        <h3>${t("settings.backup_heading")}</h3>
+        <div class="row">
+          <button @click=${this.doBackup}>${t("settings.show_seed_backup")}</button>
+        </div>
+        ${this.backup.length
+          ? html`
+              <div style="margin-top: 12px">
+                <p class="words">${this.backup.join(" ")}</p>
+                <div class="row">
+                  <button class="secondary" @click=${this.copyBackupSeed}>
+                    ${this.backupCopied
+                      ? t("settings.seed_copied_btn")
+                      : t("settings.copy_seed_phrase")}
+                  </button>
+                  <button class="secondary" @click=${this.clearBackupDisplay}>
+                    ${t("settings.hide_seed")}
+                  </button>
+                </div>
+              </div>
+            `
+          : null}
+      </div>
+    `;
+  }
+
+  private async copyNighthawkId() {
+    if (!this.nhid) return;
+    try {
+      await navigator.clipboard.writeText(this.nhid);
+      this.message = t("chat.nighthawk_id_copied");
+    } catch (e: unknown) {
+      this.error = formatInvokeError(e);
+    }
+  }
+
   /** The Nighthawk Apps mark by its name: pencil on the light themes, chalk on the dark ones. */
   private renderNighthawkApps() {
     const light = this.theme === "light" || this.theme === "paper";
@@ -537,6 +590,17 @@ export class SettingsScreen extends LitElement {
           />
           ${t("settings.fud_offers")}
         </label>
+        ${this.nhid
+          ? html`
+              <label>${t("chat.nighthawk_id")}</label>
+              <code class="nhid">${this.nhid}</code>
+              <div class="row">
+                <button type="button" @click=${() => this.copyNighthawkId()}>
+                  ${t("chat.copy_nighthawk_id")}
+                </button>
+              </div>
+            `
+          : null}
         <div class="row">
           <button @click=${this.save}>${t("common.save")}</button>
         </div>
@@ -545,10 +609,10 @@ export class SettingsScreen extends LitElement {
         <h3>${t("settings.security_heading")}</h3>
         <p>${t("settings.security_notice")}</p>
       </div>
+      ${this.renderBackupCard()}
         <div class="card">
           <h3>${t("settings.wallets_heading")}</h3>
           <div class="row">
-            <button @click=${this.openWalletMore}>${t("settings.show_seed_backup")}</button>
             <button class="secondary" @click=${this.openWalletMore}>
               ${t("settings.wallets_heading")}
             </button>
@@ -557,29 +621,7 @@ export class SettingsScreen extends LitElement {
       </div>
       ${this.scope === "wallet"
         ? html`
-      <div class="card">
-        <h3>${t("settings.backup_heading")}</h3>
-        <div class="row">
-          <button @click=${this.doBackup}>${t("settings.show_seed_backup")}</button>
-        </div>
-        ${this.backup.length
-          ? html`
-              <div style="margin-top: 12px">
-                <p class="words">${this.backup.join(" ")}</p>
-                <div class="row">
-                  <button class="secondary" @click=${this.copyBackupSeed}>
-                    ${this.backupCopied
-                      ? t("settings.seed_copied_btn")
-                      : t("settings.copy_seed_phrase")}
-                  </button>
-                  <button class="secondary" @click=${this.clearBackupDisplay}>
-                    ${t("settings.hide_seed")}
-                  </button>
-                </div>
-              </div>
-            `
-          : null}
-      </div>
+      ${this.renderBackupCard()}
       <div class="card">
         <h3>${t("settings.wallets_heading")}</h3>
         ${this.wallets
@@ -830,6 +872,8 @@ export class SettingsScreen extends LitElement {
         ${this.renderNighthawkApps()}
         ${this.appVersion ? html`<p class="status">${this.appVersion}</p>` : null}
         <p style="white-space: pre-line">${t("settings.about_line")}</p>
+        <h3>${t("settings.about_legal_header")}</h3>
+        <p>${t("settings.about_legal_info")}</p>
       </div>
       </div>
       ${this.message ? html`<p class="msg">${this.message}</p>` : null}

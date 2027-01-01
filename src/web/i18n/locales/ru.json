@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "Неподписанные ссылки nighthawk://contact? не принимаются. Вставьте подписанную nighthawk://card? или сырой открытый ключ DarkIRC base58.",
   "wallet.qr_alt": "QR-код адреса кошелька",
   "wallet.mint_amount_placeholder": "напр. 100",
-  "flow.now": "сейчас"
+  "flow.now": "сейчас",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Копировать Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID скопирован",
+  "settings.about_legal_header": "Правовая информация",
+  "settings.about_legal_info": "Nighthawk Wallet — свободное ПО. Используйте на свой риск. Действуют лицензия AGPL-3.0 и условия на nighthawkwallet.com.",
+  "sync.poll_failed": "Синхронизация кошелька не удалась после повторных попыток.",
+  "mine.threads_save_failed": "Не удалось сохранить число потоков майнера. Предыдущее значение восстановлено."
 }

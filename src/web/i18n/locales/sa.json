@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "अहस्ताक्षरिताः nighthawk://contact? सम्पर्कतन्तवः न स्वीक्रियन्ते। हस्ताक्षरितं nighthawk://card? अथवा मूलं DarkIRC base58 सार्वजनिककुञ्जिकां स्थापयतु।",
   "wallet.qr_alt": "वित्तकोशसङ्केतस्य QR सङ्केतः",
   "wallet.mint_amount_placeholder": "यथा १००",
-  "flow.now": "अधुना"
+  "flow.now": "अधुना",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Nighthawk ID प्रतिलिख",
+  "chat.nighthawk_id_copied": "Nighthawk ID प्रतिलिखितम्",
+  "settings.about_legal_header": "वैधानिकसूचना",
+  "settings.about_legal_info": "Nighthawk Wallet स्वतन्त्रं तन्त्रांशम् अस्ति। स्वजोखिमेन उपयुज्यताम्। AGPL-3.0 अनुज्ञापत्रं nighthawkwallet.com नियमश्च प्रवर्तन्ते।",
+  "sync.poll_failed": "पुनः पुनः प्रयत्नानन्तरं धनकोषसमन्वयः विफलः।",
+  "mine.threads_save_failed": "खनकसूत्रसंख्या रक्षितुं न शक्यते। पूर्वमूल्यं पुनः स्थापितम्।"
 }

@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "Usignerede nighthawk://contact?-links accepteres ikke. Indsæt et underskrevet nighthawk://card? eller en rå DarkIRC base58-offentlig nøgle.",
   "wallet.qr_alt": "QR-kode for tegnebogsadresse",
   "wallet.mint_amount_placeholder": "f.eks. 100",
-  "flow.now": "nu"
+  "flow.now": "nu",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Kopiér Nighthawk ID",
+  "chat.nighthawk_id_copied": "Nighthawk ID kopieret",
+  "settings.about_legal_header": "Juridisk",
+  "settings.about_legal_info": "Nighthawk Wallet er fri software. Brug på eget ansvar. AGPL-3.0-licensen og vilkårene på nighthawkwallet.com gælder.",
+  "sync.poll_failed": "Pung-synkronisering mislykkedes efter gentagne forsøg.",
+  "mine.threads_save_failed": "Miner-tråde kunne ikke gemmes. Den tidligere værdi blev gendannet."
 }

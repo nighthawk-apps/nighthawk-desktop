@@ -515,5 +515,12 @@
   "chat.unsigned_contact_uri": "Οι μη υπογεγραμμένοι σύνδεσμοι nighthawk://contact? δεν γίνονται δεκτοί. Επικολλήστε υπογεγραμμένο nighthawk://card? ή ακατέργαστο δημόσιο κλειδί DarkIRC base58.",
   "wallet.qr_alt": "Κωδικός QR διεύθυνσης πορτοφολιού",
   "wallet.mint_amount_placeholder": "π.χ. 100",
-  "flow.now": "τώρα"
+  "flow.now": "τώρα",
+  "chat.nighthawk_id": "Nighthawk ID",
+  "chat.copy_nighthawk_id": "Αντιγραφή Nighthawk ID",
+  "chat.nighthawk_id_copied": "Το Nighthawk ID αντιγράφηκε",
+  "settings.about_legal_header": "Νομικά",
+  "settings.about_legal_info": "Το Nighthawk Wallet είναι ελεύθερο λογισμικό. Η χρήση γίνεται με δική σας ευθύνη. Ισχύουν η άδεια AGPL-3.0 και οι όροι στο nighthawkwallet.com.",
+  "sync.poll_failed": "Ο συγχρονισμός του πορτοφολιού απέτυχε μετά από επανειλημμένες προσπάθειες.",
+  "mine.threads_save_failed": "Δεν ήταν δυνατή η αποθήκευση των νημάτων εξόρυξης. Επαναφέρθηκε η προηγούμενη τιμή."
 }
