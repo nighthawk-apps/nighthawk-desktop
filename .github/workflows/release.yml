@@ -507,7 +507,7 @@ jobs:
         run: |
           cd dist-artifacts
           rm -f SHA256SUMS.txt
-          LC_ALL=C sha256sum * > ../SHA256SUMS.txt
+          LC_ALL=C sha256sum -- * > ../SHA256SUMS.txt
           mv ../SHA256SUMS.txt SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Upload checksummed release bundle artifact
