@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { askConfirm } from "../lib/confirm";
+import { recoverMaybeMissedNotice as recoverMaybeMissedWithConfirm } from "../lib/maybe-missed-recovery";
 import {
   api,
   formatInvokeError,
@@ -963,8 +964,16 @@ export class ChatScreen extends LitElement {
   private async recoverMaybeMissedNotice() {
     this.error = "";
     try {
-      await api.setUnifomrV4Enabled(false);
-      await api.walletRescan();
+      const result = await recoverMaybeMissedWithConfirm({
+        confirmSwitch: () =>
+          askConfirm({
+            message: t("wallet.omr_rescan_confirm"),
+            action: t("wallet.omr_overflow_action"),
+          }),
+        disableUnifomrV4: () => api.setUnifomrV4Enabled(false),
+        rescan: () => api.walletRescan(),
+      });
+      if (result === "cancelled") return;
       this.showToast(t("wallet.omr_overflow_action"));
     } catch (e: unknown) {
       this.error = formatInvokeError(e);

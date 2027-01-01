@@ -37,8 +37,27 @@ import {
   type SendValidationErrorCode,
 } from "../lib/transfer-validation";
 import { formatLightSyncMethod, isLightSyncLive } from "../lib/sync-label";
+import {
+  qrImageDimensionsTooLarge,
+  qrImageFileTooLarge,
+  qrScanCanvasSize,
+  qrScanTiles,
+  rejectQrImageBeforeDecode,
+  type QrImageRejectReason,
+} from "../lib/qr-image-bounds";
 import { t } from "../i18n";
 import { paymentArt, paymentArtStyles, type PaymentPhase } from "./payment-art";
+
+function qrImageRejectText(reason: QrImageRejectReason): string {
+  switch (reason) {
+    case "too_large":
+      return t("send.qr_image_too_large");
+    case "too_many_pixels":
+      return t("send.qr_image_too_many_pixels");
+    case "unreadable":
+      return t("send.qr_image_unreadable");
+  }
+}
 
 function sendErrorText(code: SendValidationErrorCode): string {
   switch (code) {
@@ -266,40 +285,93 @@ export class SendFlow extends LitElement {
     this.error = "";
     this.scanHint = t("send.scanning_qr");
     try {
-      const bitmap = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error(t("send.canvas_unavailable"));
-      ctx.drawImage(bitmap, 0, 0);
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(img.data, img.width, img.height);
-      if (!code?.data) {
+      if (qrImageFileTooLarge(file.size)) {
         this.scanHint = "";
-        this.error = t("send.qr_not_found");
+        this.error = t("send.qr_image_too_large");
         return;
       }
-      const parsed = applyRecipientPaste(code.data);
-      if (!parsed) {
-        // Raw QR payload that isn't a drk: URI — use as address if plausible
-        const trimmed = code.data.trim();
-        if (addressLooksValid(trimmed)) {
-          this.chatPayContext = null;
-          this.recipient = trimmed;
-          this.scanHint = t("send.address_filled_qr");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const rejected = rejectQrImageBeforeDecode(file.size, bytes);
+      if (rejected) {
+        this.scanHint = "";
+        this.error = qrImageRejectText(rejected);
+        return;
+      }
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (qrImageDimensionsTooLarge(bitmap.width, bitmap.height)) {
+          this.scanHint = "";
+          this.error = t("send.qr_image_too_many_pixels");
           return;
         }
-        this.error = t("send.qr_no_address");
-        this.scanHint = "";
-        return;
+        const scanSize = qrScanCanvasSize(bitmap.width, bitmap.height);
+        const canvas = document.createElement("canvas");
+        canvas.width = scanSize.width;
+        canvas.height = scanSize.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error(t("send.canvas_unavailable"));
+        ctx.drawImage(bitmap, 0, 0, scanSize.width, scanSize.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let code = jsQR(img.data, img.width, img.height);
+        // Downscaling can shrink a small QR in a large photo below what jsQR
+        // reads. Scan overlapping full-resolution tiles, each no larger than
+        // the bounded canvas, when the downscaled scan finds nothing.
+        if (
+          !code?.data &&
+          (scanSize.width !== bitmap.width || scanSize.height !== bitmap.height)
+        ) {
+          for (const tile of qrScanTiles(bitmap.width, bitmap.height)) {
+            canvas.width = tile.width;
+            canvas.height = tile.height;
+            ctx.drawImage(
+              bitmap,
+              tile.x,
+              tile.y,
+              tile.width,
+              tile.height,
+              0,
+              0,
+              tile.width,
+              tile.height,
+            );
+            const part = ctx.getImageData(0, 0, tile.width, tile.height);
+            code = jsQR(part.data, part.width, part.height);
+            if (code?.data) break;
+          }
+        }
+        this.applyQrPayload(code?.data);
+      } finally {
+        bitmap.close();
       }
-      this.chatPayContext = null;
-      this.applyParsed(parsed);
     } catch (err: unknown) {
       this.scanHint = "";
       this.error = formatInvokeError(err);
     }
+  }
+
+  /** Fill the recipient from a decoded QR payload, or set a scan error. */
+  private applyQrPayload(data: string | undefined) {
+    if (!data) {
+      this.scanHint = "";
+      this.error = t("send.qr_not_found");
+      return;
+    }
+    const parsed = applyRecipientPaste(data);
+    if (!parsed) {
+      // Raw QR payload that isn't a drk: URI — use as address if plausible
+      const trimmed = data.trim();
+      if (addressLooksValid(trimmed)) {
+        this.chatPayContext = null;
+        this.recipient = trimmed;
+        this.scanHint = t("send.address_filled_qr");
+        return;
+      }
+      this.error = t("send.qr_no_address");
+      this.scanHint = "";
+      return;
+    }
+    this.chatPayContext = null;
+    this.applyParsed(parsed);
   }
 
   override disconnectedCallback() {
