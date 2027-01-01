@@ -43,7 +43,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 9
-      - uses: actions/setup-node@8fccf151e3ba038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -52,7 +52,7 @@ jobs:
       - name: Install Playwright Chromium runner
         run: |
           mkdir -p /tmp/pw-runner
-          npm --prefix /tmp/pw-runner install --no-save playwright
+          npm --prefix /tmp/pw-runner install --no-save playwright@1.52.0
           /tmp/pw-runner/node_modules/.bin/playwright install --with-deps chromium
       - name: Run seeded UI property smoke test
         run: NODE_PATH=/tmp/pw-runner/node_modules node scripts/ui-property-test.mjs
