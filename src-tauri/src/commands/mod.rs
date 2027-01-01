@@ -348,13 +348,20 @@ pub(super) fn build_bootstrap(
             return Err("Remote darkfid RPC is disallowed; only loopback darkfid RPC endpoints are permitted".into());
         }
     }
+    // Direct dials resolve the hostname and refuse a blocked answer, then
+    // keep the original URL so TLS SNI and certificate checks still see it.
+    let lightwallet_server_url = if !prefs.use_tor && !prefs.use_nym {
+        pin_direct_lwd_url(&prefs.lightwallet_url)?
+    } else {
+        prefs.lightwallet_url.clone()
+    };
     Ok(DrkBootstrapConfig {
         network: network.as_str().to_string(),
         mnemonic,
         wallet_db_path: wallet_db_path(network).to_string_lossy().to_string(),
         cache_path: cache_path(network).to_string_lossy().to_string(),
         wallet_pass,
-        lightwallet_server_url: prefs.lightwallet_url.clone(),
+        lightwallet_server_url,
         birthday_height: prefs.birthday_height,
         lightwallet_tls_pin_sha256: tls_pin,
         use_tor: prefs.use_tor,

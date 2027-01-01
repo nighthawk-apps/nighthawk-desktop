@@ -15,6 +15,7 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 
 static ADDR_BOOK_LOCK: Mutex<()> = Mutex::new(());
@@ -22,6 +23,18 @@ static ADDR_BOOK_LOCK: Mutex<()> = Mutex::new(());
 const ADDR_BOOK_MAGIC: &[u8; 12] = b"DRK_ADDR_DB1";
 const KEYRING_SERVICE: &str = "com.nighthawkapps.desktop.addressbook";
 pub const MAX_ENTRIES: usize = 50;
+/// Label length already enforced by [`apply_upsert`].
+pub const MAX_LABEL_CHARS: usize = 64;
+/// Matches the frontend payment-address cap.
+pub const MAX_ADDRESS_CHARS: usize = 256;
+/// Notes are optional; keep a stored row from growing without bound.
+pub const MAX_NOTES_CHARS: usize = 512;
+/// Ids from the UI are `c` plus a timestamp.
+pub const MAX_ID_CHARS: usize = 64;
+/// Ciphertext larger than this cannot be a well-formed book of [`MAX_ENTRIES`].
+/// Pretty-printed JSON escapes a control character as `\u00XX` (6 bytes). Fifty
+/// max-length rows of those characters exceed 256 KiB, so the cap is 512 KiB.
+const MAX_DB_BYTES: usize = 512 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -171,11 +184,70 @@ fn ensure_address_book_key() -> Result<[u8; 32]> {
     )
 }
 
+/// Reject a stored row whose id, label, address, or notes exceed the bounds.
+fn validate_entry_fields(entry: &AddressBookEntry) -> Result<()> {
+    if entry.id.chars().count() > MAX_ID_CHARS {
+        return Err(anyhow!("address book entry id is too long"));
+    }
+    if entry.label.chars().count() > MAX_LABEL_CHARS {
+        return Err(anyhow!("address book label is too long"));
+    }
+    if entry.address.chars().count() > MAX_ADDRESS_CHARS {
+        return Err(anyhow!("address book address is too long"));
+    }
+    if entry.notes.chars().count() > MAX_NOTES_CHARS {
+        return Err(anyhow!("address book notes are too long"));
+    }
+    Ok(())
+}
+
+/// Fail closed when a decrypted book is oversized or any field is out of bounds.
+fn validate_loaded_book(file: &AddressBookFile) -> Result<()> {
+    if file.entries.len() > MAX_ENTRIES {
+        return Err(anyhow!(
+            "address book has {} entries; maximum is {MAX_ENTRIES}",
+            file.entries.len()
+        ));
+    }
+    for entry in &file.entries {
+        validate_entry_fields(entry)?;
+    }
+    Ok(())
+}
+
+/// Reject an upsert whose trimmed label or address is empty, or whose fields
+/// exceed the stored-book bounds.
+fn validate_upsert_entry(entry: &AddressBookEntry) -> Result<()> {
+    if entry.label.trim().is_empty() || entry.address.trim().is_empty() {
+        return Err(anyhow!("address book label and address are required"));
+    }
+    validate_entry_fields(entry)
+}
+
+/// Read `address_book.db` only after its length is within [`MAX_DB_BYTES`].
+/// The read itself is capped so a file that grows after the stat still cannot
+/// allocate more than one byte past the bound.
+fn read_address_book_bytes(db_path: &Path) -> Result<Vec<u8>> {
+    let meta = fs::metadata(db_path).context("stat address book db")?;
+    if meta.len() > MAX_DB_BYTES as u64 {
+        return Err(anyhow!("address book db is too large"));
+    }
+    let file = fs::File::open(db_path).context("read address book db")?;
+    let mut bytes = Vec::new();
+    file.take((MAX_DB_BYTES as u64).saturating_add(1))
+        .read_to_end(&mut bytes)
+        .context("read address book db")?;
+    if bytes.len() > MAX_DB_BYTES {
+        return Err(anyhow!("address book db is too large"));
+    }
+    Ok(bytes)
+}
+
 fn load() -> Result<AddressBookFile> {
     let db_path = address_book_path();
 
     if db_path.exists() {
-        let bytes = fs::read(&db_path).context("read address book db")?;
+        let bytes = read_address_book_bytes(&db_path)?;
         if bytes.len() < ADDR_BOOK_MAGIC.len() + 12 {
             return Err(anyhow!("address book db is corrupted or truncated"));
         }
@@ -194,15 +266,35 @@ fn load() -> Result<AddressBookFile> {
 
         let file: AddressBookFile =
             serde_json::from_slice(&decrypted).context("parse address book")?;
+        validate_loaded_book(&file)?;
         return Ok(file);
     }
 
     Ok(AddressBookFile::default())
 }
 
+/// On-disk length of an encrypted book whose JSON plaintext is `plaintext_len`.
+fn encoded_address_book_len(plaintext_len: usize) -> usize {
+    ADDR_BOOK_MAGIC
+        .len()
+        .saturating_add(12)
+        .saturating_add(plaintext_len)
+        .saturating_add(16)
+}
+
+/// Refuse a book whose encrypted file would exceed [`MAX_DB_BYTES`], so a
+/// successful write cannot leave a store that the next load rejects.
+fn ensure_encoded_book_fits(plaintext_len: usize) -> Result<()> {
+    if encoded_address_book_len(plaintext_len) > MAX_DB_BYTES {
+        return Err(anyhow!("address book db is too large"));
+    }
+    Ok(())
+}
+
 fn save(book: &AddressBookFile) -> Result<()> {
     let db_path = address_book_path();
     let plaintext = serde_json::to_vec_pretty(book)?;
+    ensure_encoded_book_fits(plaintext.len())?;
     let key = ensure_address_book_key()?;
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| anyhow!("{e}"))?;
 
@@ -218,6 +310,9 @@ fn save(book: &AddressBookFile) -> Result<()> {
     out.extend_from_slice(ADDR_BOOK_MAGIC);
     out.extend_from_slice(&nonce_bytes);
     out.extend_from_slice(&ciphertext);
+    if out.len() > MAX_DB_BYTES {
+        return Err(anyhow!("address book db is too large"));
+    }
 
     crate::paths::write_atomic(&db_path, &out, true).context("write address book db")?;
     Ok(())
@@ -240,7 +335,7 @@ pub fn apply_upsert(entries: &mut Vec<AddressBookEntry>, entry: AddressBookEntry
         0,
         AddressBookEntry {
             id: entry.id,
-            label: label.chars().take(64).collect(),
+            label: label.chars().take(MAX_LABEL_CHARS).collect(),
             address: address.to_string(),
             notes: entry.notes,
         },
@@ -249,6 +344,7 @@ pub fn apply_upsert(entries: &mut Vec<AddressBookEntry>, entry: AddressBookEntry
 }
 
 pub fn upsert_entry(entry: AddressBookEntry) -> Result<Vec<AddressBookEntry>> {
+    validate_upsert_entry(&entry)?;
     let _guard = ADDR_BOOK_LOCK.lock();
     let mut book = load()?;
     apply_upsert(&mut book.entries, entry);
@@ -439,5 +535,140 @@ mod tests {
         );
         assert!(bad_readback.is_err());
         assert!(deleted);
+    }
+
+    /// Point the address book at a throwaway `nh_test_` root for one test.
+    fn with_test_book(f: impl FnOnce()) {
+        /// Restore the process wallet root and delete the throwaway directory.
+        struct ResetRoot(std::path::PathBuf);
+        impl Drop for ResetRoot {
+            /// Clear the test wallet-root override and remove the temp directory.
+            fn drop(&mut self) {
+                crate::paths::set_wallet_data_root(None);
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+
+        let _guard = crate::paths::test_wallet_root_guard();
+        let tmp_dir = std::env::temp_dir().join(format!("nh_test_{}", rand::random::<u64>()));
+        let _ = fs::create_dir_all(&tmp_dir);
+        crate::paths::set_wallet_data_root(Some(tmp_dir.clone()));
+        let _reset = ResetRoot(tmp_dir);
+        f();
+    }
+
+    /// Upsert must refuse oversized labels, addresses, notes, and ids.
+    #[test]
+    fn upsert_rejects_oversized_fields() {
+        with_test_book(|| {
+            let mut too_long_label = entry(&"a".repeat(MAX_LABEL_CHARS + 1), "drk1ok");
+            too_long_label.id = "id-label".into();
+            assert!(upsert_entry(too_long_label).is_err());
+
+            let mut too_long_address = entry("Ada", &"d".repeat(MAX_ADDRESS_CHARS + 1));
+            too_long_address.id = "id-addr".into();
+            assert!(upsert_entry(too_long_address).is_err());
+
+            let mut too_long_notes = entry("Ada", "drk1ok");
+            too_long_notes.notes = "n".repeat(MAX_NOTES_CHARS + 1);
+            assert!(upsert_entry(too_long_notes).is_err());
+
+            let mut too_long_id = entry("Ada", "drk1ok");
+            too_long_id.id = "i".repeat(MAX_ID_CHARS + 1);
+            assert!(upsert_entry(too_long_id).is_err());
+
+            assert!(list_entries().unwrap().is_empty());
+        });
+    }
+
+    /// A decrypted book with more than [`MAX_ENTRIES`] rows, or an oversized
+    /// field, must fail closed instead of being listed or replaced.
+    #[test]
+    fn load_rejects_oversized_store_and_corrupt_bytes_are_not_overwritten() {
+        with_test_book(|| {
+            let oversized = AddressBookFile {
+                entries: (0..=MAX_ENTRIES)
+                    .map(|i| entry(&format!("n{i}"), &format!("addr{i}")))
+                    .collect(),
+            };
+            save(&oversized).unwrap();
+            assert!(list_entries().is_err());
+            assert!(upsert_entry(entry("Ada", "drk1ok")).is_err());
+
+            let mut fat = entry("Ada", "drk1ok");
+            fat.notes = "n".repeat(MAX_NOTES_CHARS + 1);
+            save(&AddressBookFile { entries: vec![fat] }).unwrap();
+            assert!(list_entries().is_err());
+
+            let path = address_book_path();
+            fs::write(&path, b"not-a-valid-address-book").unwrap();
+            let before = fs::read(&path).unwrap();
+            assert!(list_entries().is_err());
+            assert!(upsert_entry(entry("Ada", "drk1ok")).is_err());
+            assert_eq!(fs::read(&path).unwrap(), before);
+        });
+    }
+
+    /// An oversized `address_book.db` must be refused from its length before
+    /// the process allocates the whole file.
+    #[test]
+    fn load_rejects_oversized_db_from_metadata_before_full_read() {
+        with_test_book(|| {
+            let path = address_book_path();
+            let file = fs::File::create(&path).unwrap();
+            file.set_len(512 * 1024 * 1024).unwrap();
+            drop(file);
+            let err = list_entries().unwrap_err();
+            assert!(err.to_string().contains("too large"), "{err}");
+            assert!(upsert_entry(entry("Ada", "drk1ok")).is_err());
+            assert_eq!(fs::metadata(&path).unwrap().len(), 512 * 1024 * 1024);
+        });
+    }
+
+    /// Control characters pretty-print as `\u00XX`. A max-sized book of those
+    /// characters must still save, list, and delete instead of becoming unloadable.
+    #[test]
+    fn max_escaped_book_stays_loadable_after_write() {
+        with_test_book(|| {
+            let ctrl = "\u{0001}";
+            let worst = AddressBookFile {
+                entries: (0..MAX_ENTRIES)
+                    .map(|i| AddressBookEntry {
+                        id: ctrl.repeat(MAX_ID_CHARS),
+                        label: ctrl.repeat(MAX_LABEL_CHARS),
+                        address: format!("{}{i:02}", ctrl.repeat(MAX_ADDRESS_CHARS - 2)),
+                        notes: ctrl.repeat(MAX_NOTES_CHARS),
+                    })
+                    .collect(),
+            };
+            let plaintext = serde_json::to_vec_pretty(&worst).unwrap();
+            assert!(
+                encoded_address_book_len(plaintext.len()) <= MAX_DB_BYTES,
+                "worst-case book is {} bytes encoded",
+                encoded_address_book_len(plaintext.len())
+            );
+
+            for i in 0..MAX_ENTRIES {
+                let entry = AddressBookEntry {
+                    id: format!("{}{i:02}", ctrl.repeat(MAX_ID_CHARS - 2)),
+                    label: ctrl.repeat(MAX_LABEL_CHARS),
+                    address: format!("{}{i:02}", ctrl.repeat(MAX_ADDRESS_CHARS - 2)),
+                    notes: ctrl.repeat(MAX_NOTES_CHARS),
+                };
+                upsert_entry(entry).unwrap_or_else(|e| panic!("upsert {i} failed: {e}"));
+            }
+
+            let listed = list_entries().expect("escaped max book must remain loadable");
+            assert_eq!(listed.len(), MAX_ENTRIES);
+            let db_len = fs::metadata(address_book_path()).unwrap().len();
+            assert!(
+                db_len <= MAX_DB_BYTES as u64,
+                "address_book.db is {db_len} bytes"
+            );
+
+            let removed = remove_entry(&listed[0].id).expect("remove must load the saved book");
+            assert_eq!(removed.len(), MAX_ENTRIES - 1);
+            assert_eq!(list_entries().unwrap().len(), MAX_ENTRIES - 1);
+        });
     }
 }

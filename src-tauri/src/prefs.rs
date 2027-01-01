@@ -136,22 +136,41 @@ fn readable_prefs(damaged: &str) -> Prefs {
     prefs
 }
 
+/// Back up a damaged `prefs.json`, salvage fields that still pass save-time
+/// checks, and fail closed with Tor.
+fn repair_prefs_file(path: &std::path::Path, contents: &str, reason: &str) -> Prefs {
+    tracing::warn!("{reason}; backing up and failing closed with Tor");
+    let bak = path.with_extension("json.corrupt.bak");
+    let _ = fs::rename(path, &bak);
+    let prefs = readable_prefs(contents);
+    // The start of the app reads the file more than once.
+    if let Err(e) = save_prefs(&prefs) {
+        tracing::warn!("could not save the repaired prefs.json: {e}");
+    }
+    prefs
+}
+
 pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
     let path = prefs_path();
     match fs::read_to_string(&path) {
         Ok(s) => match serde_json::from_str::<Prefs>(&s) {
-            Ok(p) => (normalize_loaded_prefs(p), false),
-            Err(e) => {
-                tracing::warn!("prefs.json corrupt ({e}); backing up and failing closed with Tor");
-                let bak = path.with_extension("json.corrupt.bak");
-                let _ = fs::rename(&path, &bak);
-                let prefs = readable_prefs(&s);
-                // The start of the app reads the file more than once.
-                if let Err(e) = save_prefs(&prefs) {
-                    tracing::warn!("could not save the repaired prefs.json: {e}");
+            Ok(p) => {
+                let p = normalize_loaded_prefs(p);
+                // Well-formed JSON is not enough: a tampered file must pass the
+                // same URL, pin, height, and transport checks as a save.
+                if validate_prefs_for_save(&p).is_ok() {
+                    (p, false)
+                } else {
+                    (
+                        repair_prefs_file(&path, &s, "prefs.json failed save-time validation"),
+                        true,
+                    )
                 }
-                (prefs, true)
             }
+            Err(e) => (
+                repair_prefs_file(&path, &s, &format!("prefs.json corrupt ({e})")),
+                true,
+            ),
         },
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Prefs::default(), false),
         Err(e) => {
@@ -324,5 +343,97 @@ mod tests {
         )
         .unwrap();
         assert!(parsed_v4.unif_omr_v4);
+    }
+
+    /// A well-formed file that skips save-time URL, pin, and birthday checks
+    /// must not load as-is: tampered prefs cannot bypass those rules.
+    #[test]
+    fn well_formed_prefs_that_fail_save_validation_are_repaired_on_load() {
+        let tampered = Prefs {
+            lightwallet_url: "https://example.com".into(),
+            lightwallet_tls_pin_sha256: None,
+            birthday_height: -2,
+            stratum_url: "10.0.0.5:18347".into(),
+            ..Default::default()
+        };
+        let json = serde_json::to_vec(&tampered).unwrap();
+        assert!(serde_json::from_slice::<Prefs>(&json).is_ok());
+        assert!(validate_prefs_for_save(&tampered).is_err());
+
+        let [(loaded, damaged), (saved, still_damaged)] = load_twice(json);
+        assert!(damaged && !still_damaged);
+        assert_eq!(validate_prefs_for_save(&loaded), Ok(()));
+        assert_eq!(validate_prefs_for_save(&saved), Ok(()));
+        assert_ne!(loaded.lightwallet_url, "https://example.com");
+        assert!(loaded.birthday_height >= -1);
+        assert_ne!(loaded.stratum_url, "10.0.0.5:18347");
+        assert!(loaded.use_tor && !loaded.use_nym && loaded.disable_direct_connection);
+        assert_eq!(
+            serde_json::to_value(&loaded).unwrap(),
+            serde_json::to_value(&saved).unwrap()
+        );
+    }
+
+    /// Load a prefs file and return whether `prefs.json` was left in place.
+    fn load_keeping_file(contents: impl AsRef<[u8]>) -> (Prefs, bool, bool, bool) {
+        let _guard = crate::paths::test_wallet_root_guard();
+        let root = std::env::temp_dir().join(format!("nh-prefs-dns-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        crate::paths::set_app_root_override(Some(root.clone()));
+        fs::write(prefs_path(), contents).unwrap();
+        let (prefs, damaged) = load_prefs_checked();
+        let kept = prefs_path().is_file();
+        let backed_up = prefs_path().with_extension("json.corrupt.bak").is_file();
+        crate::paths::set_app_root_override(None);
+        let _ = fs::remove_dir_all(&root);
+        (prefs, damaged, kept, backed_up)
+    }
+
+    /// A well-formed hostname URL must load even when DNS is down or currently
+    /// answers with loopback. A live resolver result is not file corruption.
+    #[test]
+    fn load_does_not_rewrite_prefs_for_a_live_dns_answer() {
+        use std::net::ToSocketAddrs;
+
+        let pin = "ab".repeat(32);
+        let unresolved = Prefs {
+            lightwallet_url: "https://no-such-lwd-host.invalid:443".into(),
+            lightwallet_tls_pin_sha256: Some(pin.clone()),
+            stratum_url: "no-such-ssrf-host.invalid:18347".into(),
+            ..Default::default()
+        };
+        assert_eq!(validate_prefs_for_save(&unresolved), Ok(()));
+        let (loaded, damaged, kept, backed_up) =
+            load_keeping_file(serde_json::to_vec(&unresolved).unwrap());
+        assert!(!damaged && kept && !backed_up);
+        assert_eq!(loaded.lightwallet_url, unresolved.lightwallet_url);
+        assert_eq!(loaded.stratum_url, unresolved.stratum_url);
+        assert!(loaded.use_tor);
+
+        let resolved: Vec<_> = ("localtest.me", 443u16)
+            .to_socket_addrs()
+            .expect("localtest.me must resolve")
+            .map(|addr| addr.ip())
+            .collect();
+        assert!(
+            resolved.iter().any(|ip| ip.is_loopback()),
+            "localtest.me resolved to {resolved:?}"
+        );
+        let rebound = Prefs {
+            lightwallet_url: "https://localtest.me:443".into(),
+            lightwallet_tls_pin_sha256: Some(pin),
+            ..Default::default()
+        };
+        assert_eq!(validate_prefs_for_save(&rebound), Ok(()));
+        let (loaded, damaged, kept, backed_up) =
+            load_keeping_file(serde_json::to_vec(&rebound).unwrap());
+        assert!(!damaged && kept && !backed_up);
+        assert_eq!(loaded.lightwallet_url, "https://localtest.me:443");
+        assert_eq!(
+            loaded.lightwallet_tls_pin_sha256,
+            rebound.lightwallet_tls_pin_sha256
+        );
+        assert!(loaded.use_tor);
     }
 }

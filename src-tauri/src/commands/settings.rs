@@ -74,6 +74,24 @@ pub(crate) fn validate_prefs_for_save(prefs: &Prefs) -> Result<(), String> {
     Ok(())
 }
 
+/// When prefs select a clearnet dial, resolve lightwalletd and stratum
+/// hostnames on the system resolver and fail closed on lookup errors or
+/// blocked answers. Tor and Nym leave resolution to the proxy, so this is a
+/// no-op for those transports. Prefs load must not call this.
+pub(super) fn validate_prefs_direct_hosts(prefs: &Prefs) -> Result<(), String> {
+    if transport_kind_for_prefs(prefs) != TransportKind::Direct {
+        return Ok(());
+    }
+    let lwd = validate_lwd_url(&prefs.lightwallet_url)?;
+    validate_direct_dial_host(&lwd, "lightwalletd", true)?;
+    if !prefs.stratum_url.trim().is_empty() {
+        let stratum =
+            endpoint_url(&prefs.stratum_url).map_err(|e| format!("invalid stratum: {e}"))?;
+        validate_direct_dial_host(&stratum, "stratum", true)?;
+    }
+    Ok(())
+}
+
 pub(super) fn stop_miner_if_running(state: &AppState) {
     let taken = state.miner.lock().take();
     if let Some(mut m) = taken {
@@ -96,6 +114,7 @@ pub async fn set_prefs(
 ) -> Result<Option<String>, String> {
     let _lifecycle = state.lifecycle_lock.lock().await;
     validate_prefs_for_save(&prefs)?;
+    validate_prefs_direct_hosts(&prefs)?;
     prefs.chat_nick = sanitize_nickname(prefs.chat_nick.trim())?;
     // Hold the prefs lock across the read, disk write, and memory update.
     // Drop it before taking the wallet lock or awaiting.
