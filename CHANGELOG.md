@@ -2,6 +2,11 @@
 
 Notes for releases before 3.4.1 are on the [releases page](https://github.com/nighthawk-apps/nighthawk-desktop/releases).
 
+## 3.5.2 (2027-01-02)
+
+- **TLS pin rotation:** Rotate the `testnet.lightwalletd.com` default leaf pin to `83d425ec…13b1` with the previous leaf (`92901360…`) as a backup pin, and automatically migrate saved retired default testnet pins in `prefs.json`.
+- **Blackhawk pin:** Pin `blackhawk` `v0.4.16` (`00a00f48b3`) for the Nighthawk `3.5.2` train.
+
 ## 3.5.1 (2026-12-31)
 
 - **Release workflow:** Publish desktop GitHub releases directly after verifying all platform assets and `SHA256SUMS.txt`, with prerelease, `make_latest`, and already-published version guards.

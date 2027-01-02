@@ -6,9 +6,9 @@
 
 Cross-platform desktop client for the **DarkFi** network — private wallet, encrypted DarkIRC chat, DAO governance, and Stratum mining built with **Lit** and **Tauri 2** on top of [`blackhawk`](https://github.com/nighthawk-apps/blackhawk).
 
-**3.5.1** · `blackhawk` `0.4.15` @ `7526604833` (proto `4.0.0`) · DarkFi pin `5d4ee050f` · Arti `0.49` · Aligns with Android `3.5.01`, iOS `3.5.01`, Moonshine `3.5.1`, and `darkfi-lightwalletd` `0.3.29`.
+**3.5.2** · `blackhawk` `0.4.16` @ `00a00f48b3` (proto `4.0.0`) · DarkFi pin `5d4ee050f` · Arti `0.49` · Aligns with Android `3.5.02`, iOS `3.5.02`, Moonshine `3.5.2`, and `darkfi-lightwalletd` `0.3.29`.
 
-**Current status (2026-12-31):** GitHub release [`v3.5.1`](https://github.com/nighthawk-apps/nighthawk-desktop/releases/tag/v3.5.1) is the current desktop build. DarkFi is still testnet. The DEX tab is a placeholder. Desktop has no Nighthawk ID calls.
+**Current status (2027-01-02):** GitHub release [`v3.5.2`](https://github.com/nighthawk-apps/nighthawk-desktop/releases/tag/v3.5.2) is the current desktop build. DarkFi is still testnet. The DEX tab is a placeholder. Desktop has no Nighthawk ID calls.
 
 **Security review (2026-12-29):** a local review checked secret history, `cargo deny` advisories, CSP, and JIT entitlements. Mobile clients use [OWASP MASVS](https://mas.owasp.org/MASVS/); this desktop review used the same storage, crypto, network, and platform questions. This is not an OWASP certification.
 
