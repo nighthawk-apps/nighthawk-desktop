@@ -32,12 +32,15 @@ impl Network {
         }
     }
 
-    /// Leaf-cert SHA-256 pin for [`Self::default_lwd`] when it is remote HTTPS.
+    /// Leaf-cert SHA-256 pins for [`Self::default_lwd`] when it is remote HTTPS.
+    /// Testnet carries the current Cloudflare edge leaf pin followed by the
+    /// retired leaf pin as a backup, so a rollback to the previous certificate
+    /// still connects. The core accepts 1 to 4 concatenated 32-byte pins.
     pub fn default_lwd_tls_pin(self) -> Option<&'static str> {
         match self {
-            Network::Testnet => {
-                Some("929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2")
-            }
+            Network::Testnet => Some(
+                "83d425ec954124cfc9e52e4d81068f63a696c817e591cae7361ef8d07f3513b1929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2",
+            ),
             Network::Mainnet => None,
         }
     }

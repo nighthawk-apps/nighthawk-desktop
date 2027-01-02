@@ -35,7 +35,8 @@ ALL_PINS = set(PIN_RELEASES + PIN_CIS)
 if len(PIN_RELEASES) < 1 or len(PIN_CIS) < 1 or len(ALL_PINS) != 1:
     sys.exit(f"check-docs: mismatched blackhawk workflow pins: release={PIN_RELEASES} ci={PIN_CIS}")
 PIN_BLACKHAWK = PIN_RELEASES[0]
-TLS = read("src-tauri/src/paths.rs", r'"([0-9a-f]{64})"')
+# The default testnet pin is 1 to 4 concatenated 64-hex pins; the README names the primary (first) pin.
+TLS = read("src-tauri/src/paths.rs", r'"([0-9a-f]{64})(?:[0-9a-f]{64}){0,3}"')
 XMRIG = read("scripts/build-xmrig.sh", r'^XMRIG_VERSION="(.+)"')
 
 for path, pattern in (

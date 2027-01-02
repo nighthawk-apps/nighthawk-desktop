@@ -34,8 +34,9 @@ let seedClipboardClearTimer: number | undefined;
 const SEED_CLIPBOARD_CLEAR_MS = 60_000;
 const SEED_DISPLAY_TIMEOUT_MS = 60_000;
 const TLS_TESTNET_LWD = "https://testnet.lightwalletd.com";
+// Current Cloudflare edge leaf pin, followed by the retired leaf pin as a backup.
 const TLS_TESTNET_PIN =
-  "929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2";
+  "83d425ec954124cfc9e52e4d81068f63a696c817e591cae7361ef8d07f3513b1929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2";
 const LOCAL_LWD = "http://127.0.0.1:9067";
 
 function lwdPresetId(url: string): string {

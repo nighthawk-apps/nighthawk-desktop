@@ -84,10 +84,46 @@ impl Default for Prefs {
     }
 }
 
+/// Retired single testnet pins for `testnet.lightwalletd.com`: the Cloudflare edge
+/// leaf replaced on 2027-01-01, and the older previous-slot pin.
+const RETIRED_TESTNET_TLS_PINS: [&str; 2] = [
+    "929013608829dd48731021e49e08c09dfe8dbfed1d9022a14d4548799b6b2ff2",
+    "d8163009e3bb0bac39adbbfeb227827a91a590b96ec33f72576278c492be628e",
+];
+
+/// A saved pin that is exactly one retired single testnet pin, for the default
+/// public testnet server, becomes the current default pin list (current +
+/// backup). A custom server or a custom pin is left as saved.
+fn migrate_retired_testnet_pin(prefs: &mut Prefs) {
+    if prefs.network != Network::Testnet {
+        return;
+    }
+    let Some(pin) = prefs.lightwallet_tls_pin_sha256.as_deref() else {
+        return;
+    };
+    let pin = pin.trim();
+    if !RETIRED_TESTNET_TLS_PINS
+        .iter()
+        .any(|retired| pin.eq_ignore_ascii_case(retired))
+    {
+        return;
+    }
+    let url = prefs
+        .lightwallet_url
+        .trim()
+        .trim_end_matches('/')
+        .trim_end_matches(":443");
+    if !url.eq_ignore_ascii_case(Network::Testnet.default_lwd()) {
+        return;
+    }
+    prefs.lightwallet_tls_pin_sha256 = Network::Testnet.default_lwd_tls_pin().map(str::to_string);
+}
+
 pub(crate) fn normalize_loaded_prefs(mut prefs: Prefs) -> Prefs {
     if prefs.disable_direct_connection && !prefs.use_tor && !prefs.use_nym {
         prefs.use_tor = true;
     }
+    migrate_retired_testnet_pin(&mut prefs);
     prefs
 }
 
@@ -164,6 +200,13 @@ pub(crate) fn load_prefs_checked() -> (Prefs, bool) {
                 // Well-formed JSON is not enough: a tampered file must pass the
                 // same URL, pin, height, and transport checks as a save.
                 if validate_prefs_for_save(&p).is_ok() {
+                    // Keep the migrated pin list in the file, so the next start reads it directly.
+                    if let Ok(saved) = serde_json::from_str::<Prefs>(&s)
+                        && saved.lightwallet_tls_pin_sha256 != p.lightwallet_tls_pin_sha256
+                        && let Err(e) = save_prefs(&p)
+                    {
+                        tracing::warn!("could not save the migrated TLS pin: {e}");
+                    }
                     (p, false)
                 } else {
                     (
@@ -225,6 +268,70 @@ mod tests {
         assert_eq!(validate_prefs_for_save(&saved), Ok(()), "{contents}");
         assert!(prefs.use_tor && !prefs.use_nym && prefs.disable_direct_connection);
         prefs
+    }
+
+    #[test]
+    fn migrates_retired_single_testnet_pin_only_for_default_server() {
+        for retired in RETIRED_TESTNET_TLS_PINS {
+            let p = Prefs {
+                lightwallet_url: "https://testnet.lightwalletd.com:443".to_string(),
+                lightwallet_tls_pin_sha256: Some(retired.to_uppercase()),
+                ..Prefs::default()
+            };
+            let migrated = normalize_loaded_prefs(p);
+            assert_eq!(
+                migrated.lightwallet_tls_pin_sha256.as_deref(),
+                Network::Testnet.default_lwd_tls_pin()
+            );
+            assert_eq!(
+                migrated.lightwallet_tls_pin_sha256.as_deref().map(str::len),
+                Some(128)
+            );
+        }
+        // A custom server that carries a retired pin is not touched.
+        let custom_srv = Prefs {
+            lightwallet_url: "https://custom.example:9067".to_string(),
+            lightwallet_tls_pin_sha256: Some(RETIRED_TESTNET_TLS_PINS[0].to_string()),
+            ..Prefs::default()
+        };
+        let kept = normalize_loaded_prefs(custom_srv);
+        assert_eq!(
+            kept.lightwallet_tls_pin_sha256.as_deref(),
+            Some(RETIRED_TESTNET_TLS_PINS[0])
+        );
+        // A custom pin on the default server is not touched.
+        let custom = "ab".repeat(32);
+        let custom_pin = Prefs {
+            lightwallet_tls_pin_sha256: Some(custom.clone()),
+            ..Prefs::default()
+        };
+        assert_eq!(
+            normalize_loaded_prefs(custom_pin).lightwallet_tls_pin_sha256,
+            Some(custom)
+        );
+    }
+
+    #[test]
+    fn loaded_retired_pin_is_migrated_and_saved() {
+        let retired = RETIRED_TESTNET_TLS_PINS[0];
+        let contents = format!(
+            r#"{{"network":"testnet","lightwalletUrl":"https://testnet.lightwalletd.com","lightwalletTlsPinSha256":"{retired}","stratumUrl":"127.0.0.1:18347","useTor":true,"torSocksPort":9150,"mineThreads":1,"chatNick":"nighthawk","birthdayHeight":0}}"#
+        );
+        let _guard = crate::paths::test_wallet_root_guard();
+        let root = std::env::temp_dir().join(format!("nh-prefs-migrate-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        crate::paths::set_app_root_override(Some(root.clone()));
+        fs::write(prefs_path(), &contents).unwrap();
+        let (loaded, damaged) = load_prefs_checked();
+        let saved = fs::read_to_string(prefs_path()).unwrap();
+        crate::paths::set_app_root_override(None);
+        let _ = fs::remove_dir_all(&root);
+        assert!(!damaged);
+        let default = Network::Testnet.default_lwd_tls_pin().unwrap();
+        assert_eq!(loaded.lightwallet_tls_pin_sha256.as_deref(), Some(default));
+        let saved: Prefs = serde_json::from_str(&saved).unwrap();
+        assert_eq!(saved.lightwallet_tls_pin_sha256.as_deref(), Some(default));
     }
 
     #[test]
