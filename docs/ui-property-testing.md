@@ -4,6 +4,7 @@ Added under G-013 (modeled on `antithesishq/bombadil` and `microsoft/playwright`
 
 ## Desktop (`nighthawk-desktop`)
 `scripts/ui-property-test.mjs` runs a seeded random-interaction property test against the built Vite bundle (`dist/`) in headless Chromium via Playwright:
+- **Timeouts:** preview readiness defaults to 20 seconds (`UI_PROP_READY_TIMEOUT_MS`); the whole browser test defaults to 120 seconds (`UI_PROP_TIMEOUT_MS`). The seed is printed at start and finish.
 - **Deterministic seed:** `UI_PROP_SEED` (default `20270101`), `UI_PROP_STEPS` (default `60`).
 - **Properties checked:**
   1. No page crashes.
